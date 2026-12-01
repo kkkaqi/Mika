@@ -5,11 +5,13 @@ import android.os.SystemClock
 import android.util.Log
 import com.wangzan101.mika.settings.KeyCipher
 import com.wangzan101.mika.settings.KeystoreKeyCipher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
+import java.io.Closeable
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
@@ -46,20 +48,20 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
 
     /** 通话期间一直写盘,直到 [finish] 关掉队列;然后合成、加密、删掉临时文件。 */
     suspend fun record() = withContext(Dispatchers.IO) {
-        recordings.dir.mkdirs()
-        val callerOut = Track(callerRaw, callerRate)
-        val assistantOut = Track(assistantRaw, assistantRate)
         try {
-            for (c in queue) (if (c.assistant) assistantOut else callerOut).write(c.atNs - startNs, c.pcm)
-        } finally {
-            callerOut.close()
-            assistantOut.close()
-        }
-        try {
-            if (callerOut.samples > 0 || assistantOut.samples > 0) recordings.save(id, callerRaw, callerRate, assistantRaw, assistantRate)
+            recordings.dir.mkdirs()
+            Track(callerRaw, callerRate).use { callerOut ->
+                Track(assistantRaw, assistantRate).use { assistantOut ->
+                    for (c in queue) (if (c.assistant) assistantOut else callerOut).write(c.atNs - startNs, c.pcm)
+                }
+            }
+            if (callerRaw.length() > 0 || assistantRaw.length() > 0) recordings.save(id, callerRaw, callerRate, assistantRaw, assistantRate)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "call recording not saved", e)
         } finally {
+            queue.cancel()
             callerRaw.delete()
             assistantRaw.delete()
         }
@@ -68,10 +70,9 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
     fun finish() { queue.close() }
 
     /** 一路的原始 PCM16:按时间补静音再接上,不回头改。 */
-    private class Track(file: File, private val rate: Int) {
+    private class Track(file: File, private val rate: Int) : Closeable {
         private val out = BufferedOutputStream(FileOutputStream(file), 64 * 1024)
-        var samples = 0L
-            private set
+        private var samples = 0L
 
         fun write(offsetNs: Long, pcm: ByteArray) {
             val at = (offsetNs.coerceAtLeast(0) * rate / 1_000_000_000L)
@@ -84,7 +85,7 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
             samples += pcm.size / 2
         }
 
-        fun close() = runCatching { out.close() }
+        override fun close() = out.close()
     }
 
     private companion object {
@@ -121,25 +122,31 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         val assistantSamples = assistantRaw.length() / 2
         val frames = maxOf(callerSamples * OUT_RATE / callerRate, assistantSamples * OUT_RATE / assistantRate)
         val tmp = File(dir, "$id.rec.tmp")
+        try {
+            writeEncrypted(tmp, frames, callerRaw, callerRate, assistantRaw, assistantRate)
+            check(tmp.renameTo(file(id))) { "could not store recording" }
+        } finally {
+            tmp.delete()
+        }
+    }
+
+    private fun writeEncrypted(tmp: File, frames: Long, callerRaw: File, callerRate: Int, assistantRaw: File, assistantRate: Int) {
         ChunkedOutput(FileOutputStream(tmp), cipher).use { out ->
             out.write(wavHeader(frames))
-            val left = Resampler(callerRaw, callerRate)
-            val right = Resampler(assistantRaw, assistantRate)
-            try {
-                val buf = ByteArray(4 * 4096)
-                var n = 0
-                for (i in 0 until frames) {
-                    val l = left.at(i); val r = right.at(i)
-                    buf[n++] = l.toByte(); buf[n++] = (l shr 8).toByte()
-                    buf[n++] = r.toByte(); buf[n++] = (r shr 8).toByte()
-                    if (n == buf.size) { out.write(buf); n = 0 }
+            Resampler(callerRaw, callerRate).use { left ->
+                Resampler(assistantRaw, assistantRate).use { right ->
+                    val buf = ByteArray(4 * 4096)
+                    var n = 0
+                    for (i in 0 until frames) {
+                        val l = left.at(i); val r = right.at(i)
+                        buf[n++] = l.toByte(); buf[n++] = (l shr 8).toByte()
+                        buf[n++] = r.toByte(); buf[n++] = (r shr 8).toByte()
+                        if (n == buf.size) { out.write(buf); n = 0 }
+                    }
+                    if (n > 0) out.write(buf.copyOf(n))
                 }
-                if (n > 0) out.write(buf.copyOf(n))
-            } finally {
-                left.close(); right.close()
             }
         }
-        check(tmp.renameTo(file(id))) { "could not store recording" }
     }
 
     /** 解密成一个临时 WAV(放缓存目录,播完删)。没有录音时返回 null。 */
@@ -158,7 +165,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
     }
 
     /** 读原始 PCM16,按输出时间线性插值取样;只往前读。 */
-    private class Resampler(file: File, private val rate: Int) {
+    private class Resampler(file: File, private val rate: Int) : Closeable {
         private val input: InputStream = BufferedInputStream(FileInputStream(file), 64 * 1024)
         private var index = -1L
         private var prev = 0
@@ -182,7 +189,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
             return prev + (cur - prev) * frac / OUT_RATE
         }
 
-        fun close() = runCatching { input.close() }
+        override fun close() = input.close()
     }
 
     /** 每 [BLOCK] 字节加密一次,写成「长度 + 密文」;密钥库一次加密不了整段长录音。 */
@@ -209,8 +216,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         }
 
         override fun close() {
-            flushBlock()
-            out.close()
+            out.use { flushBlock() }
         }
     }
 
