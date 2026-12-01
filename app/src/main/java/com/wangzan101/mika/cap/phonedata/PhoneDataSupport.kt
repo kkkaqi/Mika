@@ -8,6 +8,9 @@ import android.os.Process
 import com.wangzan101.mika.core.device.shell.ShellCommandRunner
 import com.wangzan101.mika.shell.IMikaShell
 import com.wangzan101.mika.core.device.shell.PermissionCommands
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -57,8 +60,15 @@ internal class ShellBroker(
 
     /** 跑一条 shell 命令;返回 (退出码, 输出)。没有能用的助手为 null。 */
     suspend fun run(command: String): Pair<Int?, String>? {
+        currentCoroutineContext().ensureActive()
         val r = runner ?: return null
-        val out = runCatching { r.exec(PermissionCommands.checked(command)) }.getOrNull() ?: return null
+        val out = try {
+            r.exec(PermissionCommands.checked(command))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return null
+        }
         return PermissionCommands.exitCode(out) to out.lines().filterNot { it.trim().startsWith(PermissionCommands.EXIT_MARK) }.joinToString("\n").trim()
     }
 
