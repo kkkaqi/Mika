@@ -123,7 +123,9 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
     )
     // 通话录音(#820):设置里开了才录;挂断后在旁边合成加密,不拖住挂断
     val recorder = if (settings.state.value.recordAudio) {
-        CallRecorder(recordings, w.id, session.inputSampleRate, session.outputSampleRate).also { r -> scope.launch { r.record() } }
+        CallRecorder(recordings, w.id, session.inputSampleRate, session.outputSampleRate).also { recorder ->
+            scope.launch { recorder.record() }.invokeOnCompletion { recorder.releaseRecording() }
+        }
     } else null
     try {
         withTimeoutOrNull(remaining ?: Long.MAX_VALUE) {

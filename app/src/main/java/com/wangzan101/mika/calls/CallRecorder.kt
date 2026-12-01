@@ -29,6 +29,7 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
                             private val callerRate: Int, private val assistantRate: Int) {
     private class Chunk(val assistant: Boolean, val atNs: Long, val pcm: ByteArray)
 
+    private val pending = recordings.begin(id)
     private val startNs = SystemClock.elapsedRealtimeNanos()
     private val queue = Channel<Chunk>(QUEUE_CHUNKS)
     private val callerRaw = File(recordings.dir, "$id.caller.tmp")
@@ -56,7 +57,7 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
             assistantOut.close()
         }
         try {
-            if (callerOut.samples > 0 || assistantOut.samples > 0) recordings.save(id, callerRaw, callerRate, assistantRaw, assistantRate)
+            if (callerOut.samples > 0 || assistantOut.samples > 0) pending.save(callerRaw, callerRate, assistantRaw, assistantRate)
         } catch (e: Exception) {
             Log.w(TAG, "call recording not saved", e)
         } finally {
@@ -66,6 +67,8 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
     }
 
     fun finish() { queue.close() }
+
+    fun releaseRecording() = pending.close()
 
     /** 一路的原始 PCM16:按时间补静音再接上,不回头改。 */
     private class Track(file: File, private val rate: Int) {
@@ -102,21 +105,56 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
 internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
     constructor(context: Context) : this(File(context.filesDir, "call-recordings"), KeystoreKeyCipher("mika-call-recordings"))
 
+    private val lock = Any()
+    private val pending = mutableMapOf<String, Pending>()
+
+    inner class Pending internal constructor(internal val id: String) : AutoCloseable {
+        // 只在持有 lock 时读写。删除后仍需等后台释放临时文件。
+        internal var deleted = false
+
+        fun save(callerRaw: File, callerRate: Int, assistantRaw: File, assistantRate: Int) =
+            this@CallRecordings.save(this, callerRaw, callerRate, assistantRaw, assistantRate)
+
+        override fun close() {
+            synchronized(lock) { if (pending[id] === this) pending.remove(id) }
+        }
+    }
+
+    fun begin(id: String): Pending = synchronized(lock) {
+        check(id !in pending)
+        Pending(id).also { pending[id] = it }
+    }
+
     private fun file(id: String) = File(dir, "$id.rec")
 
     fun exists(id: String) = file(id).isFile
 
-    fun delete(id: String) { file(id).delete() }
+    fun delete(id: String) {
+        synchronized(lock) {
+            pending[id]?.deleted = true
+            file(id).delete()
+        }
+    }
 
-    fun clear() { dir.listFiles()?.forEach { it.delete() } }
+    fun clear() {
+        synchronized(lock) {
+            pending.values.forEach { it.deleted = true }
+            val inUse = pending.keys.flatMap { listOf("$it.caller.tmp", "$it.ai.tmp", "$it.rec.tmp") }.toSet()
+            dir.listFiles()?.filterNot { it.name in inUse }?.forEach { it.delete() }
+        }
+    }
 
     /** 通话记录被挤掉(超过条数上限)时,对应的录音一起删。 */
-    fun prune(keep: Set<String>) {
-        dir.listFiles { f -> f.name.endsWith(".rec") }?.forEach { if (it.name.removeSuffix(".rec") !in keep) it.delete() }
+    fun prune(keep: Set<String>, evicted: Set<String> = emptySet()) {
+        synchronized(lock) {
+            evicted.forEach { pending[it]?.deleted = true }
+            dir.listFiles { f -> f.name.endsWith(".rec") }?.forEach { if (it.name.removeSuffix(".rec") !in keep) it.delete() }
+        }
     }
 
     /** 两路合成双声道 WAV(左对方、右 AI,[OUT_RATE]),边合成边分块加密写盘。 */
-    fun save(id: String, callerRaw: File, callerRate: Int, assistantRaw: File, assistantRate: Int) {
+    private fun save(recording: Pending, callerRaw: File, callerRate: Int, assistantRaw: File, assistantRate: Int) {
+        val id = recording.id
         val callerSamples = callerRaw.length() / 2
         val assistantSamples = assistantRaw.length() / 2
         val frames = maxOf(callerSamples * OUT_RATE / callerRate, assistantSamples * OUT_RATE / assistantRate)
@@ -139,7 +177,11 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
                 left.close(); right.close()
             }
         }
-        check(tmp.renameTo(file(id))) { "could not store recording" }
+        synchronized(lock) {
+            if (!recording.deleted && pending[id] === recording) {
+                check(tmp.renameTo(file(id))) { "could not store recording" }
+            } else tmp.delete()
+        }
     }
 
     /** 解密成一个临时 WAV(放缓存目录,播完删)。没有录音时返回 null。 */

@@ -120,10 +120,17 @@ internal class CallHistory(private val storage: Storage, internal val recordings
     suspend fun append(record: CallRecord) = withContext(Dispatchers.IO) {
         lock.withLock {
             val canWrite = readOnce()
-            val next = (listOf(record) + mutable.value.filterNot { it.id == record.id }).take(MAX_CALLS)
+            val prior = mutable.value
+            val next = (listOf(record) + prior.filterNot { it.id == record.id }).take(MAX_CALLS)
             // Keep this call visible in the current process if local storage becomes unavailable.
             mutable.value = next
-            if (canWrite) persist(next).also { if (it == Result.SAVED) recordings?.prune(next.map(CallRecord::id).toSet()) }
+            if (canWrite) persist(next).also {
+                if (it == Result.SAVED && recordings != null) {
+                    val keep = next.map(CallRecord::id).toSet()
+                    val evicted = prior.map(CallRecord::id).toSet() - keep
+                    recordings.prune(keep, evicted)
+                }
+            }
             else Result.WRITE_FAILED
         }
     }
@@ -170,8 +177,8 @@ internal class CallHistory(private val storage: Storage, internal val recordings
         }
     }
 
-    suspend fun delete(id: String): Result = edit(id) { records -> records.filterNot { it.id == id } }
-        .also { if (it == Result.SAVED) withContext(Dispatchers.IO) { recordings?.delete(id) } }
+    suspend fun delete(id: String): Result =
+        edit(id, onSaved = { recordings?.delete(id) }) { records -> records.filterNot { it.id == id } }
 
     /** 只删这通电话的录音,通话记录留着。 */
     suspend fun deleteRecording(id: String) = withContext(Dispatchers.IO) { recordings?.delete(id) }
@@ -181,12 +188,12 @@ internal class CallHistory(private val storage: Storage, internal val recordings
         lock.withLock { persist(emptyList()).also { if (it == Result.SAVED) recordings?.clear() } }
     }
 
-    private suspend fun edit(id: String, change: (List<CallRecord>) -> List<CallRecord>): Result =
+    private suspend fun edit(id: String, onSaved: () -> Unit = {}, change: (List<CallRecord>) -> List<CallRecord>): Result =
         withContext(Dispatchers.IO) {
             lock.withLock {
                 if (!readOnce()) return@withLock Result.WRITE_FAILED
                 if (mutable.value.none { it.id == id }) return@withLock Result.NOT_FOUND
-                persist(change(mutable.value))
+                persist(change(mutable.value)).also { if (it == Result.SAVED) onSaved() }
             }
         }
 
