@@ -104,8 +104,8 @@ class BackupEngine(
         "sms-login-consent.txt" to "mika-sms-login-profiles",
     )
 
-    /** Directories under [filesDir] that are deliberately not backed up (large, regenerable; voice packs are re-downloaded after restore). */
-    private val excludedDirs = listOf("sandbox", "library-attachments", "voice-models")
+    /** Directories under [filesDir] that are deliberately not backed up (large or not transferable; voice packs are re-downloaded after restore). */
+    private val excludedDirs = listOf("sandbox", "library-attachments", "voice-models", "call-recordings")
 
     companion object {
         /** Largest backup the import will read into memory. */

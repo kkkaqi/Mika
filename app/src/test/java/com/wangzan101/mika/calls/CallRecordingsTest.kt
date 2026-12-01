@@ -62,4 +62,16 @@ class CallRecordingsTest {
         assertFalse(recordings.exists("c"))
         assertNull(recordings.decryptTo("c", File(dir, "x.wav")))
     }
+
+    /** 进程在通话或合成录音途中被杀留下的临时文件:启动清理只删 .tmp,不动已经存好的录音。 */
+    @Test fun cleanupTempRemovesOnlyTemporaryFiles() {
+        val dir = tmp.newFolder("rec-tmp")
+        File(dir, "a.caller.tmp").writeBytes(ByteArray(4))
+        File(dir, "a.ai.tmp").writeBytes(ByteArray(4))
+        File(dir, "a.rec.tmp").writeBytes(ByteArray(4))
+        File(dir, "keep.rec").writeBytes(ByteArray(4))
+
+        CallRecordings.cleanupTemp(dir)
+        assertEquals(setOf("keep.rec"), dir.listFiles()!!.map { it.name }.toSet())
+    }
 }

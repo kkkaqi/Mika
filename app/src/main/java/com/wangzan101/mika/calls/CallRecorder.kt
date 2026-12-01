@@ -218,6 +218,11 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         const val OUT_RATE = 16_000
         private const val BLOCK = 256 * 1024
 
+        /** 进程在通话或合成录音途中被杀留下的临时文件;启动时清掉,不留未加密的通话音频。 */
+        fun cleanupTemp(dir: File) {
+            dir.listFiles { f -> f.name.endsWith(".tmp") }?.forEach { it.delete() }
+        }
+
         internal fun wavHeader(frames: Long): ByteArray {
             val data = frames * 4
             val b = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
