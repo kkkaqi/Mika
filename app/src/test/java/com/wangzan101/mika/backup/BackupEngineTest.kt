@@ -343,6 +343,25 @@ class BackupEngineTest {
         assertEquals("keep", File(dstFiles, "voice-models/sensevoice-small-int8/1/tokens.txt").readText())
     }
 
+    /** 录音是分块加密、换机后解不开,而且体积大;整目录不进备份,覆盖导入时也不清掉本机已有的录音。 */
+    @Test fun callRecordingsNotBackedUp() {
+        val srcFiles = tmp.newFolder("recording-source")
+        val srcPrefs = tmp.newFolder("recording-source-prefs")
+        buildSource(srcFiles, srcPrefs)
+        srcFiles.write("call-recordings/c1.rec", ByteArray(16))
+        val out = ByteArrayOutputStream()
+        val exported = engine(srcFiles, srcPrefs, exportCipher).export(out)
+        val zip = out.toByteArray()
+        assertTrue(readZip(zip).keys.none { it.contains("call-recordings") })
+        assertTrue(exported.excluded.any { it.startsWith("call-recordings/") })
+
+        val dstFiles = tmp.newFolder("recording-target")
+        val dstPrefs = tmp.newFolder("recording-target-prefs")
+        dstFiles.write("call-recordings/c1.rec", ByteArray(8) { 2 })
+        engine(dstFiles, dstPrefs, importCipher).import(ByteArrayInputStream(zip), replace = true)
+        assertTrue(File(dstFiles, "call-recordings/c1.rec").readBytes().contentEquals(ByteArray(8) { 2 }))
+    }
+
     @Test fun replacingRemovesStaleSettingsButPreservesExcludedData() {
         val srcFiles = tmp.newFolder("replacement-source")
         val srcPrefs = tmp.newFolder("replacement-source-prefs")
