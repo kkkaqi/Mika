@@ -55,6 +55,7 @@
     <string name="tool_list_settings">خواندن تنظیمات</string>
     <string name="tool_set_setting">تغییر تنظیم</string>
     <string name="tool_save_skill">ذخیرهٔ مهارت</string>
+    <string name="tool_import_skill">وارد کردن مهارت‌ها</string>
     <string name="tool_memory_search">جست‌وجو در حافظه</string>
     <string name="tool_memory_save">نوشتن در حافظه</string>
     <string name="tool_memory_edit">ویرایش حافظه</string>

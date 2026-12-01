@@ -55,6 +55,7 @@
     <string name="tool_list_settings">Ayarları oku</string>
     <string name="tool_set_setting">Bir ayarı değiştir</string>
     <string name="tool_save_skill">Beceri kaydet</string>
+    <string name="tool_import_skill">Beceri içe aktar</string>
     <string name="tool_memory_search">Bellekte ara</string>
     <string name="tool_memory_save">Belleğe yaz</string>
     <string name="tool_memory_edit">Belleği düzenle</string>

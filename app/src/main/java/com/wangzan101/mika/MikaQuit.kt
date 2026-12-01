@@ -50,10 +50,24 @@ object MikaQuit {
      * 但定时任务的闹钟照排,下一个到点时由 [resumeForSchedule] 自己恢复;任务结果的通知也留着。
      */
     fun exitAfterSchedule(app: MikaApp) {
-        FeatureFlags.get(app).setQuitRequested(true, keepSchedules = true)
-        stopAll(app)
-        scheduleExit(app, SCHEDULE_EXIT_DELAY_MS, clearNotifications = false)
+        // 任务收尾在后台线程，电话的 work 和锁屏拨号状态由主线程管理。
+        handler.post {
+            val flags = FeatureFlags.get(app)
+            if (!flags.exitAfterScheduled() || flags.quitRequested() || hasWorkAfterSchedule(app)) return@post
+            flags.setQuitRequested(true, keepSchedules = true)
+            stopAll(app)
+            scheduleExit(app, SCHEDULE_EXIT_DELAY_MS, clearNotifications = false) {
+                if (!flags.quitRequested() || !flags.quitKeepsSchedules()) return@scheduleExit false
+                if (!hasWorkAfterSchedule(app)) return@scheduleExit true
+                resume(app)
+                false
+            }
+        }
     }
+
+    private fun hasWorkAfterSchedule(app: MikaApp): Boolean =
+        app.foreground.visible.value || app.taskState.busy.value || app.taskState.runs.value.isNotEmpty() ||
+            app.runningCalls?.let { it.work != null || it.lockedDial != null } == true
 
     /** 自动退出后定时任务到点:清掉退出标记,补上退出时略过的事,接着开跑。 */
     fun resumeForSchedule(context: Context) {
@@ -102,10 +116,11 @@ object MikaQuit {
         app.resumeAfterQuit()
     }
 
-    private fun scheduleExit(app: MikaApp, delayMs: Long, clearNotifications: Boolean) {
+    private fun scheduleExit(app: MikaApp, delayMs: Long, clearNotifications: Boolean, shouldExit: () -> Boolean = { true }) {
         exit?.let(handler::removeCallbacks)
         val r = Runnable {
             exit = null
+            if (!shouldExit()) return@Runnable
             // 服务停下来时可能又发了一条「任务已中断」;收干净再走
             if (clearNotifications) app.getSystemService(NotificationManager::class.java)?.cancelAll()
             Process.killProcess(Process.myPid())

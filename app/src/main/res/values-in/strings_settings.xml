@@ -143,6 +143,9 @@
     <string name="skin_clear">Pakai latar polos</string>
     <string name="skin_failed">Gambar itu tidak bisa dibaca</string>
     <string name="skin_change">Pilih gambar lain</string>
+    <string name="logo_group">Logo</string>
+    <string name="logo_reset">Pakai logo bawaan</string>
+    <string name="logo_about">Kapsul mengambang dan logo di dalam aplikasi memakai gambar ini. Ikon layar utama tidak berubah.</string>
     <string name="skin_scrim">Redupkan gambar</string>
     <string name="skin_position">Posisi gambar</string>
     <string name="skin_blur">Buram</string>

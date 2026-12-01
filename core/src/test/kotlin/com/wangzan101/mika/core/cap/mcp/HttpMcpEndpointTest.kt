@@ -137,6 +137,22 @@ class HttpMcpEndpointTest {
         assertEquals("ok", endpoint.call("read", buildJsonObject {}).text)
     }
 
+    @Test fun serverRequestWithSameIdIsNotTakenAsReply() = runBlocking {
+        server.enqueue(init())
+        server.enqueue(MockResponse().setResponseCode(202))
+        server.enqueue(tools(2, "search"))
+        // 服务端自己的请求和我们的请求编号各自独立,可以撞上同一个 id
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
+            "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"ping\"}\n\n" +
+                "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}\n\n"
+        ))
+
+        val endpoint = HttpMcpEndpoint.connect("demo", server.url("/mcp").toString(), OkHttpClient(), timeoutSec = 5).getOrThrow()
+        val result = endpoint.call("search", buildJsonObject {})
+        assertFalse(result.text, result.isError)
+        assertEquals("ok", result.text)
+    }
+
     @Test fun followsToolsListPagination() = runBlocking {
         server.enqueue(init())
         server.enqueue(MockResponse().setResponseCode(202))

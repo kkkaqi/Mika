@@ -95,7 +95,4 @@
     <string name="skill_draft_pending">Một bản nháp với tên này đã đang chờ xem xét. Hãy xử lý bản đó trước.</string>
     <string name="market_title">Chợ kỹ năng</string>
     <string name="market_source">Nguồn kỹ năng</string>
-    <string name="market_add">Thêm vào mục xem xét</string>
-    <string name="market_network_error">Không tải xuống được. Kiểm tra kho lưu trữ và mạng, rồi thử lại.</string>
-    <string name="market_invalid">Nội dung này không hợp lệ hoặc đã thay đổi. Mở lại chợ để làm mới danh mục.</string>
 </resources>

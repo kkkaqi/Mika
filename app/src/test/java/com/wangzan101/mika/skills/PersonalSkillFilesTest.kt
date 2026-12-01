@@ -3,6 +3,7 @@ package com.wangzan101.mika.skills
 import com.wangzan101.mika.core.learn.skills.PersonalSkill
 import com.wangzan101.mika.core.learn.skills.PersonalSkills
 import com.wangzan101.mika.core.learn.skills.SkillStatus
+import com.wangzan101.mika.core.learn.skills.SkillOrigin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -125,5 +126,32 @@ class PersonalSkillFilesTest {
         files().put(skill("lao-ma-msg"))
         File(tmp.root, "skills/personal/lao-ma-msg/SKILL.md").delete()
         assertEquals("", files().get("lao-ma-msg")!!.markdown) // 技能目录据此报「坏了」
+    }
+
+    @Test fun importedSkillKeepsOriginalFilesAndReachesSandbox() {
+        val md = "---\nname: pdf\ndescription: PDF tools\n---\nRun scripts/extract.py\n"
+        val origin = SkillOrigin(kind = SkillOrigin.KIND_GITHUB, url = "https://github.com/o/r", importedAt = 1, format = SkillOrigin.FORMAT_STANDARD)
+        val s = PersonalSkill("pdf", md, SkillStatus.trial, null, null, 1L, emptyList(), origin = origin)
+        files().putImported(s, mapOf("scripts/extract.py" to "import pypdf\n".toByteArray(), "reference.md" to "# r".toByteArray()))
+        val f = files()
+        val got = f.get("pdf")!!
+        assertEquals(md, got.markdown)
+        assertEquals("https://github.com/o/r", got.origin!!.url)
+        assertEquals(listOf("reference.md", "scripts/extract.py"), f.files("pdf"))
+        assertEquals("# r", f.readFile("pdf", "reference.md")!!.decodeToString())
+        val synced = f.importedFiles()
+        assertEquals(md, synced.getValue("imported/pdf/SKILL.md").decodeToString())
+        assertTrue("imported/pdf/scripts/extract.py" in synced)
+        assertTrue(synced.getValue("imported/pdf/scripts/manifest.json").decodeToString().contains("py:pypdf"))
+        // 跑完记结果(试用转正)不能把来源丢掉,否则附件和脚本都看不见了
+        f.update("pdf") { com.wangzan101.mika.core.learn.skills.SkillOutcomes.record(it, com.wangzan101.mika.core.learn.skills.SkillResult.verified, followed = true) }
+        val after = files().get("pdf")!!
+        assertEquals(SkillStatus.active, after.status)
+        assertEquals("https://github.com/o/r", after.origin?.url)
+        assertTrue("imported/pdf/scripts/extract.py" in files().importedFiles())
+        // 对话里导入的进待确认,不同步到沙箱
+        f.putImported(s.copy(name = "other", status = SkillStatus.pending), emptyMap(), pendingId = "p1")
+        assertEquals(1, f.pending().size)
+        assertFalse(f.importedFiles().keys.any { it.startsWith("imported/other/") })
     }
 }

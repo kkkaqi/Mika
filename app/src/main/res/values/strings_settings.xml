@@ -160,6 +160,9 @@
     <string name="skin_clear">Use the plain background</string>
     <string name="skin_failed">Couldn\'t read that image</string>
     <string name="skin_change">Choose another image</string>
+    <string name="logo_group">Logo</string>
+    <string name="logo_reset">Use the default logo</string>
+    <string name="logo_about">The floating capsule and the logo inside the app use this image. The home screen icon stays the same.</string>
     <string name="skin_scrim">Dim the image</string>
     <string name="skin_position">Image position</string>
     <string name="skin_blur">Blur</string>

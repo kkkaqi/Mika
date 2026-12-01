@@ -60,6 +60,20 @@ class AppDeskTaskPortTest {
         assertNull(rig.starts.last().brief)
     }
 
+    // 前台对话里早先发过的文件随任务进子会话,说明里列出路径,后台能直接打开。
+    @Test fun dispatchCarriesEarlierFilesIntoChild() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val starts = mutableListOf<Start>()
+        val carried = mutableListOf<Pair<String, String>>()
+        val port = AppDeskTaskPort(store, MutableStateFlow(emptyList()), { emptyList() }, { w, c, b -> starts += Start(w, c, b) }, { 2 },
+            backgroundScope, { "没开始" }, { "中断了" }, carryFiles = { p, c -> carried += p to c; listOf("/workspace/inbox/a.pdf" to 2048L) })
+        val child = (port.dispatch("检查这个 PDF", "用 pdf 技能", "p") as DispatchOutcome.Started).taskId
+        assertEquals(listOf("p" to child), carried)
+        val brief = starts.single().brief!!
+        assertTrue(brief.startsWith("用 pdf 技能\n\n$CARRIED_FILES"))
+        assertTrue("/workspace/inbox/a.pdf" in brief)
+    }
+
     @Test fun noteIsCappedAtThisLayer() = runTest {
         val rig = Rig(this)
         rig.port.dispatch("查天气", "说".repeat(DESK_NOTE_MAX_CHARS + 50), "p")

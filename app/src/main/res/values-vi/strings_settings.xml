@@ -143,6 +143,9 @@
     <string name="skin_clear">Dùng nền trơn</string>
     <string name="skin_failed">Không thể đọc hình ảnh đó</string>
     <string name="skin_change">Chọn hình ảnh khác</string>
+    <string name="logo_group">Logo</string>
+    <string name="logo_reset">Dùng logo mặc định</string>
+    <string name="logo_about">Viên nang nổi và logo trong ứng dụng sẽ dùng hình này. Biểu tượng trên màn hình chính không đổi.</string>
     <string name="skin_scrim">Làm tối hình ảnh</string>
     <string name="skin_position">Vị trí hình ảnh</string>
     <string name="skin_blur">Làm mờ</string>

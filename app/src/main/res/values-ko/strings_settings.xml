@@ -143,6 +143,9 @@
     <string name="skin_clear">단색 배경으로 되돌리기</string>
     <string name="skin_failed">이 이미지를 읽을 수 없어요</string>
     <string name="skin_change">다른 이미지 고르기</string>
+    <string name="logo_group">로고</string>
+    <string name="logo_reset">기본 로고로 되돌리기</string>
+    <string name="logo_about">떠 있는 캡슐과 앱 안의 로고가 이 이미지로 바뀌어요. 홈 화면 아이콘은 그대로예요.</string>
     <string name="skin_scrim">이미지 흐리게 덮기</string>
     <string name="skin_position">이미지 위치</string>
     <string name="skin_blur">블러</string>

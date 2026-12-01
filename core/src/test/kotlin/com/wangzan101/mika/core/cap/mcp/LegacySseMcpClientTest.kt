@@ -24,7 +24,10 @@ import java.util.concurrent.Executors
 
 class LegacySseMcpClientTest {
     /** 极简的 2024-11-05 服务:GET 开 SSE,POST 回 202,响应从 SSE 推回来。 */
-    private class SseServer(private val strictIds: Boolean = false) : Closeable {
+    private class SseServer(
+        private val strictIds: Boolean = false,
+        private val pingBeforeCallResult: Boolean = false,
+    ) : Closeable {
         private val server = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
         private val pool = Executors.newCachedThreadPool()
         @Volatile private var sseOut: OutputStream? = null
@@ -112,6 +115,10 @@ class LegacySseMcpClientTest {
                 }
                 synchronized(this) {
                     sseOut?.let { stream ->
+                        // 先发一条和这次调用同 id 的服务端请求,再发真正的回复
+                        if (pingBeforeCallResult && method == "tools/call") {
+                            send(stream, "message", "{\"jsonrpc\":\"2.0\",\"id\":$id,\"method\":\"ping\"}")
+                        }
                         send(stream, "message", response.toString())
                     }
                 }
@@ -155,6 +162,18 @@ class LegacySseMcpClientTest {
             assertFalse(result.isError)
             assertEquals("found", result.text)
             endpoint.close()
+        }
+    }
+
+    @Test(timeout = 20_000) fun serverRequestWithSameIdIsNotTakenAsReply() = runBlocking {
+        SseServer(pingBeforeCallResult = true).use { server ->
+            val endpoint = LegacySseMcpEndpoint.connect("legacy", server.url("/mcp"),
+                OkHttpClient(), timeoutSec = 5).getOrThrow()
+            try {
+                val result = endpoint.call("search", buildJsonObject {})
+                assertFalse(result.text, result.isError)
+                assertEquals("found", result.text)
+            } finally { endpoint.close() }
         }
     }
 

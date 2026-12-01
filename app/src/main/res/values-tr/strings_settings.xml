@@ -147,6 +147,9 @@
     <string name="skin_clear">Düz arka planı kullan</string>
     <string name="skin_failed">Bu görüntü okunamadı</string>
     <string name="skin_change">Başka bir görüntü seç</string>
+    <string name="logo_group">Logo</string>
+    <string name="logo_reset">Varsayılan logoyu kullan</string>
+    <string name="logo_about">Kayan kapsül ve uygulama içindeki logo bu görüntüyü kullanır. Ana ekran simgesi değişmez.</string>
     <string name="skin_scrim">Görüntüyü karart</string>
     <string name="skin_position">Görüntü konumu</string>
     <string name="skin_blur">Bulanıklaştırma</string>

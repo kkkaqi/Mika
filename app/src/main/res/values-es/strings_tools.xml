@@ -55,6 +55,7 @@
     <string name="tool_list_settings">Leer ajustes</string>
     <string name="tool_set_setting">Cambiar un ajuste</string>
     <string name="tool_save_skill">Guardar habilidad</string>
+    <string name="tool_import_skill">Importar habilidades</string>
     <string name="tool_memory_search">Buscar en la memoria</string>
     <string name="tool_memory_save">Guardar en la memoria</string>
     <string name="tool_memory_edit">Editar la memoria</string>

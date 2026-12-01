@@ -158,6 +158,9 @@
     <string name="skin_clear">استفاده از پس‌زمینهٔ ساده</string>
     <string name="skin_failed">این تصویر خوانده نشد</string>
     <string name="skin_change">انتخاب تصویر دیگر</string>
+    <string name="logo_group">لوگو</string>
+    <string name="logo_reset">استفاده از لوگوی پیش‌فرض</string>
+    <string name="logo_about">کپسول شناور و لوگوی داخل برنامه از این تصویر استفاده می‌کنند. نماد صفحهٔ اصلی تغییر نمی‌کند.</string>
     <string name="skin_scrim">کم‌رنگ کردن تصویر</string>
     <string name="skin_position">جای تصویر</string>
     <string name="skin_blur">تاری</string>

@@ -143,6 +143,9 @@
     <string name="skin_clear">換回純色背景</string>
     <string name="skin_failed">這張圖片讀不出來</string>
     <string name="skin_change">換一張</string>
+    <string name="logo_group">Logo</string>
+    <string name="logo_reset">恢復預設 logo</string>
+    <string name="logo_about">懸浮膠囊和 App 裡的 logo 會換成這張圖，桌面圖示不變。</string>
     <string name="skin_scrim">遮罩濃度</string>
     <string name="skin_position">圖片位置</string>
     <string name="skin_blur">模糊</string>

@@ -35,6 +35,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.commons.compress)
+    // 导入别家技能时解析 SKILL.md 头部的 YAML(块文本、嵌套 metadata、多行列表)
+    implementation(libs.snakeyaml.engine)
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)

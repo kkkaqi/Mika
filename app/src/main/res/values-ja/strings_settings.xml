@@ -143,6 +143,9 @@
     <string name="skin_clear">無地の背景に戻す</string>
     <string name="skin_failed">この画像を読み込めませんでした</string>
     <string name="skin_change">別の画像を選ぶ</string>
+    <string name="logo_group">ロゴ</string>
+    <string name="logo_reset">標準のロゴに戻す</string>
+    <string name="logo_about">フローティングカプセルとアプリ内のロゴがこの画像になります。ホーム画面のアイコンは変わりません。</string>
     <string name="skin_scrim">画像の暗さ</string>
     <string name="skin_position">画像の位置</string>
     <string name="skin_blur">ぼかし</string>

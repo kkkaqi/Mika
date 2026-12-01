@@ -40,6 +40,7 @@ object SettingsFocusKey {
     const val APPEARANCE = "appearance"
     const val ACCENT_COLOR = "accent_color"
     const val BACKGROUND_SKIN = "background_skin"
+    const val CUSTOM_LOGO = "custom_logo"
     const val APP_LANGUAGE = "app_language"
 
     // 悬浮胶囊
@@ -100,6 +101,7 @@ object SettingsFocusKey {
         APPEARANCE,
         ACCENT_COLOR,
         BACKGROUND_SKIN,
+        CUSTOM_LOGO,
         APP_LANGUAGE,
         CAPSULE_IDLE_OPACITY,
         CAPSULE_CARD_SIZE,

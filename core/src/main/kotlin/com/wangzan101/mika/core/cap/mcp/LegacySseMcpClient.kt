@@ -255,6 +255,8 @@ class LegacySseMcpEndpoint private constructor(
                     "endpoint" -> resolveEndpoint(base, payload)?.let { endpointUrl.complete(it) }
                     "message" -> {
                         val message = runCatching { json.parseToJsonElement(payload) as? JsonObject }.getOrNull() ?: return
+                        // 带 method 的是服务端发来的请求,id 可能和我们待回复的请求相同;既没有 result 也没有 error 的也不是回复
+                        if ("method" in message || ("result" !in message && "error" !in message)) return
                         val id = (message["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: return
                         pending.remove(id)?.complete(message)
                     }

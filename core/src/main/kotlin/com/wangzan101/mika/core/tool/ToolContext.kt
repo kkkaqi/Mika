@@ -56,6 +56,8 @@ internal class ToolConfig(
     val taskMemory: com.wangzan101.mika.core.learn.memory.TaskMemoryStore? = null,
     /** 这两天的通知原文和存着的各天、各周、各月的归纳(主动能力攒下的);给了才提供 notices_read。 */
     val notices: com.wangzan101.mika.core.proactive.NoticeSource? = null,
+    /** 下载别人分享的技能(带 Mika 的网络代理);给了才提供 skill_import。 */
+    val skillFetch: com.wangzan101.mika.core.learn.skills.SkillFetch? = null,
 )
 
 /** 一个任务里按规矩不收的记忆写入,到这么多条为止不计入连续失败;再多就照常计(见 [ToolContext.noteMemoryRefusal])。 */

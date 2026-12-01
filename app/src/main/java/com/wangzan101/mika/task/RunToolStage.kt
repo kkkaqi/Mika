@@ -212,6 +212,8 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         childHost = childRunner,
         // 用户要求时写下或改写个人技能(和自学收下的放在同一处,设置里立刻能看到)
         personalSkills = memoryRuntime.skills(),
+        // 用户在对话里给链接时导入别人的技能(进待确认)
+        skillFetch = com.wangzan101.mika.skills.SkillSources.fetch,
         // 这个对话之前几轮的运行记录(只读;history_read 只认 runSpec 里这个对话的轮次)
         runRecords = RunStore(service).reader(),
         // 这两天的通知原文和存着的各天、各周、各月的归纳(主动能力攒下的):只给用户在手机上发起的任务;主动能力没开时不去碰它

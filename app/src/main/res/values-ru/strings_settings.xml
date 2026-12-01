@@ -155,6 +155,9 @@
     <string name="skin_clear">Вернуть однотонный фон</string>
     <string name="skin_failed">Не удалось прочитать изображение</string>
     <string name="skin_change">Выбрать другое изображение</string>
+    <string name="logo_group">Логотип</string>
+    <string name="logo_reset">Вернуть стандартный логотип</string>
+    <string name="logo_about">Плавающая капсула и логотип внутри приложения будут использовать это изображение. Значок на главном экране не меняется.</string>
     <string name="skin_scrim">Затемнение изображения</string>
     <string name="skin_position">Положение изображения</string>
     <string name="skin_blur">Размытие</string>

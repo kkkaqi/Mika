@@ -293,6 +293,20 @@ class MainActivity : ComponentActivity() {
                 }
                 verifiedShareUris = uriStrings
                 shareJob = lifecycleScope.launch {
+                    // 分享来的是一份技能(SKILL.md、.skill,或带 SKILL.md 的 zip):直接打开「导入技能」预览,不进对话
+                    if (content.uris.size == 1) {
+                        val skill = withContext(Dispatchers.IO) {
+                            runCatching { com.wangzan101.mika.skills.SkillImportFlow.readUri(this@MainActivity, content.uris[0]) }.getOrNull()
+                                ?.takeIf { (name, bytes) -> com.wangzan101.mika.skills.SkillImportFlow.looksLikeSkill(name, bytes) }
+                        }
+                        if (skill != null) {
+                            shareHandled = true
+                            setIntent(Intent(this@MainActivity, MainActivity::class.java))
+                            com.wangzan101.mika.memory.MemoryRuntime.of(this@MainActivity).requestOpen(com.wangzan101.mika.memory.MemoryOpen(
+                                import = com.wangzan101.mika.skills.ui.SkillImportRequest(fileName = skill.first, bytes = skill.second)))
+                            return@launch
+                        }
+                    }
                     val prepared = SharedDraftImporter(this@MainActivity, (application as MikaApp).sharedDrafts)
                         .attachments(content.text, content.uris, content.type)
                     if (prepared == null) rejectShare()
@@ -969,6 +983,7 @@ private fun MikaRoot(
                         vmScope.launch { routeCount = withContext(Dispatchers.IO) { routeStore.clear(); routeStore.count() } }
                     },
                     onBack = { memoryRuntime.requestOpen(null); nav.back() },
+                    importRequest = openMemory?.import,
                 )
             }
         }

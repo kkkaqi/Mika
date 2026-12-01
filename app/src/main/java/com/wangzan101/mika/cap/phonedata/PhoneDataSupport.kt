@@ -8,6 +8,9 @@ import android.os.Process
 import com.wangzan101.mika.core.device.shell.ShellCommandRunner
 import com.wangzan101.mika.shell.IMikaShell
 import com.wangzan101.mika.core.device.shell.PermissionCommands
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -57,8 +60,15 @@ internal class ShellBroker(
 
     /** 跑一条 shell 命令;返回 (退出码, 输出)。没有能用的助手为 null。 */
     suspend fun run(command: String): Pair<Int?, String>? {
+        currentCoroutineContext().ensureActive()
         val r = runner ?: return null
-        val out = runCatching { r.exec(PermissionCommands.checked(command)) }.getOrNull() ?: return null
+        val out = try {
+            r.exec(PermissionCommands.checked(command))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return null
+        }
         return PermissionCommands.exitCode(out) to out.lines().filterNot { it.trim().startsWith(PermissionCommands.EXIT_MARK) }.joinToString("\n").trim()
     }
 
@@ -115,6 +125,11 @@ internal fun parseTimeEnd(raw: String?): Long? {
 
 private val LOCAL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 internal fun iso(ms: Long): String = java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(LOCAL)
+
+/** 日历时间:全天事件按 UTC 的日期给(存储约定就是 UTC 零点),其余按本地时间。 */
+internal fun calendarTime(ms: Long, allDay: Boolean): String =
+    if (allDay) java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+    else iso(ms)
 
 internal fun okResult(b: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) = buildJsonObject { put("ok", true); b() }
 internal fun failResult(code: String, message: String) = buildJsonObject { put("ok", false); put("error", code); put("message", message) }

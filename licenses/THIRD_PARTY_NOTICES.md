@@ -63,6 +63,14 @@ This product includes software developed at
 The Apache Software Foundation (https://www.apache.org/).
 ```
 
+## SnakeYAML Engine
+
+- Project: https://bitbucket.org/snakeyaml/snakeyaml-engine
+- Artifact: `org.snakeyaml:snakeyaml-engine:2.10`
+- License: Apache-2.0
+- Usage: 以库的形式依赖,导入别家技能时解析 SKILL.md 头部的 YAML
+  (`core/src/main/kotlin/com/wangzan101/mika/core/learn/skills/SkillYaml.kt`)。
+
 ## Apache Commons Codec
 
 - Project: https://commons.apache.org/

@@ -95,7 +95,4 @@
     <string name="skill_draft_pending">Já há um rascunho com esse nome esperando revisão. Resolva esse primeiro.</string>
     <string name="market_title">Mercado de habilidades</string>
     <string name="market_source">Fonte das habilidades</string>
-    <string name="market_add">Adicionar para revisão</string>
-    <string name="market_network_error">Não foi possível baixar. Verifique o repositório e a conexão.</string>
-    <string name="market_invalid">O conteúdo é inválido ou mudou. Reabra o mercado para atualizar a lista.</string>
 </resources>

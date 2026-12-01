@@ -55,6 +55,7 @@
     <string name="tool_list_settings">Baca pengaturan</string>
     <string name="tool_set_setting">Ubah pengaturan</string>
     <string name="tool_save_skill">Simpan keterampilan</string>
+    <string name="tool_import_skill">Impor keterampilan</string>
     <string name="tool_memory_search">Cari di memori</string>
     <string name="tool_memory_save">Tulis ke memori</string>
     <string name="tool_memory_edit">Ubah memori</string>

@@ -180,8 +180,10 @@ class HttpMcpEndpoint private constructor(
         return sseMessages(body)
     }
 
+    // 带 method 的是服务端发来的请求,它的 id 和我们的请求编号各自独立;既没有 result 也没有 error 的也不是回复
     private fun JsonObject.matchesId(id: Long): Boolean =
-        (this["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() == id
+        "method" !in this && ("result" in this || "error" in this) &&
+            (this["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() == id
 
     companion object {
         const val PROTOCOL_VERSION = "2025-03-26"
@@ -311,7 +313,8 @@ class HttpMcpEndpoint private constructor(
         }.onFailure { if (it is CancellationException) throw it }
 
         private fun JsonObject.matchesId(id: Long): Boolean =
-            (this["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() == id
+            "method" !in this && ("result" in this || "error" in this) &&
+                (this["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() == id
 
         private suspend fun listResources(
             url: HttpUrl,

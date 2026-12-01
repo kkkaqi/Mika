@@ -2,7 +2,9 @@ package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.chat.AndroidBranchWorkspace
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.chat.RetryAttachmentStatus
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.frontdesk.DESK_LINE_MAX_CHARS
 import com.wangzan101.mika.core.frontdesk.DeskBackground
@@ -27,8 +29,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.util.UUID
 import kotlin.coroutines.CoroutineContext
+
+/** 把前台会话 [parent] 工作区 inbox/ 里的文件复制进子会话 [child],返回复制成的 (沙箱路径, 字节数)。 */
+internal suspend fun carryInboxFiles(workspace: AndroidBranchWorkspace, parent: String, child: String): List<Pair<String, Long>> =
+    workspace.copyWholeInbox(parent, child)
+        .filter { it.status == RetryAttachmentStatus.COPIED && it.sizeBytes != null }
+        .map { it.path to it.sizeBytes!! }
 
 /**
  * 每条会话一个常驻前台,按会话编号懒建:建的时候从会话里记下的 `deskTasks` 接回之前派过的任务。
@@ -57,6 +66,7 @@ class DeskRegistry(
             scope,
             { tr(R.string.desk_task_not_started) },
             { tr(R.string.task_interrupted) },
+            carryFiles = { parent, child -> runBlocking { carryInboxFiles(AndroidBranchWorkspace(app), parent, child) } },
         ),
         DeskNotifier(app.conversations) { DeskNotifier.post(app, it) },
         AppDeskMemory(

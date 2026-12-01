@@ -55,6 +55,7 @@
     <string name="tool_list_settings">Đọc cài đặt</string>
     <string name="tool_set_setting">Thay đổi một cài đặt</string>
     <string name="tool_save_skill">Lưu kỹ năng</string>
+    <string name="tool_import_skill">Nhập kỹ năng</string>
     <string name="tool_memory_search">Tìm kiếm bộ nhớ</string>
     <string name="tool_memory_save">Ghi vào bộ nhớ</string>
     <string name="tool_memory_edit">Sửa bộ nhớ</string>

@@ -163,6 +163,9 @@
     <string name="skin_clear">استخدام الخلفية العادية</string>
     <string name="skin_failed">تعذّرت قراءة هذه الصورة</string>
     <string name="skin_change">اختيار صورة أخرى</string>
+    <string name="logo_group">الشعار</string>
+    <string name="logo_reset">استخدام الشعار الافتراضي</string>
+    <string name="logo_about">ستستخدم الكبسولة العائمة والشعار داخل التطبيق هذه الصورة. أيقونة الشاشة الرئيسية لا تتغير.</string>
     <string name="skin_scrim">تعتيم الصورة</string>
     <string name="skin_position">موضع الصورة</string>
     <string name="skin_blur">التمويه</string>

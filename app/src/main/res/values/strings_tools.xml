@@ -55,6 +55,7 @@
     <string name="tool_list_settings">Read settings</string>
     <string name="tool_set_setting">Change a setting</string>
     <string name="tool_save_skill">Save skill</string>
+    <string name="tool_import_skill">Import skills</string>
     <string name="tool_memory_search">Search memory</string>
     <string name="tool_memory_save">Write to memory</string>
     <string name="tool_memory_edit">Edit memory</string>

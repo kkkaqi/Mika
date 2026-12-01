@@ -302,6 +302,19 @@ class ConversationStoreTest {
         assertEquals(null, store.pinnedAt(id))
     }
 
+    /** 写分支来源写到一半留下的临时文件,删对话时一起删掉。 */
+    @Test fun deleteRemovesAHalfWrittenBranchOrigin() {
+        val dir = tmp.newFolder("c")
+        val store = ConversationStore(dir)
+        val id = store.newConversation()
+        val other = store.newConversation()
+        store.append(id, Turn("查天气", "晴", "succeeded"))
+        java.io.File(dir, "$id.branch.tmp").writeText("x")
+        store.append(other, Turn("订票", "好了", "succeeded"))
+        store.delete(id)
+        assertEquals(listOf("$other.json"), dir.list()!!.sorted())
+    }
+
     /** 用户改的名字说了算:后台起标题晚到也不盖掉;起好了的标题用户照样能改;空的不改。 */
     @Test fun renameByUserWinsOverAutoTitle() {
         val dir = tmp.newFolder("c")

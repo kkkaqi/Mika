@@ -4,6 +4,7 @@ import android.content.Context
 import com.wangzan101.mika.core.cap.phonedata.PhoneDataPort
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
@@ -43,13 +44,16 @@ class AndroidPhoneData(
     private suspend fun run(kind: String, block: suspend () -> JsonObject): JsonObject = withContext(Dispatchers.IO) {
         val access = accessFor(kind)
         shell.ensure(access)
+        ensureActive()
         try {
             block()
         } catch (e: CancellationException) {
             throw e
         } catch (e: SecurityException) {
             // 授权可能刚被系统收回:再补一次、再试一次;仍不行就如实报
-            if (access != Access.None && shell.ensure(access)) block() else throw e
+            if (access == Access.None || !shell.ensure(access)) throw e
+            ensureActive()
+            block()
         }
     }
 

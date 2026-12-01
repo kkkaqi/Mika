@@ -151,6 +151,9 @@
     <string name="skin_clear">Usar el fondo liso</string>
     <string name="skin_failed">No se pudo leer esa imagen</string>
     <string name="skin_change">Elegir otra imagen</string>
+    <string name="logo_group">Logotipo</string>
+    <string name="logo_reset">Usar el logotipo predeterminado</string>
+    <string name="logo_about">La cápsula flotante y el logotipo dentro de la app usarán esta imagen. El icono de la pantalla de inicio no cambia.</string>
     <string name="skin_scrim">Oscurecer la imagen</string>
     <string name="skin_position">Posición de la imagen</string>
     <string name="skin_blur">Desenfoque</string>
