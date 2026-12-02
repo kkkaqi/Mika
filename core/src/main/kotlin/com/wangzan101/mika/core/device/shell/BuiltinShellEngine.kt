@@ -213,18 +213,17 @@ class BuiltinShellEngine(
     /** 经 adbd 起得来:配过无线调试,或本机 `adb tcpip` 端口认过 Mika 的钥匙。 */
     private fun adbStart(): Boolean = platform.paired() || platform.localPortAuthorized()
 
-    /** 这个进程里已经为本机端口问过一次授权:不反复弹框。 */
-    @Volatile private var localPortAsked = false
+    /** 只由助手交接的收集协程访问，防止两次交接同时请求授权。 */
+    private var localPortAuthorization: Job? = null
 
     /**
      * 助手是电脑经 USB 起的(没配对、没授权过本机端口):命令里顺带打开了本机端口时,趁用户就在手机旁边让它认下 Mika 的钥匙,
      * 以后助手停了、Mika 更新了,Mika 就能自己经这个端口起助手。端口没开就什么都不做。
      */
     private fun askLocalPort() {
-        if (localPortAsked || platform.paired() || platform.localPortAuthorized()) return
+        if (localPortAuthorization?.isCompleted == false || platform.paired() || platform.localPortAuthorized()) return
         if (platform.rootStart() != RootStart.Off || platform.transport() == ShellTransport.Shizuku) return
-        localPortAsked = true
-        scope.launch {
+        localPortAuthorization = scope.launch {
             val ok = runCatching { withContext(io) { platform.authorizeLocalPort() } }.getOrDefault(false)
             if (ok) platform.setLocalPortAuthorized(true)
         }
