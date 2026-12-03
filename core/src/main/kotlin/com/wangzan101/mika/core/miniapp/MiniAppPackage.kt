@@ -114,7 +114,7 @@ object MiniAppPackage {
 
     /**
      * 把 [db] 导出成一份可以放进包里的库 [target]（不能已存在）：先 checkpoint 再 VACUUM INTO，
-     * 然后用 [opener] 打开副本，删掉 _mika_log、每张用户表的 _source 改成 import、_mika_meta 只去掉撤销标记和 batch_high，
+     * 然后用 [opener] 打开副本，删掉 _mika_log、每张用户表的 _source 改成 import、_mika_meta 去掉日志批次相关的记录，
      * 最后整理一遍，让删掉的内容不留在空闲页里。原库不动。
      */
     fun exportData(db: SqlDb, target: File, opener: SqlOpener) {
@@ -127,7 +127,10 @@ object MiniAppPackage {
                     val hasSource = copy.query("PRAGMA table_info(${SchemaSql.quote(t)})").rows.any { it[1] == "_source" }
                     if (hasSource) copy.exec("UPDATE ${SchemaSql.quote(t)} SET _source = 'import'")
                 }
-                copy.exec("DELETE FROM _mika_meta WHERE key LIKE 'undone:%' OR key = 'batch_high'")
+                copy.exec(
+                    "DELETE FROM _mika_meta WHERE key LIKE 'undone:%' OR key = 'batch_high' OR key LIKE ?",
+                    listOf(BatchNumbers.TABLE_DROP_PREFIX + "%"),
+                )
             }
             copy.exec("VACUUM")
             copy.checkpoint()

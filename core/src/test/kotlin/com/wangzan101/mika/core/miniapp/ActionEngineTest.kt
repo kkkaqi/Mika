@@ -389,6 +389,35 @@ class ActionEngineTest {
         assertEquals(listOf<Any?>(1L, 2L), db.logBatches())
     }
 
+    @Test fun undoSkipsOldBatchesWhenTableIsRecreated() = open().use { db ->
+        val engine = db.engine()
+        val insert = engine.run("add", p("""{"amount": 35}"""), "mika:r1") as Wrote
+        val delete = engine.run("remove", p("""{"_id": 1}"""), "mika:r1") as Wrote
+        val empty = ledger.copy(tables = emptyMap(), actions = emptyMap(), feeds = emptyList())
+        SchemaDiff.apply(db, SchemaDiff.plan(ledger, empty, emptyList(), db))
+        SchemaDiff.apply(db, SchemaDiff.plan(empty, ledger, emptyList(), db))
+
+        assertEquals("nothing_to_undo", (engine.undo(delete.batch, "user") as Rejected).code)
+        val fresh = engine.run("add", p("""{"amount": 20}"""), "user") as Wrote
+        assertEquals(insert.rows, fresh.rows)
+        assertEquals("nothing_to_undo", (engine.undo(insert.batch, "user") as Rejected).code)
+        assertEquals(listOf(2000L), db.row(1, "amount"))
+        assertEquals(listOf(insert.batch, delete.batch, fresh.batch), db.logBatches())
+    }
+
+    @Test fun undoSkipsReusedRowIdInAnOlderDatabase() = open().use { db ->
+        val engine = db.engine()
+        val insert = engine.run("add", p("""{"amount": 35}"""), "mika:r1") as Wrote
+        // 旧版本的迁移只删表，没有在元数据里标记。
+        db.exec("DROP TABLE entries")
+        db.exec(SchemaSql.createTable("entries", ledger.tables.getValue("entries")))
+        val fresh = engine.run("add", p("""{"amount": 20}"""), "mika:r1") as Wrote
+
+        assertEquals(insert.rows, fresh.rows)
+        assertEquals("nothing_to_undo", (engine.undo(insert.batch, "user") as Rejected).code)
+        assertEquals(listOf(2000L), db.row(1, "amount"))
+    }
+
     @Test fun onWriteFiresOnlyForCommittedChanges() = open().use { db ->
         val e = db.engine()
         e.run("add", p("""{"amount": 1}"""), "user")

@@ -89,9 +89,24 @@ class ActionEngine(
                 ).rows.map { LogEntry(it[0] as String, it[1] as Long, it[2] as String, parse(it[3]), parse(it[4])) }
                 if (entries.isEmpty()) reject("no_batch", "no batch $batch in the change log (it keeps 30 days)")
 
+                val dropped = entries.map { it.table }.distinct().filterTo(mutableSetOf()) {
+                    BatchNumbers.lastTableDrop(db, it) >= batch
+                }
+                // 旧版本删表时没有记录。后来真正插入过同一编号，就不能再撤销原来那行。
+                // 撤销删除时写的 insert 是把同一行放回来，仍可继续撤销这行更早的操作。
+                val reused = db.query(
+                    "SELECT DISTINCT tbl, row FROM _mika_log WHERE batch > ? AND op = 'insert' AND action NOT LIKE 'undo:%'",
+                    listOf(batch),
+                ).rows.mapTo(mutableSetOf()) { it[0] as String to it[1] as Long }
                 val log = Log(nextBatch(), now, "undo:$batch", source)
                 val skips = Skips(multiRow = entries.distinctBy { it.table to it.row }.size > 1)
-                val rows = entries.mapNotNull { undoEntry(it, log, skips, now) }.distinct()
+                val rows = entries.mapNotNull { entry ->
+                    when {
+                        entry.table in dropped -> null.also { skips.tables += entry.table }
+                        (entry.table to entry.row) in reused -> null.also { skips.goneRows += "${entry.table}#${entry.row}" }
+                        else -> undoEntry(entry, log, skips, now)
+                    }
+                }.distinct()
                 if (rows.isEmpty()) reject("nothing_to_undo", "nothing left to undo in batch $batch: ${skips.note()}")
                 db.exec("INSERT INTO _mika_meta (key, value) VALUES (?, ?)", listOf(mark, log.batch.toString()))
                 prune(now, log.batch)
@@ -523,6 +538,19 @@ class ActionEngine(
 /** 撤销编号（批次号）的最高水位：存在 _mika_meta 的 batch_high，换回快照后也不让发出过的号再被发一次。 */
 internal object BatchNumbers {
     private const val KEY = "batch_high"
+    const val TABLE_DROP_PREFIX = "dropped-table:"
+
+    /** 记下删表前已发出的批次范围。快照恢复时，这条记录和那一版的表及变化记录一起恢复。 */
+    fun recordTableDrop(db: SqlDb, table: String) {
+        db.exec(
+            "INSERT OR REPLACE INTO _mika_meta (key, value) VALUES (?, ?)",
+            listOf(TABLE_DROP_PREFIX + table, high(db).toString()),
+        )
+    }
+
+    fun lastTableDrop(db: SqlDb, table: String): Long = db.query(
+        "SELECT CAST(value AS INTEGER) FROM _mika_meta WHERE key = ?", listOf(TABLE_DROP_PREFIX + table),
+    ).rows.firstOrNull()?.single() as Long? ?: 0L
 
     /** 发出过的最大批次号：日志里最大的和 batch_high 两者较大的；都没有为 0。 */
     fun high(db: SqlDb): Long = db.query(

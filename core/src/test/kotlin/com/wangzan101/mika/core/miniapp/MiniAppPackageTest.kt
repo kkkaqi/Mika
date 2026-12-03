@@ -94,6 +94,7 @@ class MiniAppPackageTest {
             // 撤销一批：_mika_meta 里留下 undone:<批次>，还有 batch_high
             assertTrue(engine.undo(last.batch, "user") is ActionResult.Wrote)
             assertTrue(db.query("SELECT 1 FROM _mika_meta WHERE key LIKE 'undone:%'").total > 0)
+            BatchNumbers.recordTableDrop(db, "old_table")
 
             val copy = tmp.root.resolve("export.db")
             MiniAppPackage.exportData(db, copy, JdbcOpener)

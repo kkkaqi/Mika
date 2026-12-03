@@ -112,7 +112,10 @@ object SchemaDiff {
                         backfill(step.decl, zone)?.let { db.exec("UPDATE $t SET $c = ?", listOf(it)) }
                     }
                     is SchemaStep.Rebuild -> rebuild(db, step, zone)
-                    is SchemaStep.DropTable -> db.exec("DROP TABLE ${SchemaSql.quote(step.name)}")
+                    is SchemaStep.DropTable -> {
+                        BatchNumbers.recordTableDrop(db, step.name)
+                        db.exec("DROP TABLE ${SchemaSql.quote(step.name)}")
+                    }
                 }
             }
             db.exec("UPDATE _mika_meta SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT) WHERE key = 'schema_version'")
