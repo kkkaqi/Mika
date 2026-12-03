@@ -97,6 +97,19 @@ class MiniAppSaverTest {
         assertEquals(setOf("ui/index.html"), files.keys)
     }
 
+    @Test fun uiOnlySaveKeepsTheNameAssignedAtRollback() = runTest {
+        val app = create()
+        val rename = ops("""[{"op":"replace","path":"/name","value":"家用账本"}]""")
+        assertTrue(saver.save(editReq(app.id, 1, patch = rename)) is SaveOutcome.Saved)
+        val other = create()
+        assertEquals(RollbackResult.Done, store.rollback(app.id, 1, useSnapshot = false))
+        store.delete(other.id)
+
+        val out = saver.save(editReq(app.id, 1, files = listOf(ui.copy(content = "<p>v3</p>")))) as SaveOutcome.Saved
+        assertEquals("账本 (2)", out.entry.name)
+        assertEquals("账本 (2)", store.manifest(app.id).name)
+    }
+
     @Test fun createRequiresFullManifest() = runTest {
         val out = saver.save(createReq(manifest = null, patch = ops("""[{ "op": "replace", "path": "/name", "value": "x" }]""")))
         assertTrue(out.toString(), out is SaveOutcome.Invalid)

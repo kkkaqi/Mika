@@ -133,9 +133,16 @@ class MiniAppStore(
 
     // ---- 版本内容 ----
 
-    /** 第 [version] 版（不给就是当前版本）的清单。 */
-    fun manifest(id: String, version: Int? = null): MiniAppManifest =
-        parseManifest(versionDir(known(id), version ?: currentVersion(id)).resolve(APP_JSON).readText()).getOrThrow()
+    /** 指定版本读原清单；当前清单用登记名（回退时旧名可能已被占用）。 */
+    fun manifest(id: String, version: Int? = null): MiniAppManifest = synchronized(lock) {
+        val n = version ?: currentVersion(known(id))
+        val m = parseManifest(versionDir(known(id), n).resolve(APP_JSON).readText()).getOrThrow()
+        val name = if (version == null) indexedName(id, n) else null
+        if (name == null || name == m.name) m else m.copy(name = name)
+    }
+
+    private fun indexedName(id: String, version: Int): String? =
+        loadIndex().firstOrNull { it.id == id && it.version == version }?.name
 
     /** 第 [version] 版的界面、脚本等文件：相对路径 → 字节数（不含 app.json）。 */
     fun files(id: String, version: Int? = null): Map<String, Long> {
@@ -149,6 +156,14 @@ class MiniAppStore(
     /** 读第 [version] 版里的一个文件；路径不合规或不存在时为 null。 */
     fun read(id: String, path: String, version: Int? = null): ByteArray? {
         if (!ID.matches(id) || (pathIssue(path) != null && path != APP_JSON)) return null
+        if (path == APP_JSON && version == null) return synchronized(lock) {
+            val n = currentVersion(id)
+            val raw = read(id, path, n) ?: return@synchronized null
+            val name = indexedName(id, n) ?: return@synchronized raw
+            val m = parseManifest(raw.decodeToString()).getOrNull() ?: return@synchronized raw
+            if (m.name == name) raw
+            else MiniAppJson.encodeToString(MiniAppManifest.serializer(), m.copy(name = name)).toByteArray()
+        }
         val f = versionDir(id, version ?: currentVersion(id)).resolve(path)
         return if (f.isFile) f.readBytes() else null
     }
@@ -278,13 +293,13 @@ class MiniAppStore(
             require(version in versionNumbers(known(id))) { "no version $version of $id" }
             val target = manifest(id, version)
             if (isSubset(id, target)) {
-                pointTo(id, version)
+                pointTo(id, version, target)
                 return@synchronized RollbackResult.Done
             }
             val (file, atMs) = findSnapshot(id, target) ?: return@synchronized RollbackResult.NoSnapshot
             if (!useSnapshot) return@synchronized RollbackResult.NeedsSnapshot(atMs, newerRows(id, atMs))
             restoreDb(id, file)
-            pointTo(id, version)
+            pointTo(id, version, target)
             RollbackResult.Done
         }
         if (result == RollbackResult.Done) bump(id)
@@ -409,11 +424,12 @@ class MiniAppStore(
         dir.resolve(NOTE_JSON).writeText(JSON.encodeToString(VersionNote.serializer(), VersionNote(atMs, note)))
     }
 
-    /** current 指到第 [version] 版，登记跟着改。 */
-    private fun pointTo(id: String, version: Int) {
+    /** current 指到第 [version] 版，登记用该版名字并按保存时的规则去重。 */
+    private fun pointTo(id: String, version: Int, target: MiniAppManifest) {
+        val name = distinctName(target, id).name
         val all = loadIndex()
         writeCurrent(id, version)
-        saveIndex(all.map { if (it.id == id) it.copy(version = version, updatedMs = clock()) else it })
+        saveIndex(all.map { if (it.id == id) it.copy(name = name, version = version, updatedMs = clock()) else it })
     }
 
     /** 只保留最近 20 个版本；当前版本不删。 */

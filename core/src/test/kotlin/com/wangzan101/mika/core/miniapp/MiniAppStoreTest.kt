@@ -269,7 +269,7 @@ class MiniAppStoreTest {
         add(id, 35, "午饭")
         now += 60_000
         val snapshotAt = now
-        val v2 = ledgerWith { it.remove("note") }
+        val v2 = ledgerWith { it.remove("note") }.copy(name = "家用账本")
         commit(id, v2, "删备注")
         now += 60_000
         add(id, 12)
@@ -281,6 +281,7 @@ class MiniAppStoreTest {
 
         assertEquals(RollbackResult.Done, store.rollback(id, 1, useSnapshot = true))
         assertEquals(1, store.entry(id)!!.version)
+        assertEquals(ledger.name, store.entry(id)!!.name)
         assertEquals("1", current(id))
         assertEquals(dv + 1, store.dataVersion(id))
         assertEquals(listOf(listOf<Any?>(3500L, "午饭")), store.db(id).rows("SELECT amount, note FROM entries"))
@@ -288,6 +289,29 @@ class MiniAppStoreTest {
         assertEquals(emptyList<List<Any?>>(), store.db(id).rows("SELECT * FROM _mika_meta WHERE key = 'snapshot_at'"))
         add(id, 9, "回来了")
         assertEquals(2L, store.db(id).rows("SELECT count(*) FROM entries").single().single())
+    }
+
+    @Test fun rollbackRestoresRenamedApp() {
+        val id = create().id
+        commit(id, ledger.copy(name = "家用账本"))
+
+        assertEquals(RollbackResult.Done, store.rollback(id, 1, useSnapshot = false))
+        assertEquals(ledger.name, store.entry(id)!!.name)
+        assertEquals(ledger.name, store.manifest(id).name)
+    }
+
+    @Test fun rollbackDisambiguatesNameWithoutRewritingVersionFiles() {
+        val id = create().id
+        val original = store.read(id, "app.json", 1)
+        commit(id, ledger.copy(name = "家用账本"))
+        val other = create()
+
+        assertEquals(RollbackResult.Done, store.rollback(id, 1, useSnapshot = false))
+        assertEquals("账本 (2)", store.entry(id)!!.name)
+        assertEquals("账本 (2)", store.manifest(id).name)
+        assertEquals("账本 (2)", parseManifest(store.read(id, "app.json")!!.decodeToString()).getOrThrow().name)
+        assertEquals(ledger.name, store.entry(other.id)!!.name)
+        assertArrayEquals(original, store.read(id, "app.json", 1))
     }
 
     @Test fun undoNumbersAreNotReusedAfterSnapshotRollback() {

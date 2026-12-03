@@ -122,9 +122,10 @@ class MiniAppSaver(
     }
 
     private suspend fun edit(id: String, req: SaveRequest): SaveOutcome {
-        val current = store.entry(id)?.version ?: return invalid("id: no mini app \"$id\"")
+        val entryAtStart = store.entry(id) ?: return invalid("id: no mini app \"$id\"")
+        val current = entryAtStart.version
         if (req.baseVersion != current) return SaveOutcome.Conflict(current)
-        val old = store.manifest(id, current)
+        val old = store.manifest(id, current).copy(name = entryAtStart.name)
         val (json, renames) = when {
             req.manifest != null -> req.manifest to emptyList()
             req.manifestPatch != null -> {
