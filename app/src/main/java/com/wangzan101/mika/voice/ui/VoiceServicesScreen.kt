@@ -241,7 +241,7 @@ private fun ServiceList(
             }
         }
         GroupLabel(stringResource(R.string.voice_add_advanced))
-        GroupCard {
+        GroupCard(note = stringResource(R.string.voice_services_footer)) {
             ListRow(MikaIcons.Key, stringResource(R.string.voice_preset_compat), subtitle = stringResource(R.string.voice_preset_compat_sub), first = true,
                 onClick = { onPreset(PresetKind.Compatible) }, modifier = Modifier.testTag("preset-compat")) { RowChevron() }
             ListRow(MikaIcons.Key, stringResource(R.string.voice_preset_selfhosted), subtitle = stringResource(R.string.voice_preset_selfhosted_sub),
@@ -249,7 +249,6 @@ private fun ServiceList(
             ListRow(null, stringResource(R.string.voice_add_custom),
                 onClick = onOpenCustom, modifier = Modifier.testTag("voice-service-add")) { RowChevron() }
         }
-        FooterNote(stringResource(R.string.voice_services_footer))
     }
 }
 
@@ -290,7 +289,8 @@ private fun VendorDetail(
         if (vendor?.lister != null && listedThisRun.add(service.id)) refresh()
     }
     Page(service.name, onBack) {
-        GroupCard(Modifier.padding(top = 8.dp)) {
+        val listFailed = (list as? ListUi.Result)?.outcome is VoiceListRefresh.Failed
+        GroupCard(Modifier.padding(top = 8.dp), note = if (listFailed) stringResource(R.string.voice_list_failed_note) else null) {
             ListRow(MikaIcons.Key, service.name, stringResource(R.string.voice_vendor_key_saved), first = true) {
                 MikaButton(stringResource(R.string.voice_vendor_change_key), onClick = onChangeKey,
                     kind = ButtonKind.Secondary, size = ButtonSize.Small, modifier = Modifier.testTag("vendor-change-key"))
@@ -313,9 +313,6 @@ private fun VendorDetail(
                     modifier = Modifier.testTag("vendor-list-refresh"),
                 )
             }
-        }
-        if ((list as? ListUi.Result)?.outcome is VoiceListRefresh.Failed) {
-            FooterNote(stringResource(R.string.voice_list_failed_note))
         }
         val templated = VoiceModelLists.templated(models)
         VoiceCapability.entries.forEach { cap ->

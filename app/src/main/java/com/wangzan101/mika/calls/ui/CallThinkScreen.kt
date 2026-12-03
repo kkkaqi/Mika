@@ -182,7 +182,7 @@ fun CallThinkScreen(
                 }
 
                 GroupLabel(stringResource(R.string.call_think_backups_title))
-                GroupCard {
+                GroupCard(note = stringResource(R.string.call_think_backups_note, VoiceSelections.MAX_THINK_FALLBACKS)) {
                     ownBackups.forEachIndexed { index, cfg ->
                         ListRow(
                             null,
@@ -205,12 +205,11 @@ fun CallThinkScreen(
                         )
                     }
                 }
-                FooterNote(stringResource(R.string.call_think_backups_note, VoiceSelections.MAX_THINK_FALLBACKS))
             }
         }
 
         GroupLabel(stringResource(R.string.call_think_failover_section))
-        GroupCard {
+        GroupCard(note = stringResource(R.string.call_think_use_fallback_note)) {
             val backupSummary = if (activeBackupCount > 0) {
                 stringResource(R.string.call_think_use_fallback_count, activeBackupCount)
             } else {
@@ -237,7 +236,6 @@ fun CallThinkScreen(
                 ) { RowChevron() }
             }
         }
-        FooterNote(stringResource(R.string.call_think_use_fallback_note))
 
         GroupLabel(stringResource(R.string.call_think_test_section))
         GroupCard {

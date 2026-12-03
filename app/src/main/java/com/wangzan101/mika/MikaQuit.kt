@@ -18,7 +18,6 @@ import com.wangzan101.mika.settings.ChatGptSignInService
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.task.TaskService
 import com.wangzan101.mika.task.TriggerRuntime
-import com.wangzan101.mika.wechat.WechatService
 
 /**
  * 完全退出 Mika:用户滑掉界面、或进程被系统回收时,无障碍服务还开着,悬浮胶囊和后台任务会一直在。
@@ -93,7 +92,8 @@ object MikaQuit {
         // 来电待命的周期检查一并撤掉;重新打开 Mika 时按原授权再排上
         CallStandbyRecoveryJob.reconcile(app, authorized = false)
         runCatching { RuntimePreparer.stop(app) }
-        runCatching { app.wechat.stop() }
+        // 每个远程渠道停下监听、停掉保活服务
+        runCatching { app.channels.stopAll { app.stopService(Intent(app, it)) } }
         // 主动能力开着时不再读通知:请系统解绑监听,免得系统为了它把进程又拉起来
         runCatching { if (FeatureFlags.get(app).proactive()) app.proactive.pause() }
         // 主动能力关着、监听只为小应用的通知数据来源连着时,也一样请系统解绑
@@ -102,7 +102,6 @@ object MikaQuit {
         runCatching { app.chatGptSignIn.cancel() }
         runCatching { app.stopService(Intent(app, TaskService::class.java)) }
         runCatching { app.stopService(Intent(app, McpService::class.java)) }
-        runCatching { app.stopService(Intent(app, WechatService::class.java)) }
         runCatching { app.stopService(Intent(app, SandboxService::class.java)) }
         runCatching { app.stopService(Intent(app, ChatGptSignInService::class.java)) }
     }

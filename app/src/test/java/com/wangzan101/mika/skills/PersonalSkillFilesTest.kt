@@ -2,6 +2,8 @@ package com.wangzan101.mika.skills
 
 import com.wangzan101.mika.core.learn.skills.PersonalSkill
 import com.wangzan101.mika.core.learn.skills.PersonalSkills
+import com.wangzan101.mika.core.learn.skills.SkillOutcomes
+import com.wangzan101.mika.core.learn.skills.SkillResult
 import com.wangzan101.mika.core.learn.skills.SkillStatus
 import com.wangzan101.mika.core.learn.skills.SkillOrigin
 import org.junit.Assert.assertEquals
@@ -126,6 +128,39 @@ class PersonalSkillFilesTest {
         files().put(skill("lao-ma-msg"))
         File(tmp.root, "skills/personal/lao-ma-msg/SKILL.md").delete()
         assertEquals("", files().get("lao-ma-msg")!!.markdown) // 技能目录据此报「坏了」
+    }
+
+    @Test fun recordingOutcomesDoesNotArchiveOrJournal() {
+        val f = files()
+        f.put(skill("my-trip", status = SkillStatus.trial))
+        val archives = File(tmp.root, "skills/archive")
+        val journal = File(tmp.root, "skills/changes.jsonl")
+        val archiveCount = archives.listFiles().orEmpty().size
+        val journalLines = journal.readLines().size
+        // 跑完任务记结果:只改 outcomes/status,不复制整份技能目录、不写改动日志
+        val got = f.update("my-trip") { SkillOutcomes.record(it, SkillResult.verified, followed = true) }!!
+        assertEquals(SkillStatus.active, got.status)
+        assertEquals(archiveCount, archives.listFiles().orEmpty().size)
+        assertEquals(journalLines, journal.readLines().size)
+        // 结果照样落盘
+        val saved = files().get("my-trip")!!
+        assertEquals(listOf("pass", "fail", "verified"), saved.outcomes)
+        assertEquals(SkillStatus.active, saved.status)
+    }
+
+    @Test fun editingMarkdownStillArchivesAndJournals() {
+        val f = files()
+        f.put(skill("my-trip", body = "旧版本"))
+        f.put(skill("my-trip", body = "新版本")) // 先造一份已有归档
+        val archives = File(tmp.root, "skills/archive")
+        val journal = File(tmp.root, "skills/changes.jsonl")
+        val archiveCount = archives.listFiles().orEmpty().size
+        val journalLines = journal.readLines().size
+        // 改了技能内容:照旧归档旧版、写一行改动日志
+        f.update("my-trip") { it.copy(markdown = it.markdown + "\n补充") }
+        assertEquals(archiveCount + 1, archives.listFiles().orEmpty().size)
+        assertEquals(journalLines + 1, journal.readLines().size)
+        assertTrue(files().get("my-trip")!!.markdown.endsWith("补充"))
     }
 
     @Test fun importedSkillKeepsOriginalFilesAndReachesSandbox() {

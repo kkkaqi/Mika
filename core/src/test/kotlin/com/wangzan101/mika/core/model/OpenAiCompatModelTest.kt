@@ -156,6 +156,11 @@ class OpenAiCompatModelTest {
         val overloaded = streamError("overloaded_error") as ModelError.Server
         assertEquals(529, overloaded.status)
         assertTrue(overloaded.message.orEmpty().contains("busy"))
+        // OpenAI 兼容端点偶发的 server_error:按 5xx 走重试和备援。
+        val serverError = streamError("server_error") as ModelError.Server
+        assertEquals(500, serverError.status)
+        assertTrue(serverError.message.orEmpty().contains("busy"))
+        assertTrue(ModelErrors.transient(serverError))
     }
 
     /** 整份回复已经收全,只是没发 `[DONE]`:照常说完,不当成流提前断了。 */

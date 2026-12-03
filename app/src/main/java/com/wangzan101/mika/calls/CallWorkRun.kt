@@ -250,6 +250,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         w.stopReason.record(e.message ?: "AI 电话未就绪")
     } catch (e: CallMediaFailure) {
         debugMediaException(w, e)
+        w.audioFailed = true
         if (w.stopReason.value == null) {
             w.stopReason.record(shellAudioFailure(w) ?: e.message ?: "通话音频已断开")
         }
@@ -272,6 +273,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         })
     } catch (e: Exception) {
         debugMediaException(w, e)
+        if (w.mediaStage == MediaStage.SHELL_OPEN || w.mediaStage == MediaStage.PCM_BRIDGE) w.audioFailed = true
         w.stopReason.record("AI 音频连接失败，电话由系统处理")
     } finally {
         withContext(NonCancellable) {
@@ -293,7 +295,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
                     val summaryRequested = settings.state.value.summaryEnabled && w.transcript.isNotEmpty()
                     val record = CallRecord(w.id, it.number, w.direction, w.activeAt ?: it.createdAt,
                         System.currentTimeMillis(), reason, w.transcript.toList(), task = w.task,
-                        audioReport = w.mediaCounters.recordReport(),
+                        audioReport = w.mediaCounters.recordReport(), audioFailed = w.audioFailed,
                         summaryStatus = if (summaryRequested) SummaryStatus.PENDING else SummaryStatus.NOT_REQUESTED)
                     scope.launch {
                         records.append(record)

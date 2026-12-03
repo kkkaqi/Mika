@@ -154,7 +154,11 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
                 )
             }
 
-            GroupCard {
+            val mirrorsNote = listOfNotNull(
+                stringResource(R.string.about_mirrors_intro),
+                if (mirrors.size > 1) stringResource(R.string.recommendations_drag_hint) else null,
+            ).joinToString("\n")
+            GroupCard(note = mirrorsNote) {
                 ListRow(
                     MikaIcons.Shield,
                     stringResource(R.string.about_mirrors_official),
@@ -163,8 +167,6 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
             }
 
             actionError?.let { FooterNote(mirrorError(it), color = c.bad) }
-            FooterNote(stringResource(R.string.about_mirrors_intro))
-            if (mirrors.size > 1) FooterNote(stringResource(R.string.recommendations_drag_hint))
             MikaButton(
                 stringResource(R.string.about_mirrors_reset), { resetting = true },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), kind = ButtonKind.Tonal,

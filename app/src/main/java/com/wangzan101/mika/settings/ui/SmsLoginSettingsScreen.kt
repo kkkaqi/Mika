@@ -26,6 +26,7 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.cap.phone.PhoneServices
 import com.wangzan101.mika.ui.components.*
 import com.wangzan101.mika.ui.theme.MikaIcons
+import com.wangzan101.mika.ui.theme.MikaTheme
 
 @Composable
 fun SmsLoginSettingsScreen(onBack: () -> Unit) {
@@ -74,12 +75,14 @@ fun SmsLoginSettingsScreen(onBack: () -> Unit) {
             }
         }
         FooterNote(stringResource(R.string.sms_profile_help))
-        GroupCard {
+        GroupCard(
+            note = if (error) stringResource(R.string.sms_login_error) else null,
+            noteColor = MikaTheme.colors.bad,
+        ) {
             ListRow(MikaIcons.Shield, stringResource(R.string.sms_login_permission),
                 stringResource(if (permitted) R.string.state_on else R.string.state_off), first = true,
                 onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }) { RowChevron() }
         }
-        if (error) FooterNote(stringResource(R.string.sms_login_error))
     }
     if (editing) SmsProfileEditor(selected, onCancel = { editing = false }) { fields ->
         val signer = runtime.signer(context, fields.getValue("app")) ?: return@SmsProfileEditor false

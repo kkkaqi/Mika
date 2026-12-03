@@ -252,6 +252,34 @@ class AppMuterTest {
         assertNull(store.saved)
     }
 
+    // #1049:已静的 App 不论怎么到了用户主屏上(自己打开、挪过去、任务暂停中),都还它声音;回到 Mika 屏上再静
+    @Test fun mutedAppsShownOnMainGetSoundBackAndAreMutedAgainWhenBack() {
+        audio.modes["qq.app"] = "allow"
+        audio.modes["video.app@10"] = "allow"
+        muter.opened("qq.app", null)
+        muter.opened("video.app", 10)
+        onMain += "qq.app"
+        onMain += "video.app@10"
+        muter.releaseShownOnMain()
+        assertEquals("allow", audio.modes["qq.app"])
+        assertEquals("allow", audio.modes["video.app@10"])
+        assertNull(store.saved)
+        onMain.clear()
+        muter.opened("qq.app", null)
+        assertEquals("ignore", audio.modes["qq.app"])
+    }
+
+    // 用户在小窗明确再静上的,主屏上看得见也不还原
+    @Test fun explicitMuteAgainStaysMutedOnMain() {
+        audio.modes["qq.app"] = "allow"
+        muter.opened("qq.app", null)
+        assertTrue(muter.unmute("qq.app", null))
+        assertTrue(muter.muteAgain("qq.app", null))
+        onMain += "qq.app"
+        muter.releaseShownOnMain()
+        assertEquals("ignore", audio.modes["qq.app"])
+    }
+
     @Test fun audioKeyRoundTrips() {
         assertEquals("a.app", AppAudioKey.of("a.app", null))
         assertEquals("a.app@999", AppAudioKey.of("a.app", 999))

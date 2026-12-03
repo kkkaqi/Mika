@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.learn.memory
 
+import java.text.Normalizer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,6 +67,43 @@ class MemoryIndexTest {
         val target = mem("Use DiDi for rides", keywords = listOf("didi"))
         val hits = MemoryIndex(distractors(5) + target).search("didi", limit = 8)
         assertEquals(target, hits.single().first)
+    }
+
+    @Test fun tokenizeNonLatinWords() {
+        assertEquals(listOf("не", "добавляй", "кинзу", "в", "суп"), Tokenize.terms("Не добавляй кинзу в суп"))
+        // 越南语 NFD 写法:组合附加符号要留在词里,不能被当成词边界
+        val nfd = Normalizer.normalize("rau mùi", Normalizer.Form.NFD)
+        assertEquals(listOf("rau", nfd.substringAfter(' ')), Tokenize.terms(nfd))
+        // 汉字仍走两字切分,不会被并进相邻的拉丁词
+        assertEquals(listOf("用", "didi", "打车"), Tokenize.terms("用DiDi打车"))
+    }
+
+    @Test fun russianQueryMatches() {
+        val target = mem("Не добавляй кинзу в суп", keywords = listOf("кинза"))
+        val index = MemoryIndex(distractors(10) + target)
+        assertEquals(target, index.search("кинзу в суп", limit = 8).single().first)
+        assertTrue(index.search("москва погода", limit = 8).isEmpty())
+    }
+
+    @Test fun arabicQueryMatches() {
+        val target = mem("لا تضف الكزبرة إلى الشوربة", keywords = listOf("كزبرة"))
+        val index = MemoryIndex(distractors(10) + target)
+        assertEquals(target, index.search("الكزبرة الشوربة", limit = 8).single().first)
+        assertTrue(index.search("الطقس في القاهرة", limit = 8).isEmpty())
+    }
+
+    @Test fun koreanQueryMatches() {
+        val target = mem("김치찌개에 고수를 넣지 마", keywords = listOf("고수"))
+        val index = MemoryIndex(distractors(10) + target)
+        assertEquals(target, index.search("고수를 넣지", limit = 8).single().first)
+        assertTrue(index.search("서울 날씨", limit = 8).isEmpty())
+    }
+
+    @Test fun vietnameseDiacriticsQueryMatches() {
+        val target = mem("Đừng cho rau mùi vào phở", keywords = listOf("rau mùi"))
+        val index = MemoryIndex(distractors(10) + target)
+        assertEquals(target, index.search("rau mùi", limit = 8).single().first)
+        assertTrue(index.search("thời tiết hôm nay", limit = 8).isEmpty())
     }
 
     @Test fun rankedByScoreAndLimited() {

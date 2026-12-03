@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
+import com.wangzan101.mika.calls.CallAudioConflicts
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -415,6 +416,14 @@ private fun CallHistoryItem(
                             style = MaterialTheme.typography.bodySmall,
                             color = c.ink3,
                         )
+                        if (CallAudioConflicts.oneWay(record)) {
+                            Text(
+                                CallAudioConflicts.hint(LocalContext.current),
+                                Modifier.testTag("call-record-audio-conflict"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.ink2,
+                            )
+                        }
                     }
                 }
                 record.summary?.let { summary ->

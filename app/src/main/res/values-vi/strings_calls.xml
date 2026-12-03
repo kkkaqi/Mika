@@ -154,4 +154,6 @@
     <string name="calls_label_value">%1$s: %2$s</string>
     <string name="calls_prepare_done">Đã thiết lập chế độ đồng hành cuộc gọi; khả năng âm thanh cuộc gọi trên mẫu máy này vẫn cần kiểm tra riêng</string>
     <string name="calls_turned_off_dialer_works">Đã tắt cuộc gọi AI; trình quay số hệ thống vẫn hoạt động bình thường</string>
+    <string name="calls_audio_conflict_hint">Nếu khi gọi chỉ một bên nghe được, có thể một tính năng khác trên điện thoại đang dùng âm thanh cuộc gọi, chẳng hạn ghi âm cuộc gọi tự động hoặc trợ lý cuộc gọi AI. Hãy tắt nó rồi thử lại.</string>
+    <string name="calls_audio_conflict_hint_xiaomi">Trên điện thoại Xiaomi, Redmi và POCO: trong cài đặt của ứng dụng Điện thoại, tắt ghi âm cuộc gọi tự động và trợ lý cuộc gọi AI (cuộc gọi Xiao Ai).</string>
 </resources>

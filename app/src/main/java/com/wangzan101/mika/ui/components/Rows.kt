@@ -97,7 +97,7 @@ fun GroupLabel(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun FooterNote(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
     Text(
-        text, modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        text, modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
         style = MikaType.Hint, color = color.takeOrElse { MikaTheme.colors.ink3 },
     )
 }

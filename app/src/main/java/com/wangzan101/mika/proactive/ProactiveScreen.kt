@@ -271,7 +271,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
         // 名单读不出来时按空的读:说清楚,免得用户以为自己一个都没选过
         if (!runtime.allowed.readable) FooterNote(stringResource(R.string.proactive_apps_unreadable))
         if (unsaved) FooterNote(stringResource(R.string.proactive_apps_unsaved))
-        GroupCard {
+        GroupCard(note = if (!addingApps) stringResource(R.string.proactive_apps_sub) else null) {
             val chosen = allowed.filterNot(NoticeFilter::isSelf).sortedBy { label(it).lowercase() }
             chosen.forEachIndexed { i, pkg ->
                 ListRow(null, label(pkg), pkg.takeIf { it != label(pkg) }, first = i == 0, onClick = { pickApp = pkg }) {
@@ -282,12 +282,11 @@ fun ProactiveScreen(onBack: () -> Unit) {
         }
         if (addingApps) {
             SearchField(search, { search = it }, stringResource(R.string.appaccess_search), Modifier.testTag("proactive-search"))
-            GroupCard(Modifier.padding(top = 8.dp)) {
+            GroupCard(Modifier.padding(top = 8.dp), note = stringResource(R.string.proactive_apps_sub)) {
                 apps.filter { (pkg, name) -> pkg !in allowed && (pkg.contains(search, true) || name.contains(search, true)) }
                     .forEachIndexed { i, (pkg, name) -> ListRow(null, name, pkg, first = i == 0, onClick = { pickApp = pkg }) }
             }
         }
-        FooterNote(stringResource(R.string.proactive_apps_sub))
 
         // ---- 诊断:排查用的,默认折起 ----
         GroupCard {

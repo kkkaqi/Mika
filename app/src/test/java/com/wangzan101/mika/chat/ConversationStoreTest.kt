@@ -1020,4 +1020,63 @@ class ConversationStoreTest {
         assertEquals(ModelChoice.Model("cfg-own"), store.runMainChoice("c1"))
         assertNull(store.runMainChoice("plain"))
     }
+
+    @Test fun editTurnUserTextUpdatesOnlyTargetTurnAndPreservesFilesAndLaterTurns() {
+        val dir = tmp.newFolder()
+        val store = ConversationStore(dir)
+        val f0 = SharedFile("a.txt", 10, "Download/Mika/a.txt", "content://a")
+        store.append("c1", Turn("first prompt", "first reply", "succeeded", runId = "r0"), listOf(f0))
+        store.append("c1", Turn("second prompt", "second reply", "succeeded", runId = "r1"))
+
+        assertFalse(store.editTurnUserText("c1", 0, "   "))
+        assertFalse(store.editTurnUserText("c1", 2, "nope"))
+        assertFalse(store.editTurnUserText("missing", 0, "nope"))
+        assertTrue(store.editTurnUserText("c1", 0, "edited first prompt"))
+        assertTrue(store.editTurnUserText("c1", 0, "edited first prompt v2"))
+
+        val records = ConversationStore(dir).records("c1")
+        assertEquals(2, records.size)
+        assertEquals("edited first prompt v2", records[0].first.userText)
+        assertTrue(records[0].first.edited)
+        assertEquals(listOf("first prompt", "edited first prompt"), records[0].first.editHistory)
+        assertEquals("first reply", records[0].first.outcome)
+        assertEquals("r0", records[0].first.runId)
+        assertEquals(listOf(f0), records[0].second)
+        assertEquals("second prompt", records[1].first.userText)
+        assertFalse(records[1].first.edited)
+        assertEquals("second reply", records[1].first.outcome)
+    }
+
+    @Test fun truncateFromDropsTargetAndLaterTurns() {
+        val dir = tmp.newFolder()
+        val store = ConversationStore(dir)
+        store.append("c1", Turn("t0", "a0", "succeeded"))
+        store.append("c1", Turn("t1", "a1", "succeeded"))
+        store.append("c1", Turn("t2", "a2", "succeeded"))
+
+        assertFalse(store.truncateFrom("c1", -1))
+        assertFalse(store.truncateFrom("c1", 3))
+        assertFalse(store.truncateFrom("missing", 0))
+
+        assertTrue(store.truncateFrom("c1", 1))
+        assertEquals(listOf("t0"), ConversationStore(dir).turns("c1").map { it.userText })
+
+        assertTrue(store.truncateFrom("c1", 0))
+        assertTrue(ConversationStore(dir).turns("c1").isEmpty())
+    }
+
+    // 编辑后重发:新的一轮留着改前版本,但不再是「编辑过还没重发」
+    @Test fun resentTurnKeepsEditHistoryButIsNoLongerMarkedEdited() {
+        val dir = tmp.newFolder()
+        val store = ConversationStore(dir)
+        store.append("c1", Turn("v1", "a1", "succeeded"))
+        assertTrue(store.truncateFrom("c1", 0))
+        store.carryEditHistory("c1", "v2", listOf("v1"))
+        store.append("c1", Turn("v2", "a2", "succeeded"))
+
+        val stored = ConversationStore(dir).turns("c1").single()
+        assertEquals("v2", stored.userText)
+        assertFalse(stored.edited)
+        assertEquals(listOf("v1"), stored.editHistory)
+    }
 }

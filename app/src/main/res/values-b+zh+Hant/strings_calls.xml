@@ -154,4 +154,6 @@
     <string name="calls_label_value">%1$s：%2$s</string>
     <string name="calls_prepare_done">電話伴侶已設定；機型的通話音訊能力仍需單獨驗證</string>
     <string name="calls_turned_off_dialer_works">AI 電話已關閉，系統撥號器照常運作</string>
+    <string name="calls_audio_conflict_hint">通話時如果只有一方聽得到，可能是手機上別的功能佔用了通話音訊，例如通話自動錄音、AI 通話助理。關掉後再試。</string>
+    <string name="calls_audio_conflict_hint_xiaomi">小米、紅米、POCO 手機：在系統「電話」的設定裡關掉「通話錄音」中的自動錄音，以及「小愛通話」（AI 通話助理）。</string>
 </resources>

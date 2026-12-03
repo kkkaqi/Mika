@@ -313,4 +313,15 @@
     <string name="chat_example_share">Chia sẻ liên kết dự án Mika https://github.com/wangzan101/mika với một người bạn và nói rằng nó có thể thao tác điện thoại giúp họ.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Phát</string>
+    <string name="chat_editing_message">Đang sửa tin nhắn</string>
+    <string name="chat_edit_cancel">Hủy chỉnh sửa</string>
+    <string name="chat_edit_save_title">Lưu tin nhắn đã sửa</string>
+    <string name="chat_edit_resend_warning_later">Gửi lại sẽ xóa câu trả lời này và tất cả tin nhắn sau đó trong cuộc trò chuyện.</string>
+    <string name="chat_edit_resend_warning_reply">Gửi lại sẽ thay thế câu trả lời hiện tại.</string>
+    <string name="chat_edit_save_and_resend">Lưu và gửi lại</string>
+    <string name="chat_edit_save_only">Chỉ lưu</string>
+    <string name="chat_edited_badge">Đã sửa</string>
+    <string name="chat_edited_resend">Gửi lại</string>
+    <string name="chat_resend_edited_title">Gửi lại tin nhắn đã sửa</string>
+    <string name="chat_hide_edits">Ẩn chỉnh sửa</string>
 </resources>

@@ -47,9 +47,14 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     }
 
     @Synchronized override fun update(name: String, transform: (PersonalSkill) -> PersonalSkill?): PersonalSkill? {
-        val next = get(name)?.let(transform) ?: return null
+        val current = get(name) ?: return null
+        val next = transform(current) ?: return null
         require(next.name == name) { "update must keep the name" }
-        archive(name, "update")
+        // 每跑完一次任务都会来记一笔结果(试用转正、停用);只有结果/状态变了不算改技能内容,
+        // 不复制整份技能目录、不写改动日志——否则每次使用都把导入的整份技能(上限 10MB/1000 个文件)归档一遍,
+        // changes.jsonl 也跟着无限增长。
+        val sameContent = next.copy(outcomes = current.outcomes, status = current.status) == current
+        if (!sameContent) archive(name, "update")
         write(File(personalDir, name), next)
         changed()
         return next
