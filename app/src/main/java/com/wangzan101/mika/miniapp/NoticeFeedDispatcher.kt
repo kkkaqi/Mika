@@ -9,9 +9,9 @@ import com.wangzan101.mika.core.miniapp.ActionResult
 import com.wangzan101.mika.core.miniapp.FeedDecl
 import com.wangzan101.mika.core.miniapp.FeedState
 import com.wangzan101.mika.core.miniapp.Feeds
+import com.wangzan101.mika.core.miniapp.LocalMiniAppPort
 import com.wangzan101.mika.core.miniapp.MiniAppEntry
 import com.wangzan101.mika.core.miniapp.MiniAppManifest
-import com.wangzan101.mika.core.miniapp.MiniAppPort
 import com.wangzan101.mika.core.miniapp.NoticeHit
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.Message
@@ -53,7 +53,7 @@ import java.util.concurrent.TimeoutException
  */
 class NoticeFeedDispatcher(
     private val apps: () -> List<Triple<String, MiniAppManifest, MiniAppEntry>>,
-    private val port: MiniAppPort,
+    private val port: LocalMiniAppPort,
     private val extract: suspend (String) -> String?,
     private val paused: () -> Boolean,
     private val scope: CoroutineScope,
@@ -117,6 +117,12 @@ class NoticeFeedDispatcher(
             }
             for (pair in feeds) {
                 val h = match(id, pair, p.pkg, text, manifest) ?: continue
+                val (feed, state) = pair
+                // 前一个来源可能等过模型，发这次通知正文前先确认这个来源还是原配置。
+                if (apps().none { (appId, current, enabled) ->
+                        appId == id && enabled.version == entry.version && enabled.feeds[feed.id] == state && feed in current.feeds
+                    }
+                ) continue
                 hit = true
                 // 问模型要时间，回来时可能已经暂停了。已经有数据来源写过的，这一条记成办过：
                 // 恢复后同一条再来不再写一遍（没轮到的那几条就漏了，宁漏不重）
@@ -125,8 +131,9 @@ class NoticeFeedDispatcher(
                     if (wrote) remember(mark)
                     return
                 }
-                write(id, full)
-                wrote = true
+                val result = port.runNoticeFeed(id, entry.version, state, full)
+                if (result is ActionResult.Rejected) log("notice feed ${feed.id} of $id rejected: ${result.code}")
+                if (result != null) wrote = true
             }
         }
         // 暂停中途返回、一条也没写的不记：恢复后同一条再来照写。没有一条数据来源命中的也不记，免得占位
@@ -195,13 +202,6 @@ class NoticeFeedDispatcher(
         }
         val extracted = Feeds.parseExtract(reply) ?: return asIs
         return Feeds.fillExtracted(hit, extracted, manifest).takeIf { it.complete }
-    }
-
-    private suspend fun write(id: String, hit: NoticeHit) {
-        when (val r = port.run(id, hit.feed.then, hit.params, "feed:${hit.feed.id}", allowAsk = false)) {
-            is ActionResult.Rejected -> log("notice feed ${hit.feed.id} of $id rejected: ${r.code}")
-            else -> {}
-        }
     }
 
     private fun sha1(text: String): String =

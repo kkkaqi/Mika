@@ -13,6 +13,7 @@ import com.wangzan101.mika.core.miniapp.MiniAppSaver
 import com.wangzan101.mika.core.miniapp.MiniAppStore
 import com.wangzan101.mika.core.miniapp.NotificationOn
 import com.wangzan101.mika.core.miniapp.parseManifest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -130,6 +131,38 @@ class NoticeFeedDispatcherTest {
         advanceUntilIdle()
         assertTrue(prompts.single().contains("- place (text)"))
         assertEquals(listOf("8-2-1034", "小区东门驿站"), rows(id, "select code, place from parcels").single().map { it.jsonPrimitive.content })
+    }
+
+    @Test fun disabledFeedDiscardsPendingExtraction() = runTest {
+        val id = parcelApp()
+        val modelReply = CompletableDeferred<String>()
+        reply = { modelReply.await() }
+        dispatcher().onPosted(SHELL, "k1", "取件码 8-2-1034")
+        testScheduler.runCurrent()
+        assertEquals(1, prompts.size)
+
+        store.update(id) { e ->
+            e.copy(feeds = e.feeds + ("notice" to e.feeds.getValue("notice").copy(enabled = false)))
+        }
+        modelReply.complete("""{"place":"小区东门驿站"}""")
+        advanceUntilIdle()
+        assertEquals(emptyList<Pair<String, String>>(), parcels(id))
+    }
+
+    @Test fun reboundFeedDiscardsPendingExtraction() = runTest {
+        val id = parcelApp(FeedState(enabled = true, apps = listOf(SHELL)))
+        val modelReply = CompletableDeferred<String>()
+        reply = { modelReply.await() }
+        dispatcher().onPosted(SHELL, "k1", "取件码 8-2-1034")
+        testScheduler.runCurrent()
+        assertEquals(1, prompts.size)
+
+        store.update(id) { e ->
+            e.copy(feeds = e.feeds + ("notice" to e.feeds.getValue("notice").copy(apps = listOf("com.example.parcel"))))
+        }
+        modelReply.complete("""{"place":"小区东门驿站"}""")
+        advanceUntilIdle()
+        assertEquals(emptyList<Pair<String, String>>(), parcels(id))
     }
 
     /** 补选填的那次模型没回、回的不是 JSON：必填的已经齐了，照样写，只是选填的空着。 */

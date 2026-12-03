@@ -310,6 +310,22 @@ class MiniAppStore(
     /** 按当前版本清单执行动作的引擎；每次写入或撤销后数据版本号加一。回退或存新版本后要重新取。 */
     fun engine(id: String, zone: ZoneId): ActionEngine = ActionEngine(db(known(id)), manifest(id), clock, zone) { bump(id) }
 
+    /** 通知写入和开关、换版共用这把锁，避免核对过的来源在写入前又变了。 */
+    internal fun runIfNoticeFeedCurrent(
+        id: String,
+        version: Int,
+        feed: FeedDecl,
+        state: FeedState,
+        write: () -> ActionResult,
+    ): ActionResult? = synchronized(lock) {
+        awaitRestore()
+        val current = entry(id)
+        if (current?.version != version || !state.enabled || current.feeds[feed.id] != state ||
+            feed.on.notification == null || feed !in manifest(id).feeds
+        ) return@synchronized null
+        write()
+    }
+
     /** file 列存的文件所在目录 `data/files/`（不随版本走；列里存的是相对它的路径）。 */
     fun filesDir(id: String): File = dataDir(known(id)).resolve("files")
 

@@ -98,6 +98,13 @@ class LocalMiniAppPort(
         }
     }
 
+    /** 写入前核对提取开始时的数据来源；过期的结果返回 null，由分发器丢弃。 */
+    fun runNoticeFeed(id: String, version: Int, state: FeedState, hit: NoticeHit): ActionResult? =
+        store.runIfNoticeFeedCurrent(id, version, hit.feed, state) {
+            touch(id)
+            store.engine(id, zone).run(hit.feed.then, hit.params, "feed:${hit.feed.id}")
+        }
+
     override fun undo(id: String, batch: Long, source: String): ActionResult {
         if (store.entry(id) == null) return noApp(id)
         return store.engine(id, zone).undo(batch, source)
