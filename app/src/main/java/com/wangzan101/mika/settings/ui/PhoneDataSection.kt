@@ -35,7 +35,7 @@ fun PhoneDataSection() {
     val ready = status.count { it.value }
     val missing = status.filterValues { !it }.keys
     GroupLabel(stringResource(R.string.phone_data_group))
-    GroupCard {
+    GroupCard(note = stringResource(R.string.phone_data_footer)) {
         ListRow(
             MikaIcons.Shield,
             stringResource(R.string.phone_data_grant),
@@ -59,5 +59,4 @@ fun PhoneDataSection() {
             )
         }
     }
-    FooterNote(stringResource(R.string.phone_data_footer))
 }

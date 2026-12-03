@@ -3,6 +3,7 @@ package com.wangzan101.mika.core.device.shell
 import com.wangzan101.mika.core.device.adb.AdbConnectionException
 import com.wangzan101.mika.core.device.adb.AdbKeyUnreadableException
 import com.wangzan101.mika.core.device.adb.AdbPairingException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -56,10 +57,14 @@ class BuiltinShellEngineTest {
         override fun setUsbStarted(on: Boolean) { usb = on }
         var localPort = false
         var localPortAccepts = false
+        var localPortAnswer: CompletableDeferred<Boolean>? = null
         var localPortResult: AdbConnectionException.Reason? = null
         override fun localPortAuthorized() = localPort
         override fun setLocalPortAuthorized(on: Boolean) { localPort = on }
-        override suspend fun authorizeLocalPort(): Boolean { calls += "authorizeLocal"; return localPortAccepts }
+        override suspend fun authorizeLocalPort(): Boolean {
+            calls += "authorizeLocal"
+            return localPortAnswer?.await() ?: localPortAccepts
+        }
         override suspend fun launchHelperViaLocalPort() {
             calls += "local"
             localPortResult?.let { throw AdbConnectionException(it, "x") }
@@ -508,6 +513,43 @@ class BuiltinShellEngineTest {
         advanceUntilIdle()
         helper.value = "usb"
         advanceUntilIdle()
+        assertEquals(1, platform.calls.count { it == "authorizeLocal" })
+    }
+
+    @Test
+    fun aNewUsbHandoffCanRetryFailedLocalAuthorization() = runTest {
+        val e = engine()
+        e.start()
+        helper.value = "first-usb"
+        runCurrent()
+        assertFalse(platform.localPort)
+        assertEquals(1, platform.calls.count { it == "authorizeLocal" })
+
+        helper.value = null
+        advanceUntilIdle()
+        platform.localPortAccepts = true
+        helper.value = "second-usb"
+        advanceUntilIdle()
+
+        assertTrue(platform.localPort)
+        assertEquals(HelperRestart.LocalPort, e.restart)
+        assertEquals(2, platform.calls.count { it == "authorizeLocal" })
+    }
+
+    @Test
+    fun aSecondHandoffDoesNotDuplicateAnAuthorizationInProgress() = runTest {
+        val answer = CompletableDeferred<Boolean>()
+        platform.localPortAnswer = answer
+        val e = engine()
+        e.start()
+        helper.value = "first-usb"
+        runCurrent()
+        helper.value = "second-usb"
+        runCurrent()
+        assertEquals(1, platform.calls.count { it == "authorizeLocal" })
+
+        answer.complete(false)
+        runCurrent()
         assertEquals(1, platform.calls.count { it == "authorizeLocal" })
     }
 

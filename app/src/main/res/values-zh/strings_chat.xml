@@ -315,4 +315,15 @@
     <string name="chat_example_share">把 Mika 的项目链接 https://github.com/wangzan101/mika 分享给一个朋友，告诉他 Mika 能帮人操作手机</string>
     <string name="chat_video">视频</string>
     <string name="chat_video_play">播放</string>
+    <string name="chat_editing_message">正在编辑消息</string>
+    <string name="chat_edit_cancel">取消编辑</string>
+    <string name="chat_edit_save_title">保存编辑后的消息</string>
+    <string name="chat_edit_resend_warning_later">重新发送将移除这条回复以及后面的所有消息。</string>
+    <string name="chat_edit_resend_warning_reply">重新发送将替换当前回复。</string>
+    <string name="chat_edit_save_and_resend">保存并重发</string>
+    <string name="chat_edit_save_only">仅保存</string>
+    <string name="chat_edited_badge">已编辑</string>
+    <string name="chat_edited_resend">重发</string>
+    <string name="chat_resend_edited_title">重新发送已编辑的消息</string>
+    <string name="chat_hide_edits">收起编辑</string>
 </resources>

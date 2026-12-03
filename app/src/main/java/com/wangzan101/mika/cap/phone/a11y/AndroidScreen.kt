@@ -84,7 +84,7 @@ class AndroidScreen(
     /** 在这个包名的 App 里打字的节奏(见 [TypingPacing]);默认一次写入全文。 */
     internal val typing: (String?) -> TypingPacing = { TypingPacing.Instant },
     /** 发出启动之前:要开的是 [packageName](装在 [user] 那份用户里的;null 为本来那份)。任务服务据此先静上,开头就没声。 */
-    internal val beforeOpen: (packageName: String, user: Int?) -> Unit = { _, _ -> },
+    internal val onBeforeOpen: (packageName: String, user: Int?) -> Unit = { _, _ -> },
     /** 启动被拒、没开出来:撤回 [beforeOpen] 提前做的。 */
     internal val notOpened: (packageName: String, user: Int?) -> Unit = { _, _ -> },
     override val appAccess: com.wangzan101.mika.core.device.access.AppAccessPolicy = com.wangzan101.mika.core.device.access.AppAccessPolicy.ALLOW,
@@ -114,6 +114,15 @@ class AndroidScreen(
     /** 最近一次 launch_app 成功打开的包,用于判断是否被切走。 */
     @Volatile internal var targetPackage: String? = null
 
+    /** 任务最近一次发出启动的包(启动前就登记,不等开出来):它冒出来时是任务开的,不是用户点开的。 */
+    @Volatile internal var openingPackage: String? = null
+
+    /** 发出启动之前调用:先登记要开的包,再交给任务服务(静音等)。 */
+    internal fun beforeOpen(packageName: String, user: Int?) {
+        openingPackage = packageName
+        onBeforeOpen(packageName, user)
+    }
+
     /** 任务最近一次开始改动屏幕的动作的时刻(uptime 毫秒);用来分清屏上新冒出来的 App 是任务打开的还是用户点开的。 */
     @Volatile var agentActAt = 0L
 
@@ -125,7 +134,8 @@ class AndroidScreen(
         val tap = ScreenAccessibility.lastMainTapAt
         if (tap == 0L || tap < agentActAt || SystemClock.uptimeMillis() - tap > USER_OPEN_WINDOW_MS) return false
         val target = _target.value
-        return t.packageName != a11y.packageName && t.packageName != targetPackage && t.packageName != target?.packageName &&
+        return t.packageName != a11y.packageName && t.packageName != targetPackage && t.packageName != openingPackage &&
+            t.packageName != target?.packageName &&
             t.taskId != target?.taskId && t.taskId !in spill.adopted
     }
 
@@ -378,11 +388,14 @@ class AndroidScreen(
         relocatedTo: String? = null,
         fallback: (suspend (EventClock) -> Boolean)? = null,
         retryWhenUnchanged: Boolean = true,
+        /** 这一下落在屏幕上的位置(像素);给了就在粗格子判「没变」后再比一比它周围的一小块画面(见 [spotSettled])。 */
+        spot: Pair<Int, Int>? = null,
         action: suspend () -> Boolean,
     ): ActionResult {
         spill.lateSpill()?.let { return ActionResult.Failed("opened_elsewhere", spill.hintLateSpill(it.opened)) }
         val beforeTree = treeHash()
         val beforeFrame = frameSignature()
+        val beforeSpot = spot?.let { (x, y) -> spotSignature(x, y) }
         // 只有可能补点的动作才需要在动作前记住前台包名和输入法边界,其余动作不白读两次窗口
         val backup = fallback?.takeIf { retryWhenUnchanged }
         val beforePkg = backup?.let { ScreenReader.topPackage(windows()) }
@@ -405,10 +418,12 @@ class AndroidScreen(
                 null
             }
         } ?: return ActionResult.Failed("action_failed")
-        // 从挪回来的任务里又打开了一个的,一并算进来
+        // 粗格子看不出的小变化(勾上一个复选框):点的那一处周围变了、过一会儿还是这样,也算变了
+        val settled = if (!changed && spot != null && beforeSpot != null) spotSettled(beforeSpot, spot) else false
+        // 从挪回来的任务里又打开了一个的,一并算进去
         val profile = spill.adoptFromAdopted(w)
         val spilled = spill.takeSpill(w)
-        return ok(changed = changed || spilled?.opened?.pulledBack == true, relocatedTo = relocatedTo, spill = spilled, inProfile = profile)
+        return ok(changed = changed || settled || spilled?.opened?.pulledBack == true, relocatedTo = relocatedTo, spill = spilled, inProfile = profile)
     }
 
     // ---------- 开到用户主屏上的 ----------
@@ -567,6 +582,21 @@ class AndroidScreen(
         return runCatching { FrameMath.lumaGrid(bmp.width, bmp.height, bmp::getPixel) }.getOrNull()
     }
 
+    /** 屏幕上 (x, y) 周围那一小块画面(预览帧比屏幕小,位置按比例换算);没有画面时为 null。 */
+    private fun spotSignature(x: Int, y: Int): IntArray? {
+        val bmp = display.current?.frames?.value ?: return null
+        return runCatching { FrameMath.spot(bmp.width, bmp.height, bmp::getPixel, x * bmp.width / screenWidth, y * bmp.height / screenHeight) }.getOrNull()
+    }
+
+    /** 动作后隔 [SPOT_SETTLE_MS] 的两次取样都和动作前不同、两次之间又一样:变化留下来了,光标闪烁那种一闪一闪的不算。 */
+    private suspend fun spotSettled(before: IntArray, at: Pair<Int, Int>): Boolean {
+        val first = spotSignature(at.first, at.second) ?: return false
+        if (!FrameMath.spotDiffers(before, first)) return false
+        delay(SPOT_SETTLE_MS)
+        val second = spotSignature(at.first, at.second) ?: return false
+        return FrameMath.spotSettled(before, first, second)
+    }
+
     /** 画面是否全黑;安全窗口和虚拟屏合成失败都可能产生这种帧,不能单靠它判原因。 */
     internal fun frameBlack(): Boolean? {
         val bmp = display.current?.frames?.value ?: return null
@@ -645,6 +675,9 @@ class AndroidScreen(
         val IN_USE_BY_OTHER = ActionResult.Failed(APP_IN_USE_BY_OTHER_TASK)
 
         const val QUIET_MS = 500L
+
+        /** 判点击处的小变化时两次取样隔这么久:光标闪烁的半周期约 500 毫秒,这样两次多半落在相反的相位上。 */
+        const val SPOT_SETTLE_MS = 450L
 
         /** 停留里轻轻滚的那块可滚动内容至少占屏幕这么大。 */
         const val IDLE_MIN_AREA = 0.5

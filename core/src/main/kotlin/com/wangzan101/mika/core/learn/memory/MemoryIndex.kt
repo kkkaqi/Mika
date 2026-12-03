@@ -1,14 +1,17 @@
 package com.wangzan101.mika.core.learn.memory
 
+import java.util.Locale
 import kotlin.math.ln
 import kotlin.math.max
 
 /**
- * 本机词法切词:汉字取相邻两字(单个汉字成词时保留单字),英文和数字按单词、小写。
+ * 本机词法切词:汉字取相邻两字(单个汉字成词时保留单字),其他文字(拉丁、西里尔、阿拉伯、韩文、
+ * 带组合附加符号的文字等)和数字按词、小写。汉字不走词分支,混排时也不会被并进相邻的单词。
  * [withUnigrams] 另外给出每个汉字的单字(查询用,让「辣」这类单字检索词能对上)。
  */
 object Tokenize {
-    private val WORD = Regex("[A-Za-z0-9]+")
+    // 汉字由上面的 han 分支处理;这里排除 Han,免得「用DiDi打车」这种混排被整段当成一个词
+    private val WORD = Regex("[\\p{L}\\p{M}\\p{N}&&[^\\p{IsHan}]]+")
 
     fun terms(text: String, withUnigrams: Boolean = false): List<String> {
         val out = mutableListOf<String>()
@@ -29,7 +32,7 @@ object Tokenize {
             }
             flushHan()
             val m = WORD.matchAt(text, i)
-            if (m != null) { out += m.value.lowercase(); i = m.range.last + 1 } else i++
+            if (m != null) { out += m.value.lowercase(Locale.ROOT); i = m.range.last + 1 } else i++
         }
         flushHan()
         return out
@@ -56,7 +59,7 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         counts
     }
     private val lengths = docs.map { d -> d.values.sum() }
-    private val keywordTerms: List<Set<String>> = items.map { it.keywords.flatMap { k -> Tokenize.terms(k.lowercase()) }.toSet() }
+    private val keywordTerms: List<Set<String>> = items.map { it.keywords.flatMap { k -> Tokenize.terms(k.lowercase(Locale.ROOT)) }.toSet() }
 
     /** 按分数从高到低。 */
     fun search(query: String, limit: Int, includePending: Boolean = false): List<Pair<MemoryItem, Double>> {
@@ -64,7 +67,7 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         if (eligible.isEmpty() || limit <= 0) return emptyList()
         val corpus = max(eligible.size, MIN_CORPUS).toDouble()
         val avgLen = eligible.sumOf { lengths[it] }.toDouble() / eligible.size
-        val q = query.lowercase()
+        val q = query.lowercase(Locale.ROOT)
         val terms = Tokenize.terms(q, withUnigrams = true).distinct().filter { it !in STOP_TERMS }
         if (terms.isEmpty()) return emptyList()
         val termSet = terms.toSet()
@@ -77,7 +80,7 @@ class MemoryIndex(private val items: List<MemoryItem>) {
             if (matched.isEmpty()) return@mapNotNull null
             val multi = matched.filterNot(Tokenize::isUnigram)
             val keywordHit = items[i].keywords.any { kw ->
-                val k = kw.lowercase()
+                val k = kw.lowercase(Locale.ROOT)
                 val kt = Tokenize.terms(k)
                 q.contains(k) || (kt.isNotEmpty() && kt.all { it in termSet })
             }

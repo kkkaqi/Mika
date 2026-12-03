@@ -53,8 +53,10 @@ object ModelHttp {
             ?: (root["type"] as? JsonPrimitive)?.contentOrNull
         val detail = (errorObject?.get("message") as? JsonPrimitive)?.contentOrNull
         return when (type) {
-            "rate_limit_error" -> ModelError.RateLimited(null)
+            "rate_limit_error", "rate_limit_exceeded" -> ModelError.RateLimited(null)
             "overloaded_error" -> ModelError.Server(529, detail)
+            // OpenAI 兼容的 server_error、Anthropic 的 api_error 都是偶发的上游故障,和 HTTP 5xx 一样可重试。
+            "server_error", "api_error" -> ModelError.Server(500, detail)
             else -> if (saysContextTooLong(error.toString())) ModelError.ContextTooLong()
             else ModelError.BadResponse(error.toString().take(200))
         }

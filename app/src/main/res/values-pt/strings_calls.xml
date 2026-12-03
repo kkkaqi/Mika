@@ -154,4 +154,6 @@
     <string name="calls_label_value">%1$s: %2$s</string>
     <string name="calls_prepare_done">O modo acompanhante de chamadas está configurado; o áudio de chamadas neste modelo ainda precisa ser verificado separadamente</string>
     <string name="calls_turned_off_dialer_works">As chamadas com IA estão desativadas; o discador do sistema funciona normalmente</string>
+    <string name="calls_audio_conflict_hint">Se nas chamadas só um dos lados é ouvido, outro recurso do telefone pode estar usando o áudio da chamada, como a gravação automática de chamadas ou um assistente de chamadas com IA. Desative-o e tente de novo.</string>
+    <string name="calls_audio_conflict_hint_xiaomi">Em telefones Xiaomi, Redmi e POCO: nas configurações do app Telefone, desative a gravação automática de chamadas e o assistente de chamadas com IA (chamadas Xiao Ai).</string>
 </resources>

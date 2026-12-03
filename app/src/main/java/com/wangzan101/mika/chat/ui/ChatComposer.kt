@@ -109,6 +109,9 @@ internal fun Composer(
     /** 要随下一句话发出去的引用;有时输入框上方一张小条,× 去掉。 */
     quote: QuoteMessage.Quote? = null,
     onRemoveQuote: () -> Unit = {},
+    /** Active in-place message edit session, if any. */
+    editing: EditingMessage? = null,
+    onCancelEdit: () -> Unit = {},
     /** 这个对话单独选了模型时「＋」旁的小标签;用默认模型时不显示。 */
     mainModel: MainModelUi = MainModelUi(),
     onMainModel: () -> Unit = {},
@@ -150,7 +153,7 @@ internal fun Composer(
     val busy = mode == ComposerMode.Busy
     val context = LocalContext.current
     // 附件功能开着就保留「＋」;此刻不能加时只提示,不展开面板
-    val showAttach = onPlus != null || attachBlocked
+    val showAttach = (onPlus != null || attachBlocked) && editing == null
     val density = LocalDensity.current
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -194,6 +197,7 @@ internal fun Composer(
                 queued, active = mode != ComposerMode.Idle,
                 onEdit = onEditQueued, onCancel = onCancelQueued, onStartNow = onStartQueued, onActions = onQueueActions,
             )
+            editing?.let { EditMessageBanner(it, onCancelEdit, Modifier.padding(bottom = 6.dp)) }
             quote?.let { QuoteChip(it, onRemoveQuote, Modifier.padding(bottom = 6.dp)) }
             if (attachments.isNotEmpty()) PendingTray(attachments, onRemove, Modifier.padding(bottom = 2.dp))
             if (importing || rejected.isNotEmpty() || overLimit > 0) {
@@ -231,7 +235,8 @@ internal fun Composer(
             Box(Modifier.fillMaxWidth()) {
             // 实底卡片:半透明玻璃在两行身后衬的底不一致会显出两个色,输入栏不走高斯模糊
             GlassBar(Modifier.fillMaxWidth().keepsKeyboard()) {
-                val canSend = AttachTray.canSend(text, attachments, importing)
+                val canSend = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
+                else AttachTray.canSend(text, attachments, importing)
                 // 两行:第一行纯输入,第二行按钮;字再多按钮排布也不动
                 Column(Modifier.weight(1f)) {
                     // start 14dp:文字左缘对齐＋图标可视左缘(40dp 按钮内 20dp 图标居中,字形自身再内缩约 4dp)
@@ -252,7 +257,9 @@ internal fun Composer(
                             maxLines = 5,
                             keyboardOptions = if (sendFromIme) KeyboardOptions(imeAction = ImeAction.Send) else KeyboardOptions.Default,
                             keyboardActions = if (sendFromIme) KeyboardActions(onSend = {
-                                if (AttachTray.canSend(text, attachments, importing)) onSend()
+                                val ready = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
+                                else AttachTray.canSend(text, attachments, importing)
+                                if (ready) onSend()
                             }) else KeyboardActions.Default,
                         )
                         // 服务商松开后在转:输入框里转圈,转好的字填进来

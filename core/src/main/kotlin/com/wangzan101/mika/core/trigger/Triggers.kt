@@ -355,6 +355,12 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
     fun setEnabled(id: String, enabled: Boolean, nowMs: Long): Boolean {
         val trigger = store.get(id) ?: return false
         if (enabled && trigger.slotTaken(store.windows())) return false
+        // 暂停条件计划时,还在检查或等结果的那一次不再派发动作(和编辑一样);已经在跑的动作照常收尾
+        if (!enabled && trigger.conditionGoal != null) {
+            store.windows().filter { it.triggerId == id &&
+                (it.state == TriggerWindowState.Claimed || it.state == TriggerWindowState.Dispatched) }
+                .forEach { store.mark(it.key, TriggerWindowState.Skipped, CONDITION_PLAN_DISABLED) }
+        }
         store.upsert(trigger.copy(enabled = enabled))
         rearm(nowMs)
         return true

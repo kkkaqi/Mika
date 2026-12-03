@@ -18,6 +18,8 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 
 private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
 private fun args(def: ToolDef, b: JsonObjectBuilder.() -> Unit) = Args(def, buildJsonObject(b))
@@ -79,6 +81,19 @@ class SandboxEditAndJobsTest {
         val plain = tools.run { w, _ -> writeFile(args(WriteFile.def) { put("path", "b.txt"); put("content", "new") }, w) }.content
         assertEquals("true", plain.s("ok"))
         assertEquals("new", f.readText())
+    }
+
+    @Test fun writeFileAndEditFileKeepTheFileMode() = runTest {
+        val f = File(ws, "run.sh").apply { writeText("#!/bin/sh\n") }
+        Files.setPosixFilePermissions(f.toPath(), PosixFilePermissions.fromString("rwxr-xr-x"))
+        val w = tools.run { w, _ -> writeFile(args(WriteFile.def) { put("path", "run.sh"); put("content", "#!/bin/sh\necho one\n") }, w) }.content
+        assertEquals("true", w.s("ok"))
+        assertEquals("#!/bin/sh\necho one\n", f.readText())
+        assertEquals("rwxr-xr-x", PosixFilePermissions.toString(Files.getPosixFilePermissions(f.toPath())))
+        val e = tools.run { w, _ -> editFile(args(EditFile.def) { put("path", "run.sh"); put("old", "one"); put("new", "two") }, w) }.content
+        assertEquals("true", e.s("ok"))
+        assertEquals("#!/bin/sh\necho two\n", f.readText())
+        assertEquals("rwxr-xr-x", PosixFilePermissions.toString(Files.getPosixFilePermissions(f.toPath())))
     }
 
     @Test fun listFilesShowsEntries() = runTest {

@@ -47,13 +47,15 @@ internal fun McpTaskLogScreen(log: RemoteTaskLog, runIdFor: (String) -> String?,
     LaunchedEffect(open) { openRunId = open?.let { e -> withContext(Dispatchers.IO) { runIdFor(e.taskId) } } }
 
     PageScaffold(stringResource(R.string.mcp_task_log_title), onBack) {
-        GroupCard(Modifier.testTag("remote-task-log")) {
+        GroupCard(
+            Modifier.testTag("remote-task-log"),
+            note = stringResource(R.string.mcp_task_log_foot, RemoteTaskLog.MAX),
+        ) {
             if (entries.isEmpty()) ListRow(MikaIcons.Clock, stringResource(R.string.mcp_task_log_empty), first = true)
             entries.forEachIndexed { i, e ->
                 ListRow(MikaIcons.Desktop, e.summary, origin(e), first = i == 0, onClick = { open = e }, titleMaxLines = 2)
             }
         }
-        FooterNote(stringResource(R.string.mcp_task_log_foot, RemoteTaskLog.MAX))
         if (entries.isNotEmpty()) GroupCard {
             ListRow(MikaIcons.Trash, stringResource(R.string.mcp_task_log_clear), first = true,
                 titleColor = MikaTheme.colors.bad, tone = TileTone.Bad, onClick = { pendingClear = true },

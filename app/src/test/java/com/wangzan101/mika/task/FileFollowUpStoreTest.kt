@@ -47,8 +47,8 @@ class FileFollowUpStoreTest {
             val restored = FollowUpQueue(FileFollowUpQueueStore(file)).changes.value.single()
 
             assertEquals(item, restored)
-            val authorized = taskUnlockAuthorization(restored.provenance.origin, restored.channelPeer) { candidate ->
-                candidate == peer
+            val authorized = taskUnlockAuthorization(restored.provenance.origin, restored.channelPeer) { channelId ->
+                { candidate: com.wangzan101.mika.core.run.ChannelPeer -> candidate == peer }.takeIf { channelId == peer.channelId }
             }
             assertTrue(requireNotNull(authorized).invoke())
         } finally {

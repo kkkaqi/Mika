@@ -315,4 +315,15 @@
     <string name="chat_example_share">Mika のプロジェクトリンク https://github.com/wangzan101/mika を友だちにシェアして、スマホを代わりに操作してくれると伝えて</string>
     <string name="chat_video">動画</string>
     <string name="chat_video_play">再生</string>
+    <string name="chat_editing_message">メッセージを編集中</string>
+    <string name="chat_edit_cancel">編集をキャンセル</string>
+    <string name="chat_edit_save_title">編集したメッセージを保存</string>
+    <string name="chat_edit_resend_warning_later">再送信すると、この返信と以降のすべてのメッセージが削除されます。</string>
+    <string name="chat_edit_resend_warning_reply">再送信すると、現在の返信が置き換わります。</string>
+    <string name="chat_edit_save_and_resend">保存して再送信</string>
+    <string name="chat_edit_save_only">保存のみ</string>
+    <string name="chat_edited_badge">編集済み</string>
+    <string name="chat_edited_resend">再送信</string>
+    <string name="chat_resend_edited_title">編集したメッセージを再送信</string>
+    <string name="chat_hide_edits">編集を非表示</string>
 </resources>

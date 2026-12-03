@@ -106,7 +106,12 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPi
                 size = ButtonSize.Medium,
             )
         } else {
-            GroupCard {
+            val listNote = listOfNotNull(
+                if (tasks.size >= RecommendedTaskStore.MAX_TASKS) stringResource(R.string.recommendations_too_many, RecommendedTaskStore.MAX_TASKS) else null,
+                if (onPick == null && tasks.size > 1) stringResource(R.string.recommendations_drag_hint) else null,
+                if (onPick == null) stringResource(R.string.recommendations_footer) else null,
+            ).joinToString("\n").ifEmpty { null }
+            GroupCard(note = listNote) {
                 if (tasks.isEmpty()) {
                     ListRow(
                         MikaIcons.Message,
@@ -141,12 +146,7 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPi
                     ListRow(MikaIcons.Plus, stringResource(R.string.recommendations_add), first = false, onClick = { if (!reorder.busy) adding = true })
                 }
             }
-            if (tasks.size >= RecommendedTaskStore.MAX_TASKS) {
-                FooterNote(stringResource(R.string.recommendations_too_many, RecommendedTaskStore.MAX_TASKS))
-            }
             reorderError?.let { FooterNote(recommendationError(it), color = c.bad) }
-            if (onPick == null && tasks.size > 1) FooterNote(stringResource(R.string.recommendations_drag_hint))
-            if (onPick == null) FooterNote(stringResource(R.string.recommendations_footer))
         }
     }
 

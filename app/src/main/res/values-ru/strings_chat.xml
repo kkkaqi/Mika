@@ -360,4 +360,15 @@
     <string name="chat_example_share">Поделись ссылкой на проект Mika https://github.com/wangzan101/mika с другом и расскажи, что он умеет управлять телефоном.</string>
     <string name="chat_video">Видео</string>
     <string name="chat_video_play">Воспроизвести</string>
+    <string name="chat_editing_message">Редактирование сообщения</string>
+    <string name="chat_edit_cancel">Отменить редактирование</string>
+    <string name="chat_edit_save_title">Сохранить изменённое сообщение</string>
+    <string name="chat_edit_resend_warning_later">Повторная отправка удалит этот ответ и все последующие сообщения в диалоге.</string>
+    <string name="chat_edit_resend_warning_reply">Повторная отправка заменит текущий ответ.</string>
+    <string name="chat_edit_save_and_resend">Сохранить и отправить</string>
+    <string name="chat_edit_save_only">Только сохранить</string>
+    <string name="chat_edited_badge">Изменено</string>
+    <string name="chat_edited_resend">Отправить заново</string>
+    <string name="chat_resend_edited_title">Отправить изменённое сообщение</string>
+    <string name="chat_hide_edits">Скрыть изменения</string>
 </resources>

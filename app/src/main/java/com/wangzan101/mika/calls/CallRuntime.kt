@@ -494,6 +494,7 @@ class CallRuntime(internal val app: MikaApp) {
         val stopReason = CallStopReason()
         var mediaStage = MediaStage.PREFLIGHT
         var mediaDiagnosticCount = 0
+        var audioFailed = false
         val mediaCounters = CallMediaCounters()
         var session: CallRealtimeSession? = null
         val audioOwner = Binder()

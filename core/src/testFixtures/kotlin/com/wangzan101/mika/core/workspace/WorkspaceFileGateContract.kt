@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 
 /**
@@ -129,6 +130,35 @@ abstract class WorkspaceFileGateContract {
         gate.replace(ws, "etc/hosts", "127.0.0.1 localhost\n".toByteArray())
         assertEquals("h", target.readText())
         assertTrue(File(ws, "etc").list()!!.none { it.startsWith(".mika-new-") })
+    }
+
+    @Test fun replaceWritesTheWholeFileThroughATempName() {
+        File(ws, "docs").mkdirs()
+        File(ws, "docs/a.txt").writeText("a much longer old content")
+        gate.replace(ws, "docs/a.txt", "new".toByteArray())
+        assertEquals("new", File(ws, "docs/a.txt").readText())
+        assertTrue(File(ws, "docs").list()!!.none { it.startsWith(".mika-new-") })
+    }
+
+    /** 改名这一步失败(磁盘满、进程被杀前的最后一次系统调用):replace 报错,原文件原样,临时文件删掉。 */
+    @Test fun replaceFailureLeavesTheOriginalAndNoTempFile() {
+        File(ws, "docs").mkdirs()
+        File(ws, "docs/a.txt").writeText("original")
+        val failing = object : FdSys by sys {
+            override fun rename(dir: OpenFd, from: String, to: String) {
+                // 改名之前原文件仍是旧内容:没有先截断
+                assertEquals("original", File(ws, "docs/a.txt").readText())
+                throw IOException("disk full")
+            }
+        }
+        try {
+            WorkspaceFileGate(failing).replace(ws, "docs/a.txt", "new".toByteArray())
+            fail("expected the replace to fail")
+        } catch (e: IOException) {
+            // 预期:改名失败原样抛出
+        }
+        assertEquals("original", File(ws, "docs/a.txt").readText())
+        assertTrue(File(ws, "docs").list()!!.none { it.startsWith(".mika-new-") })
     }
 
     @Test fun symlinkReplacesTheEntryAndMkdirsAnchored() {

@@ -32,6 +32,9 @@ The system sometimes stops accessibility services (e.g. after the process is cle
 **Some app screens cannot be read or captured?**
 Some screens (e.g. payment or password entry) block screenshots, so Mika cannot see them and will not try to read text on them. You need to take over on those screens and hand back to Mika when done.
 
+**Only one side can be heard on AI calls?**
+Built-in automatic call recording or AI call assistants can take the call audio first, so Mika can only hear or only speak in one direction. Turn them off and try again. On Xiaomi, Redmi and POCO phones: in the Phone app settings, turn off automatic call recording and the AI call assistant (Xiao Ai calls). The phone call audio page in call settings and call records that look one-way show this tip too.
+
 ## Models
 
 **Can I use a model running on my own computer or LAN?**

@@ -280,9 +280,16 @@ class AnthropicModelTest {
         }
 
         assertTrue(streamError("rate_limit_error") is ModelError.RateLimited)
+        assertTrue(streamError("rate_limit_exceeded") is ModelError.RateLimited)
         val overloaded = streamError("overloaded_error") as ModelError.Server
         assertEquals(529, overloaded.status)
         assertTrue(overloaded.message.orEmpty().contains("busy"))
+        // Anthropic 偶发的上游故障:按 5xx 走重试和备援,不算成回复读不懂。
+        val apiError = streamError("api_error") as ModelError.Server
+        assertEquals(500, apiError.status)
+        assertEquals("busy", apiError.detail)
+        assertTrue(apiError.message.orEmpty().contains("busy"))
+        assertTrue(ModelErrors.transient(apiError))
     }
 
     @Test fun marksCacheOnSystemAndTools() = runTest {

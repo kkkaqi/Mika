@@ -30,6 +30,7 @@ import com.wangzan101.mika.core.frontdesk.LlmBrain
 import com.wangzan101.mika.core.frontdesk.ReplyContext
 import com.wangzan101.mika.core.frontdesk.ReportPolicy
 import com.wangzan101.mika.core.miniapp.MiniAppMark
+import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.Message
 import com.wangzan101.mika.core.model.ModelReply
@@ -933,6 +934,78 @@ class DeskChatOpsTest {
 
         assertEquals(listOf<ModelChoice?>(choice), titled)
         assertEquals(choice, store.settings(id).main)
+    }
+
+    // 编辑后重发和输入框发送走同一条分发:原话带着工作区里的附件时照样派成带文件的后台任务(文件复制进子会话),不交给前台模型
+    @Test fun resendingAnEditedMessageWithAttachmentsDispatchesTheFilesLikeANormalSend() = runTest {
+        val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
+        val inbox = "/workspace/inbox/合同.pdf"
+        val copies = mutableListOf<Triple<String, String, List<String>>>()
+        val workspace = object : BranchWorkspace {
+            override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long): BranchCopyResult? = null
+            override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long): List<RetryAttachmentResult> {
+                copies += Triple(sourceId, targetId, paths)
+                return paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.COPIED, 12L) }
+            }
+            override suspend fun checkInboxAttachments(targetId: String, paths: List<String>): List<RetryAttachmentResult> =
+                paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.COPIED, 12L) }
+        }
+        val store = ConversationStore(tmp.newFolder())
+        val original = ChatReduce.withAttachments("看看合同", listOf(inbox to 12L))
+        store.append("c", Turn(original, "", DeskTurn.STATUS, runId = DeskTurn.RUN_PREFIX + "1", atMs = 1L))
+        val h = harness(brain, store = store, branchWorkspace = workspace)
+        h.vm.openConversation("c")
+        runCurrent()
+        h.vm.input("草稿里别的话")
+
+        assertTrue(h.vm.startEditMessage(0))
+        assertEquals("看看合同", h.vm.ui.value.input)
+        h.vm.input("把这份合同的付款条款找出来")
+        assertTrue(h.vm.saveEditAndResend(ok))
+        runCurrent()
+
+        // 文件复制进新任务的子会话,交给后台的是改过的话加上文件行;前台模型没回这句
+        assertEquals(listOf(Triple("c", "child-1", listOf(inbox))), copies)
+        val words = h.port.dispatched.single()
+        assertTrue(words, words.startsWith("把这份合同的付款条款找出来") && inbox in words)
+        assertTrue(brain.replies.isEmpty())
+        // 气泡还带着附件,改前的版本留着,重发后不再标「编辑过还没重发」;输入框回到编辑前的草稿
+        val row = h.vm.ui.value.exchanges.single()
+        assertTrue(inbox in row.goal)
+        assertEquals(listOf("child-1"), row.deskTasks)
+        assertEquals(listOf(original), row.editHistory)
+        assertFalse(row.edited)
+        assertEquals("草稿里别的话", h.vm.ui.value.input)
+        val saved = h.store.turns("c").single()
+        assertTrue(inbox in saved.userText)
+        assertEquals(listOf(original), saved.editHistory)
+        assertFalse(saved.edited)
+    }
+
+    // 改的字和输入框发送一样去掉小应用页面值的标记;只保存时标「编辑过」,气泡下点「重发」后标记清掉、改前版本留着
+    @Test fun editedWordsDropPageValueMarksAndResendClearsTheEditedMark() = runTest {
+        val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
+        val store = ConversationStore(tmp.newFolder())
+        store.append("c", Turn("查天气", "晴。", DeskTurn.STATUS, runId = DeskTurn.RUN_PREFIX + "1", atMs = 1L))
+        val h = harness(brain, store = store)
+        h.vm.openConversation("c")
+        runCurrent()
+
+        assertTrue(h.vm.startEditMessage(0))
+        h.vm.input("查${PageValues.OPEN}北京${PageValues.CLOSE}的天气")
+        assertTrue(h.vm.saveEditOnly())
+        val saved = h.vm.ui.value.exchanges.single()
+        assertEquals("查北京的天气", saved.goal)
+        assertTrue(saved.edited)
+        assertEquals("查北京的天气", h.store.turns("c").single().userText)
+
+        assertTrue(h.vm.resendEditedTurn(0, ok))
+        runCurrent()
+        assertEquals(listOf("查北京的天气"), brain.replies)
+        val row = h.vm.ui.value.exchanges.single()
+        assertFalse(row.edited)
+        assertEquals(listOf("查天气"), row.editHistory)
+        assertFalse(h.store.turns("c").single().edited)
     }
 
     // 前台摘了一段(去掉了「不要」):交给后台的还是用户打的整句,不是那段

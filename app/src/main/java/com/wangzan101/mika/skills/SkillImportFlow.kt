@@ -84,7 +84,15 @@ class SkillImportFlow(
         } else url
         val fetched = fetch.fetch(source, clock(), origin.kind)
         val found = SkillDiscovery.discover(fetched.tree, fetched.focus)
-        val c = found.firstOrNull { it.path == origin.path } ?: found.singleOrNull() ?: throw IOException("skill not found upstream")
+        val path = origin.path
+        val c = if (path == null) {
+            found.singleOrNull()
+        } else {
+            found.firstOrNull { it.path == path } ?: path.takeIf(String::isNotEmpty)?.let {
+                // 仓库根的技能可能遮住了直接从子目录导入的技能，回到原路径查一次。
+                SkillDiscovery.discover(fetched.tree, it).firstOrNull { candidate -> candidate.path == path }
+            }
+        } ?: throw IOException("skill not found upstream")
         val mine = store.files(skill.name).associateWith { store.readFile(skill.name, it) ?: ByteArray(0) }
         val current = SkillTree.hash(mine + (ImportCandidate.SKILL_FILE to skill.markdown.toByteArray(Charsets.UTF_8)))
         if (c.treeHash == origin.treeHash && c.treeHash == current) return null
