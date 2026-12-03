@@ -178,12 +178,11 @@ fun JevSettingsContent(
 ) {
     var showKey by remember { mutableStateOf(false) }
     PageScaffold(stringResource(R.string.jev_title), onBack, Modifier.imePadding()) {
-        GroupCard {
+        GroupCard(note = stringResource(R.string.jev_privacy)) {
             ListRow(MikaIcons.Route, stringResource(R.string.jev_enabled), first = true) {
                 MikaSwitch(config.enabled, { onConfig(config.copy(enabled = it)) }, Modifier.testTag("jev-enabled"), enabled = !busy)
             }
         }
-        FooterNote(stringResource(R.string.jev_privacy), Modifier.testTag("jev-privacy"))
         GroupLabel(stringResource(R.string.jev_provider))
         FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -197,7 +196,8 @@ fun JevSettingsContent(
                 SelectChip(label, preset == p, { if (!busy) onPreset(p) }, Modifier.testTag("jev-preset-${p.name}"))
             }
         }
-        GroupCard {
+        val endpointNote = if (config.protocol == DecisionProtocol.Google) R.string.jev_google_endpoint_note else R.string.jev_endpoint_note
+        GroupCard(note = stringResource(endpointNote)) {
             InputRow(stringResource(R.string.jev_endpoint), config.endpoint, { if (!busy) onConfig(config.copy(endpoint = it)) },
                 DecisionConfig.GOOGLE_ENDPOINT, first = true, keyboard = KeyboardType.Uri, modifier = Modifier.testTag("jev-endpoint"))
             InputRow(stringResource(R.string.jev_model), config.model, { if (!busy) onConfig(config.copy(model = it)) },
@@ -207,8 +207,6 @@ fun JevSettingsContent(
                 TextButton({ showKey = !showKey }) { Text(stringResource(if (showKey) R.string.hide else R.string.show)) }
             }
         }
-        val endpointNote = if (config.protocol == DecisionProtocol.Google) R.string.jev_google_endpoint_note else R.string.jev_endpoint_note
-        FooterNote(stringResource(endpointNote))
         if (!canSave) {
             FooterNote(
                 stringResource(if (aiPlatformUnsupported) R.string.jev_aiplatform_unsupported else R.string.jev_invalid),

@@ -60,6 +60,8 @@ data class CallRecord(
     val audioReport: CallAudioReport? = null,
     val summary: CallSummary? = null,
     val summaryStatus: SummaryStatus = SummaryStatus.NOT_REQUESTED,
+    /** 通话音频中途断了(桥接失败),见 [CallAudioConflicts.oneWay]。 */
+    val audioFailed: Boolean = false,
 ) {
     override fun toString(): String = "CallRecord(direction=$direction, result=$result)"
 }

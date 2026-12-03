@@ -208,7 +208,12 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
 
         if (bound && loginContent == null) {
             GroupLabel(stringResource(R.string.wechat_connection))
-            GroupCard {
+            GroupCard(note = stringResource(
+                R.string.wechat_allow_unlock_foot,
+                stringResource(R.string.mcp_title),
+                stringResource(R.string.mcp_advanced),
+                stringResource(R.string.device_access_title),
+            )) {
                 val receiving = state !is WechatConnectionState.Off && state !is WechatConnectionState.NeedsBinding
                 ListRow(
                     MikaIcons.Message, stringResource(R.string.wechat_receive), first = true,
@@ -247,12 +252,6 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
                     RowValue(stringResource(R.string.wechat_owner_private))
                 }
             }
-            FooterNote(stringResource(
-                R.string.wechat_allow_unlock_foot,
-                stringResource(R.string.mcp_title),
-                stringResource(R.string.mcp_advanced),
-                stringResource(R.string.device_access_title),
-            ))
             MikaButton(
                 stringResource(R.string.wechat_rebind), ::startLogin, Modifier.fillMaxWidth(),
                 kind = ButtonKind.Secondary, enabled = !loginBusy && !actionBusy,
@@ -264,7 +263,7 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
         actionError?.let { FooterNote(it, color = MikaTheme.colors.bad) }
 
         GroupLabel(stringResource(R.string.wechat_capabilities))
-        GroupCard {
+        GroupCard(note = stringResource(R.string.wechat_footer)) {
             ListRow(null, stringResource(R.string.wechat_capability_text), first = true) {
                 CapabilityTag(stringResource(R.string.wechat_supported))
             }
@@ -278,7 +277,6 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
                 CapabilityTag(stringResource(R.string.wechat_later))
             }
         }
-        FooterNote(stringResource(R.string.wechat_footer))
     }
 
     if (confirmUnbind) {

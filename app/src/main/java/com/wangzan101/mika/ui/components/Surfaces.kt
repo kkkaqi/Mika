@@ -143,19 +143,22 @@ fun GroupCard(
         }
         return
     }
-    // 简约列表:行的说明([ListRow] / [RadioRow] 的 note)不进行里,收到卡片下面当脚注;GroupCard 自己的 note 仍贴在卡片底部
+    // Plain list mode: row notes (from ListRow / RadioRow) are collected into CardNotes and
+    // rendered inside the bottom of MikaCard together with any explicit GroupCard note.
     val notes = remember { CardNotes() }
-    Column(modifier.padding(bottom = 12.dp)) {
+    MikaCard(modifier.padding(bottom = 12.dp)) {
         CompositionLocalProvider(LocalCardNotes provides notes) {
-            MikaCard {
-                content()
-                if (!note.isNullOrBlank()) AttachedCardNote(note, noteColor)
-            }
+            content()
         }
-        val text = notes.footnote()
-        if (text != null) {
-            Text(text, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                style = MikaType.Hint, color = MikaTheme.colors.ink3)
+        val rowNote = notes.footnote()?.takeIf { it.isNotBlank() }
+        val cardNote = note?.takeIf { it.isNotBlank() }
+        when {
+            rowNote != null && cardNote != null && rowNote != cardNote -> {
+                AttachedCardNote(rowNote)
+                AttachedCardNote(cardNote, noteColor)
+            }
+            cardNote != null -> AttachedCardNote(cardNote, noteColor)
+            rowNote != null -> AttachedCardNote(rowNote)
         }
     }
 }
@@ -267,13 +270,13 @@ fun PageIntro(
             .background(c.fill, shape)
             .border(0.5.dp, c.edge, shape)
             .padding(horizontal = 14.dp, vertical = 12.dp)
-            .height(IntrinsicSize.Min),
-        verticalAlignment = Alignment.Top,
+            .then(if (icon == null) Modifier.height(IntrinsicSize.Min) else Modifier),
+        verticalAlignment = if (icon != null) Alignment.CenterVertically else Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (icon != null) {
             Box(
-                Modifier.padding(top = 1.dp).size(26.dp).background(c.accentSoft, CircleShape),
+                Modifier.size(26.dp).background(c.accentSoft, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, null, Modifier.size(14.dp), tint = c.accent)

@@ -154,4 +154,6 @@
     <string name="calls_label_value">%1$s：%2$s</string>
     <string name="calls_prepare_done">通話コンパニオンを設定しました。この機種の通話音声への対応は別途確認が必要です</string>
     <string name="calls_turned_off_dialer_works">AI 電話をオフにしました。標準の電話アプリは通常どおり使えます</string>
+    <string name="calls_audio_conflict_hint">通話で片方の声しか聞こえない場合、通話の自動録音や AI 通話アシスタントなど、この端末の別の機能が通話音声を使っている可能性があります。オフにしてからもう一度お試しください。</string>
+    <string name="calls_audio_conflict_hint_xiaomi">Xiaomi・Redmi・POCO の端末：電話アプリの設定で、通話の自動録音と AI 通話アシスタント（Xiao Ai 通話）をオフにしてください。</string>
 </resources>

@@ -17,6 +17,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -114,7 +116,9 @@ internal fun LazyListScope.exchange(
         return
     }
     if (ex.goal.isNotEmpty()) item("u$index") {
-        JumpHighlight(highlightKey == "u$index", reduceMotion) { UserBubble(ex.goal, conversationId, key = "u$index") }
+        JumpHighlight(highlightKey == "u$index", reduceMotion) {
+            UserBubble(ex.goal, conversationId, key = "u$index", edited = ex.edited, editHistory = ex.editHistory, turnIndex = index)
+        }
     }
     val paused = ex.status is ExchangeStatus.Paused || ex.status is ExchangeStatus.WaitingUnlock ||
         ex.status is ExchangeStatus.NeedsTakeover || ex.status is ExchangeStatus.NeedsConfirmation ||
@@ -182,15 +186,73 @@ internal fun ExchangeStatus.isActive() =
  * 在浏览器页上对着一页问的,最上面是「网页 · 网站」和选中的字(见 [SentPage]),页面说明那几行不显示。
  */
 @Composable
-internal fun UserBubble(text: String, conversationId: String?, note: String? = null, key: String = "") {
+internal fun UserBubble(
+    text: String,
+    conversationId: String?,
+    note: String? = null,
+    key: String = "",
+    edited: Boolean = false,
+    editHistory: List<String> = emptyList(),
+    turnIndex: Int = -1,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val paged = remember(text) { AttachedPage.parse(text) }
     val quoted = remember(text) { QuoteMessage.parse(paged.words) }
     val attached = remember(text) { AttachmentMessage.parse(quoted.words) }
+    var showEdits by remember(key, editHistory.size) { mutableStateOf(false) }
+    val maxHistoryHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.28f
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), contentAlignment = Alignment.CenterEnd) {
         val max = maxWidth * 0.8f
         Column(horizontalAlignment = Alignment.End) {
+            // 改过(还没重发,或重发后留着改前版本)就标「已编辑」,有改前版本时点开看
+            val hasHistory = editHistory.isNotEmpty()
+            if (edited || hasHistory) {
+                Text(
+                    stringResource(if (showEdits && hasHistory) R.string.chat_hide_edits else R.string.chat_edited_badge),
+                    Modifier
+                        .padding(bottom = 3.dp, end = 4.dp)
+                        .then(
+                            if (hasHistory) {
+                                Modifier.clickable { showEdits = !showEdits }.testTag("user-edited-history-$turnIndex")
+                            } else Modifier,
+                        ),
+                    style = MikaType.Hint,
+                    color = if (hasHistory) MikaTheme.colors.accent else MikaTheme.colors.ink3,
+                )
+                if (showEdits && hasHistory) {
+                    val colors = MikaTheme.colors
+                    Column(
+                        Modifier
+                            .padding(bottom = 4.dp)
+                            .widthIn(max = max)
+                            .heightIn(max = maxHistoryHeight)
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        editHistory.forEachIndexed { idx, rawPrev ->
+                            val age = editHistory.size - idx
+                            val alpha = (0.72f - (age - 1) * 0.08f).coerceAtLeast(0.42f)
+                            val words = EditableMessageParts.parse(rawPrev).words.ifBlank { rawPrev }
+                            Box(
+                                Modifier
+                                    .widthIn(max = max)
+                                    .background(colors.userBubble.copy(alpha = alpha), MikaShapes.UserBubble)
+                                    .clip(MikaShapes.UserBubble)
+                                    .clickable { copyMessage(context, words) },
+                            ) {
+                                Text(
+                                    words,
+                                    Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                                    style = BubbleText,
+                                    color = colors.ink.copy(alpha = alpha),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             paged.page?.let { SentPage(it, max) }
             quoted.quote?.let { SentQuote(it, max) }
             if (attached.hasAttachments) {
@@ -213,6 +275,23 @@ internal fun UserBubble(text: String, conversationId: String?, note: String? = n
                 }
             }
             note?.let { Text(it, Modifier.padding(top = 3.dp, end = 4.dp), style = MikaType.Hint, color = MikaTheme.colors.ink3) }
+            if (edited) {
+                val c = MikaTheme.colors
+                val onResend = LocalResendEditedTurn.current
+                if (onResend != null && turnIndex >= 0) {
+                    Row(
+                        Modifier
+                            .padding(top = 4.dp, end = 4.dp)
+                            .clickable { onResend(turnIndex) }
+                            .testTag("user-edited-resend-$turnIndex"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(MikaIcons.Refresh, null, Modifier.size(12.dp), tint = c.accent)
+                        Text(stringResource(R.string.chat_edited_resend), style = MikaType.Hint, color = c.accent)
+                    }
+                }
+            }
         }
     }
 }

@@ -390,4 +390,15 @@
     <string name="chat_example_share">شارك رابط مشروع Mika https://github.com/wangzan101/mika مع صديق، وأخبره أنه يستطيع تشغيل الهاتف نيابةً عنه.</string>
     <string name="chat_video">فيديو</string>
     <string name="chat_video_play">تشغيل</string>
+    <string name="chat_editing_message">جارٍ تعديل الرسالة</string>
+    <string name="chat_edit_cancel">إلغاء التعديل</string>
+    <string name="chat_edit_save_title">حفظ الرسالة المعدّلة</string>
+    <string name="chat_edit_resend_warning_later">سيؤدي إعادة الإرسال إلى إزالة هذا الرد وجميع الرسائل اللاحقة في المحادثة.</string>
+    <string name="chat_edit_resend_warning_reply">سيؤدي إعادة الإرسال إلى استبدال الرد الحالي.</string>
+    <string name="chat_edit_save_and_resend">حفظ وإعادة الإرسال</string>
+    <string name="chat_edit_save_only">حفظ فقط</string>
+    <string name="chat_edited_badge">تم التعديل</string>
+    <string name="chat_edited_resend">إعادة الإرسال</string>
+    <string name="chat_resend_edited_title">إعادة إرسال الرسالة المعدّلة</string>
+    <string name="chat_hide_edits">إخفاء التعديلات</string>
 </resources>

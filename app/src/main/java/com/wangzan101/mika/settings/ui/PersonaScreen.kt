@@ -151,7 +151,13 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
 
         GroupLabel(stringResource(R.string.persona_prompt))
         // 卡片本身就是输入框的外形:里面是不带描边的输入区(同卡片里的输入行),不再套一层直角的框
-        GroupCard {
+        val promptNote = listOf(
+            if (tooLong) stringResource(R.string.persona_prompt_too_long, PersonaPrompt.MAX_PROMPT_CHARS)
+            else stringResource(R.string.persona_counter, prompt.length, TokenEstimate.of(prompt)),
+            stringResource(R.string.persona_empty_sub),
+            stringResource(R.string.persona_applies_note),
+        ).joinToString("\n")
+        GroupCard(note = promptNote, noteColor = if (tooLong) c.bad else Color.Unspecified) {
             Box(Modifier.fillMaxWidth().heightIn(min = 132.dp).padding(horizontal = 16.dp, vertical = 14.dp)) {
                 if (prompt.isEmpty()) Text(stringResource(R.string.persona_prompt_hint), style = MikaType.Body, color = c.ink3)
                 BasicTextField(
@@ -162,11 +168,6 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
                 )
             }
         }
-        // 字数和上限提示放在卡片下面,和别处的页脚小字一个样子
-        if (tooLong) FooterNote(stringResource(R.string.persona_prompt_too_long, PersonaPrompt.MAX_PROMPT_CHARS), color = c.bad)
-        else FooterNote(stringResource(R.string.persona_counter, prompt.length, TokenEstimate.of(prompt)))
-        FooterNote(stringResource(R.string.persona_empty_sub))
-        FooterNote(stringResource(R.string.persona_applies_note))
 
         // 没改过、或指令太长时点不了;保存成功就回上一页
         MikaButton(
@@ -251,7 +252,11 @@ private fun ManagePersonas(store: PersonaStore, onBack: () -> Unit) {
     }
 
     PageScaffold(stringResource(R.string.persona_manage), onBack) {
-        GroupCard {
+        val listNote = listOfNotNull(
+            if (full) stringResource(R.string.persona_limit, PersonaStore.MAX_PERSONAS) else null,
+            stringResource(R.string.persona_manage_note),
+        ).joinToString("\n")
+        GroupCard(note = listNote) {
             if (personas.isEmpty()) {
                 ListRow(MikaIcons.Spark, stringResource(R.string.persona_empty), subtitle = stringResource(R.string.persona_empty_sub), first = true)
             }
@@ -268,8 +273,6 @@ private fun ManagePersonas(store: PersonaStore, onBack: () -> Unit) {
                 )
             }
         }
-        if (full) FooterNote(stringResource(R.string.persona_limit, PersonaStore.MAX_PERSONAS))
-        FooterNote(stringResource(R.string.persona_manage_note))
 
         // 在用的那一套确实拼出了提示词时,才有「预览完整提示词」;点一下展开,再点收起
         val layer = active?.let { PersonaPrompt.layer(it.name, it.prompt, it.style, it.assistant) }

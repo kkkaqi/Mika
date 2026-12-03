@@ -315,4 +315,15 @@
     <string name="chat_example_share">Bagikan tautan proyek Mika https://github.com/wangzan101/mika ke seorang teman, dan bilang Mika bisa mengoperasikan ponsel untuknya.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Putar</string>
+    <string name="chat_editing_message">Mengedit pesan</string>
+    <string name="chat_edit_cancel">Batalkan pengeditan</string>
+    <string name="chat_edit_save_title">Simpan pesan yang diedit</string>
+    <string name="chat_edit_resend_warning_later">Mengirim ulang akan menghapus balasan ini dan semua pesan berikutnya dalam percakapan.</string>
+    <string name="chat_edit_resend_warning_reply">Mengirim ulang akan mengganti balasan saat ini.</string>
+    <string name="chat_edit_save_and_resend">Simpan &amp; kirim ulang</string>
+    <string name="chat_edit_save_only">Simpan saja</string>
+    <string name="chat_edited_badge">Diedit</string>
+    <string name="chat_edited_resend">Kirim ulang</string>
+    <string name="chat_resend_edited_title">Kirim ulang pesan yang diedit</string>
+    <string name="chat_hide_edits">Sembunyikan editan</string>
 </resources>

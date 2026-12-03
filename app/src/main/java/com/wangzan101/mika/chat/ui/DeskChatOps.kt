@@ -212,7 +212,7 @@ internal class DeskChatOps(
      * 把 [text](已带上引用)交给前台:马上加一行用户气泡和「在想」,回话在后台流进来。
      * 没配模型时不发,界面上拦下并引导去模型设置,返回 false。
      */
-    fun send(text: String): Boolean {
+    fun send(text: String, editHistory: List<String> = emptyList()): Boolean {
         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId))
         if (brain == null) {
             _ui.update { it.copy(blocked = listOf(Problem.NoModel)) }
@@ -223,7 +223,16 @@ internal class DeskChatOps(
         name(text)
         val runId = newRunId()
         val startedAt = vm.clock()
-        val row = Exchange(text, emptyList(), ExchangeStatus.Working, live = true, runId = runId, startedAt = startedAt, deskReply = "")
+        val row = Exchange(
+            text,
+            emptyList(),
+            ExchangeStatus.Working,
+            live = true,
+            runId = runId,
+            startedAt = startedAt,
+            deskReply = "",
+            editHistory = editHistory,
+        )
         _ui.update {
             if (it.conversationId != null && it.conversationId != conversationId) it
             else it.copy(conversationId = conversationId, exchanges = it.exchanges + row, blocked = null)
@@ -263,13 +272,14 @@ internal class DeskChatOps(
      * 不经前台模型(前台的工具不收文件),直接派成一件新的后台任务:文件复制进它的子会话,卡片挂在这一轮下面。
      * 有没有任务在跑都一样,输入框不因此变忙。[title] 是卡片上的标题。
      */
-    fun sendFiles(text: String, goal: String, files: List<Pair<String, Long>>, title: String) {
+    fun sendFiles(text: String, goal: String, files: List<Pair<String, Long>>, title: String, editHistory: List<String> = emptyList()) {
         val typed = remember(text)
         vm.flushPendingMainModel(conversationId)
         name(text)
         val runId = newRunId()
         val startedAt = vm.clock()
-        val row = Exchange(goal, emptyList(), ExchangeStatus.Working, live = true, runId = runId, startedAt = startedAt, deskReply = "")
+        val row = Exchange(goal, emptyList(), ExchangeStatus.Working, live = true, runId = runId, startedAt = startedAt, deskReply = "",
+            editHistory = editHistory)
         _ui.update {
             if (it.conversationId != null && it.conversationId != conversationId) it
             else it.copy(conversationId = conversationId, exchanges = it.exchanges + row, blocked = null)

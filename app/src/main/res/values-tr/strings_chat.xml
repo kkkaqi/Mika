@@ -330,4 +330,15 @@
     <string name="chat_example_share">Mika proje bağlantısını https://github.com/wangzan101/mika bir arkadaşınla paylaş ve telefonu onun yerine kullanabildiğini söyle.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Oynat</string>
+    <string name="chat_editing_message">Mesaj düzenleniyor</string>
+    <string name="chat_edit_cancel">Düzenlemeyi iptal et</string>
+    <string name="chat_edit_save_title">Düzenlenen mesajı kaydet</string>
+    <string name="chat_edit_resend_warning_later">Yeniden göndermek bu yanıtı ve sonraki tüm mesajları konuşmadan kaldırır.</string>
+    <string name="chat_edit_resend_warning_reply">Yeniden göndermek mevcut yanıtı değiştirir.</string>
+    <string name="chat_edit_save_and_resend">Kaydet ve yeniden gönder</string>
+    <string name="chat_edit_save_only">Yalnızca kaydet</string>
+    <string name="chat_edited_badge">Düzenlendi</string>
+    <string name="chat_edited_resend">Yeniden gönder</string>
+    <string name="chat_resend_edited_title">Düzenlenen mesajı yeniden gönder</string>
+    <string name="chat_hide_edits">Düzenlemeleri gizle</string>
 </resources>

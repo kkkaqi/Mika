@@ -345,4 +345,15 @@
     <string name="chat_example_share">Compartilhe o link do projeto Mika https://github.com/wangzan101/mika com um amigo e diga que ele opera o celular por você.</string>
     <string name="chat_video">Vídeo</string>
     <string name="chat_video_play">Reproduzir</string>
+    <string name="chat_editing_message">Editando mensagem</string>
+    <string name="chat_edit_cancel">Cancelar edição</string>
+    <string name="chat_edit_save_title">Salvar mensagem editada</string>
+    <string name="chat_edit_resend_warning_later">Reenviar removerá esta resposta e todas as mensagens posteriores da conversa.</string>
+    <string name="chat_edit_resend_warning_reply">Reenviar substituirá a resposta atual.</string>
+    <string name="chat_edit_save_and_resend">Salvar e reenviar</string>
+    <string name="chat_edit_save_only">Apenas salvar</string>
+    <string name="chat_edited_badge">Editado</string>
+    <string name="chat_edited_resend">Reenviar</string>
+    <string name="chat_resend_edited_title">Reenviar mensagem editada</string>
+    <string name="chat_hide_edits">Ocultar edições</string>
 </resources>

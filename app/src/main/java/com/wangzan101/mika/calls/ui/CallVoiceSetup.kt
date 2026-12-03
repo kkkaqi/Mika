@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.wangzan101.mika.calls.CallAudioConflicts
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -286,7 +287,8 @@ internal fun CallAudioScreen(
             }
         }
         GroupLabel(stringResource(R.string.calls_audio_check))
-        val audioNote = listOfNotNull(audioDetail, stringResource(R.string.calls_audio_footer)).joinToString("\n")
+        val context = LocalContext.current
+        val audioNote = listOfNotNull(audioDetail, stringResource(R.string.calls_audio_footer), CallAudioConflicts.hint(context)).joinToString("\n")
         GroupCard(note = audioNote) {
             Row(
                 Modifier.fillMaxWidth().toggleable(config.audioVerified, enabled = canVerify, role = Role.Checkbox, onValueChange = onVerify)

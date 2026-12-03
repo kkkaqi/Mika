@@ -167,7 +167,7 @@ private fun ConnectForm(
                 }
 
                 GroupLabel(stringResource(R.string.mcp_connect_about))
-                GroupCard {
+                GroupCard(note = stringResource(R.string.mcp_connect_data_note)) {
                     ListRow(
                         MikaIcons.Info, stringResource(R.string.mcp_connect_official), first = true,
                         titleColor = c.accent, onClick = { openBrowser(preset.officialSource) },
@@ -179,7 +179,6 @@ private fun ConnectForm(
                         ) { RowChevron() }
                     }
                 }
-                FooterNote(stringResource(R.string.mcp_connect_data_note))
             }
         }
     }

@@ -1,10 +1,9 @@
 package com.wangzan101.mika.wechat
 
 import android.util.Log
+import com.wangzan101.mika.channel.ChannelInbox
 import com.wangzan101.mika.core.agent.AttachmentLines
 import com.wangzan101.mika.core.run.Channel
-import com.wangzan101.mika.core.run.ChannelCommands
-import com.wangzan101.mika.core.run.ChannelInput
 import com.wangzan101.mika.core.run.ChannelInputSink
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Delivery
@@ -36,6 +35,9 @@ class WechatChannel(
     override val supportsImages = true
     @Volatile private var sink: ChannelInputSink? = null
     private val pollLock = Mutex()
+    private val inbox = ChannelInbox(ID, activeAsk) { peer, notice ->
+        reportImageFailure?.invoke(peer, notice) ?: send(peer, notice)
+    }
 
     override fun isAlive(peer: ChannelPeer): Boolean {
         return store.accepts(peer)
@@ -118,12 +120,12 @@ class WechatChannel(
             // Check before downloading/importing: replay must reuse the journal's workspace paths.
             if (store.hasMessage(messageId)) return@forEach
             if (store.account() != account || sink !== input || !store.enabled()) return@withLock null
-            val askId = activeInputAskId(peer.threadId)
+            val askId = inbox.inputAskId(peer.threadId)
             val images = resolveImages(content, peer, account)
             if (images != null && images.isEmpty()) {
                 if (content.text.isBlank()) return@forEach
                 // 提问开着时,没引用消息的整句停止指令不当作回答,交给通用渠道层停下这个对话的任务
-                val replyTo = askId.takeUnless { content.references.isEmpty() && ChannelCommands.isStop(content.text) }
+                val replyTo = inbox.textReplyTo(askId, content.text, quotesMessage = content.references.isNotEmpty())
                 store.journal(messageId, peer, content.text, replyTo, expectedAccount = account,
                     requireMatchingAsk = false, sourceImages = emptyList())
             } else {
@@ -132,7 +134,7 @@ class WechatChannel(
                     val files = imageFiles ?: throw IOException("Image storage unavailable")
                     files.receive(peer, images) { stored ->
                         if (!current(account, input)) return@receive false
-                        if (askId != null && activeInputAskId(peer.threadId) != askId) {
+                        if (askId != null && inbox.inputAskId(peer.threadId) != askId) {
                             store.acknowledge(messageId, account)
                             return@receive false
                         }
@@ -174,22 +176,12 @@ class WechatChannel(
     private fun current(account: WechatAccount, input: ChannelInputSink) =
         store.account() == account && sink === input && store.enabled()
 
-    private fun activeInputAskId(threadId: String): String? =
-        activeAsk(threadId)?.takeIf { it.kind == Delivery.Ask.Kind.Input }?.askId
-
     private suspend fun dispatchPending(pending: PendingWechatMessage, account: WechatAccount, input: ChannelInputSink) {
         if (!current(account, input) || !store.accepts(pending.peer, account)) return
-        if (pending.imageFailure) {
-            val notice = Delivery.Notice("wechat:image-failed:${pending.peer.threadId}:${pending.messageId}",
-                pending.peer.threadId, pending.text)
-            if (reportImageFailure != null) reportImageFailure.invoke(pending.peer, notice) else send(pending.peer, notice)
-            if (current(account, input)) store.acknowledge(pending.messageId, account)
-        } else {
-            val requireMatchingAsk = pending.requireMatchingAsk ?: (pending.replyToAskId != null &&
-                AttachmentLines.parse(pending.text).files.any { (path, _) -> LEGACY_IMAGE_PATH.matches(path) })
-            input.receive(ChannelInput.Text(pending.peer, pending.messageId, pending.text,
-                pending.replyToAskId, requireMatchingAsk))
-        }
+        val requireMatchingAsk = pending.requireMatchingAsk ?: (pending.replyToAskId != null &&
+            AttachmentLines.parse(pending.text).files.any { (path, _) -> LEGACY_IMAGE_PATH.matches(path) })
+        inbox.dispatch(pending, input, acknowledge = { if (current(account, input)) store.acknowledge(pending.messageId, account) },
+            requireMatchingAsk = requireMatchingAsk)
     }
 
     companion object {

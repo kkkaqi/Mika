@@ -154,4 +154,6 @@
     <string name="calls_label_value">%1$s: %2$s</string>
     <string name="calls_prepare_done">تم إعداد وضع مرافق المكالمات؛ لا يزال دعم صوت المكالمات على هذا الطراز يحتاج إلى تحقق منفصل</string>
     <string name="calls_turned_off_dialer_works">تم إيقاف مكالمات الذكاء الاصطناعي؛ يعمل تطبيق الهاتف كالمعتاد</string>
+    <string name="calls_audio_conflict_hint">إذا كان يُسمع طرف واحد فقط أثناء المكالمات، فقد تكون ميزة أخرى في الهاتف تستخدم صوت المكالمة، مثل التسجيل التلقائي للمكالمات أو مساعد المكالمات بالذكاء الاصطناعي. أوقفها ثم حاول مجددًا.</string>
+    <string name="calls_audio_conflict_hint_xiaomi">في هواتف Xiaomi وRedmi وPOCO: من إعدادات تطبيق الهاتف، أوقف التسجيل التلقائي للمكالمات ومساعد المكالمات بالذكاء الاصطناعي (مكالمات Xiao Ai).</string>
 </resources>

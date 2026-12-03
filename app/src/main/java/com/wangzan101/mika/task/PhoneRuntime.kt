@@ -32,6 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -204,6 +205,13 @@ internal class PhoneRuntime(
                 delay(FOREGROUND_GAP_MS)
             }
         }
+        // 已静的 App 跑到用户主屏上看得见(自己打开、挪过去、点通知):窗口一变就把声音还回去,不管任务在干活还是停着
+        side.launch(Dispatchers.IO) {
+            p.a11y.windowChanges().conflate().collect {
+                p.audio.releaseShownOnMain()
+                delay(MAIN_CHECK_GAP_MS)
+            }
+        }
         side.launch(Dispatchers.IO) {
             val stage = takeover()?.stage ?: MutableStateFlow(Takeover.Stage.None)
             combine(p.screen.target, p.audio.userUnmuted, stage) { _, _, _ -> }.collect {
@@ -276,5 +284,7 @@ internal class PhoneRuntime(
         const val TAG = "MikaTask"
         /** Mika 屏上的前台 App 两次重读之间至少隔这么久。 */
         const val FOREGROUND_GAP_MS = 300L
+        /** 窗口变化后查一次主屏上有没有已静的 App,两次之间至少隔这么久。 */
+        const val MAIN_CHECK_GAP_MS = 500L
     }
 }

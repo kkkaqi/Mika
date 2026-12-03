@@ -237,7 +237,7 @@ class McpRuntime(
         private const val TAG = "MikaMcp"
 
         /** 主用户的外部存储在 shell 里也叫 /sdcard;给人看的命令用短写法(和「用电脑启动」的脚本一样)。 */
-        private fun shortPath(path: String) = HelperHandoff.usbCommand(path).removePrefix("adb shell sh ")
+        private fun shortPath(path: String) = HelperHandoff.usbScriptCommand(path).removePrefix("adb shell sh ")
 
         /** 电脑能连的地址:开着的网卡上的局域网、私有组网 IPv4 地址。 */
         fun addresses(): List<String> = runCatching {

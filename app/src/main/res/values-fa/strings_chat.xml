@@ -330,4 +330,15 @@
     <string name="chat_example_share">لینک پروژه Mika https://github.com/wangzan101/mika را با یک دوست به اشتراک بگذار و بگو که می‌تواند گوشی را برایش کار کند.</string>
     <string name="chat_video">ویدیو</string>
     <string name="chat_video_play">پخش</string>
+    <string name="chat_editing_message">در حال ویرایش پیام</string>
+    <string name="chat_edit_cancel">لغو ویرایش</string>
+    <string name="chat_edit_save_title">ذخیره پیام ویرایش‌شده</string>
+    <string name="chat_edit_resend_warning_later">ارسال دوباره این پاسخ و همه پیام‌های بعدی گفتگو را حذف می‌کند.</string>
+    <string name="chat_edit_resend_warning_reply">ارسال دوباره پاسخ فعلی را جایگزین می‌کند.</string>
+    <string name="chat_edit_save_and_resend">ذخیره و ارسال دوباره</string>
+    <string name="chat_edit_save_only">فقط ذخیره</string>
+    <string name="chat_edited_badge">ویرایش‌شده</string>
+    <string name="chat_edited_resend">ارسال دوباره</string>
+    <string name="chat_resend_edited_title">ارسال دوباره پیام ویرایش‌شده</string>
+    <string name="chat_hide_edits">پنهان کردن ویرایش‌ها</string>
 </resources>

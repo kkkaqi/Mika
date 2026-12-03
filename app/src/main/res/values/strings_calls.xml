@@ -154,4 +154,6 @@
     <string name="calls_label_value">%1$s: %2$s</string>
     <string name="calls_prepare_done">Call companion mode is set up; call audio on this phone model still needs to be verified separately</string>
     <string name="calls_turned_off_dialer_works">AI phone calls are off; the system dialer works as usual</string>
+    <string name="calls_audio_conflict_hint">If only one side can be heard on calls, another feature on this phone may be using the call audio, such as automatic call recording or an AI call assistant. Turn it off and try again.</string>
+    <string name="calls_audio_conflict_hint_xiaomi">On Xiaomi, Redmi and POCO phones: in the Phone app settings, turn off automatic call recording and the AI call assistant (Xiao Ai calls).</string>
 </resources>

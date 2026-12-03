@@ -32,23 +32,25 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         val (node, relocatedTo) = screen.resolve(ref, snapshotId) ?: return@withContext ActionResult.Failed("ref_expired")
         val target = screen.ancestorOrSelf(node) { screen.isClickableTarget(it) }
         val rect = Rect().also(node::getBoundsInScreen)
+        // 落点附近的画面也看一眼:勾上个复选框这种小变化,整屏的粗格子看不出来
+        val spot = rect.centerX() to rect.centerY()
         val touchFallback: suspend (AndroidScreen.EventClock) -> Boolean = { clock ->
             clock.mark()
             screen.touch(screen.pacing.within(rect.left, rect.top, rect.right, rect.bottom))
         }
-        if (target == null) return@withContext screen.verified(relocatedTo = relocatedTo) {
+        if (target == null) return@withContext screen.verified(relocatedTo = relocatedTo, spot = spot) {
             screen.touch(screen.pacing.within(rect.left, rect.top, rect.right, rect.bottom))
         }
         val outward = ClickFallback.mayBeOutward(ScreenReader.labelOf(node), node.viewIdResourceName) ||
             ClickFallback.mayBeOutward(ScreenReader.labelOf(target), target.viewIdResourceName)
-        screen.verified(relocatedTo = relocatedTo, fallback = touchFallback, retryWhenUnchanged = !outward) {
+        screen.verified(relocatedTo = relocatedTo, fallback = touchFallback, retryWhenUnchanged = !outward, spot = spot) {
             target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         }
     }
 
     suspend fun tapXY(x: Int, y: Int): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
-        screen.verified(fallback = { clock -> screen.clickNodeAt(x, y, clock) }) { screen.tapAt(x, y) }
+        screen.verified(fallback = { clock -> screen.clickNodeAt(x, y, clock) }, spot = x to y) { screen.tapAt(x, y) }
     }
 
     suspend fun doubleTapRef(ref: String, snapshotId: String): ActionResult = withContext(Dispatchers.IO) {

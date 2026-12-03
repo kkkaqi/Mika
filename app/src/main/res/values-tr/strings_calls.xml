@@ -154,4 +154,6 @@
     <string name="calls_label_value">%1$s: %2$s</string>
     <string name="calls_prepare_done">Arama yardımcısı modu ayarlandı; bu modelde arama sesi desteğinin yine de ayrıca doğrulanması gerekiyor</string>
     <string name="calls_turned_off_dialer_works">Yapay zeka aramaları kapatıldı; sistem çeviricisi her zamanki gibi çalışıyor</string>
+    <string name="calls_audio_conflict_hint">Aramalarda yalnızca bir taraf duyuluyorsa, otomatik arama kaydı veya yapay zekâ arama asistanı gibi telefondaki başka bir özellik arama sesini kullanıyor olabilir. Kapatıp yeniden deneyin.</string>
+    <string name="calls_audio_conflict_hint_xiaomi">Xiaomi, Redmi ve POCO telefonlarda: Telefon uygulamasının ayarlarında otomatik arama kaydını ve yapay zekâ arama asistanını (Xiao Ai aramaları) kapatın.</string>
 </resources>

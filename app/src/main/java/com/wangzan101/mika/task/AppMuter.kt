@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * - [notOpened]:启动被拒(没装、用户正用着…),提前静上又没开出来的那个马上还原,不让它在任务期间白白没声。
  * - [release]:用户接管时把这个 App 的声音还回去;之后再 [opened] 又会静上。
  * - [unmute]:用户明确恢复声音;这次任务里之后不再自动静它,即使接管交回也保持有声。
- * - [muteAgain]:用户明确再静上([unmute] 的反向);不走自动静音的判定,静上后回到自动管理。
+ * - [muteAgain]:用户明确再静上([unmute] 的反向);不走自动静音的判定,主屏上看得见也静着。
+ * - [releaseShownOnMain]:已静的 App 跑到了用户主屏上看得见(用户自己打开、挪过去、通知点开):把声音还回去,
+ *   不管任务此刻在干活、暂停还是等用户;它再回到 Mika 屏上时 [opened] 照常静上。
  *
  * 不碰的:Mika 自己;没有桌面入口的系统包(系统界面、选择框、权限框这一类,静了会连带系统的声音);
  * 用户此刻在主屏上看得见的(静音按包作用,静了用户手上的也没声)。设置里关掉静音时一个也不静。
@@ -38,6 +40,9 @@ class AppMuter(
 
     /** 用户明确恢复过声音的键;这次任务里不再自动静它。 */
     private val unmuted = HashSet<String>()
+
+    /** 用户明确再静上的键([muteAgain]):主屏上看得见也不还原。 */
+    private val forced = HashSet<String>()
 
     /** 用户明确恢复过声音、还没再静上的键;小窗的声音按钮据此显示方向,只反映真实音频记录。 */
     private val _userUnmuted = MutableStateFlow<Set<String>>(emptySet())
@@ -78,9 +83,22 @@ class AppMuter(
     fun release(packageName: String, user: Int?): Boolean {
         val key = AppAudioKey.of(packageName, user)
         early -= key
-        if (!audio.restore(key)) return false
+        if (!audio.restore(key, force = true)) return false
         muted -= key
+        forced -= key
         return true
+    }
+
+    /** 已静的 App 里此刻在主屏上看得见的(用户明确再静上的除外),把声音还回去;还原不了的留着下次再试。 */
+    @Synchronized
+    fun releaseShownOnMain() {
+        (muted - forced).forEach { key ->
+            val (pkg, user) = AppAudioKey.parse(key) ?: return@forEach
+            if (onMainScreen(pkg, user) && audio.restore(key, force = true)) {
+                muted -= key
+                early -= key
+            }
+        }
     }
 
     /**
@@ -90,9 +108,10 @@ class AppMuter(
     @Synchronized
     fun unmute(packageName: String, user: Int?): Boolean {
         val key = AppAudioKey.of(packageName, user)
-        if (!audio.restore(key)) return false
+        if (!audio.restore(key, force = true)) return false
         early -= key
         muted -= key
+        forced -= key
         unmuted += key
         _userUnmuted.value = unmuted.toSet()
         return true
@@ -109,6 +128,7 @@ class AppMuter(
         early -= key
         unmuted -= key
         muted += key
+        forced += key
         _userUnmuted.value = unmuted.toSet()
         return true
     }

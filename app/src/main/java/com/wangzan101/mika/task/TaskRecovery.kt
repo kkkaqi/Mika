@@ -83,36 +83,49 @@ class ShellAudio(private val shell: IMikaShell) : AudioPort {
 /**
  * 任务期间关掉目标 App 的声音。静音前把原模式写进持久化记录:shell 服务随 Mika 进程一起结束,
  * 它内存里的原值会丢,只有这份记录能让下次启动时恢复。
+ *
+ * 几个任务先后静同一个 App(同一个键)时共用一个原值:后来的任务不读此刻的模式(那时已是 Mika 写的静音值),
+ * 而是抄已有记录里的原值([priorElsewhere]);收尾时别的在跑的任务还静着它([heldElsewhere])就只删自己的记录、不写回,
+ * 最后一个放手的任务才写回原值。用户要它出声(接管、主屏上看得见、明确恢复)时用 [restore] 的 force,照样写回。
  */
-class AudioMute(private val port: AudioPort, private val store: MarkerStore) {
-    @Synchronized
-    fun mute(packageName: String): Boolean {
+class AudioMute(
+    private val port: AudioPort,
+    private val store: MarkerStore,
+    /** 别的任务(在跑的或没恢复成的)记录里这个键的原值;没有为 null。 */
+    private val priorElsewhere: (key: String) -> String? = { null },
+    /** 别的在跑的任务还静着这个键。 */
+    private val heldElsewhere: (key: String) -> Boolean = { false },
+    /** 各任务的实例共用一把锁,读写记录不交错。 */
+    private val lock: Any = Any(),
+) {
+    fun mute(packageName: String): Boolean = synchronized(lock) {
         val saved = store.load().orEmpty()
         if (packageName !in saved) {
-            val prior = port.mode(packageName) ?: return false
+            val prior = priorElsewhere(packageName) ?: port.mode(packageName) ?: return false
             store.save(saved + (packageName to prior))
         }
-        return port.mute(packageName)
+        port.mute(packageName)
     }
 
-    /** 只恢复一个 App(用户接管时让它能出声);恢复不了就留在记录里。没静音过的视为已恢复。 */
-    @Synchronized
-    fun restore(packageName: String): Boolean {
+    /**
+     * 只恢复一个 App;恢复不了就留在记录里。没静音过的视为已恢复。
+     * 不带 [force] 时别的在跑的任务还静着它就只删自己的记录;带 [force](用户要它出声)照样写回原值。
+     */
+    fun restore(packageName: String, force: Boolean = false): Boolean = synchronized(lock) {
         val saved = store.load().orEmpty()
         if (packageName !in saved) return true
-        if (!port.setMode(packageName, saved[packageName] ?: "default")) return false
+        if ((force || !heldElsewhere(packageName)) && !port.setMode(packageName, saved[packageName] ?: "default")) return false
         val left = saved - packageName
         if (left.isEmpty()) store.clear() else store.save(left)
-        return true
+        true
     }
 
-    /** 恢复记录里的全部 App;恢复不了的留在记录里下次再试。 */
-    @Synchronized
-    fun restoreAll(setMode: (String, String) -> Boolean = port::setMode): Boolean {
+    /** 恢复记录里的全部 App(别的在跑的任务还静着的只删记录);恢复不了的留在记录里下次再试。 */
+    fun restoreAll(setMode: (String, String) -> Boolean = port::setMode): Boolean = synchronized(lock) {
         val saved = store.load() ?: return true
-        val left = saved.filterNot { (pkg, mode) -> setMode(pkg, mode ?: "default") }
+        val left = saved.filterNot { (pkg, mode) -> heldElsewhere(pkg) || setMode(pkg, mode ?: "default") }
         if (left.isEmpty()) store.clear() else store.save(left)
-        return left.isEmpty()
+        left.isEmpty()
     }
 }
 
@@ -153,7 +166,19 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
     /** 还在跑的任务;进程被杀后为空,所有记录都归恢复处理。 */
     private val live = ConcurrentHashMap.newKeySet<String>()
 
-    fun audioMute(shell: IMikaShell, runKey: String) = AudioMute(ShellAudio(shell), marker(runKey))
+    /** 各任务的 [AudioMute] 共用的锁:先后静同一个 App 时原值、放手顺序都按全部记录算。 */
+    private val audioLock = Any()
+
+    fun audioMute(shell: IMikaShell, runKey: String): AudioMute {
+        val own = "${MUTED}_$runKey"
+        fun records(names: Collection<String>) = names.filter { it != own }.mapNotNull { PrefsMarker(prefs(), it).load() }
+        return AudioMute(
+            ShellAudio(shell), marker(runKey),
+            priorElsewhere = { key -> records(markerNames()).firstOrNull { key in it }?.let { it[key] ?: "default" } },
+            heldElsewhere = { key -> records(liveNames()).any { key in it } },
+            lock = audioLock,
+        )
+    }
 
     private fun marker(runKey: String) = PrefsMarker(prefs(), "${MUTED}_$runKey")
 
@@ -212,7 +237,8 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
     /** 已持有 [lock] 时调用。 */
     fun recoverWith(shell: IMikaShell) {
         val records = markerNames().associateWith { PrefsMarker(prefs(), it) }
-        if (!restoreRuns(records, ShellAudio(shell), liveNames())) Log.w(TAG, "muted apps not restored yet")
+        val restored = synchronized(audioLock) { restoreRuns(records, ShellAudio(shell), liveNames()) }
+        if (!restored) Log.w(TAG, "muted apps not restored yet")
         if (live.isNotEmpty()) return
         if (!runCatching { animations(shell).restore() }.getOrDefault(false)) Log.w(TAG, "animations not restored yet")
         // shell 进程还在就还原它记着的原剪贴板(剪贴板已被用户换掉时它不会动);
@@ -276,12 +302,16 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
         fun of(context: Context): TaskRecovery = (context.applicationContext as? Owner)?.taskRecovery
             ?: error("the Application (${context.applicationContext.javaClass.name}) must implement TaskRecovery.Owner to give the task recovery")
 
-        /** 恢复 [records](记录名 → 记录)里不属于 [live] 的全部静音;都恢复了返回 true。 */
+        /**
+         * 恢复 [records](记录名 → 记录)里不属于 [live] 的全部静音;都恢复了返回 true。
+         * 在跑的任务还静着的键只删遗留记录、不写回:那个任务记着同一个原值,收尾时它来写。
+         */
         fun restoreRuns(records: Map<String, MarkerStore>, port: AudioPort, live: Set<String>): Boolean {
+            val held = records.filterKeys { it in live }.values.flatMapTo(HashSet()) { it.load()?.keys.orEmpty() }
             // 同一包和用户的相同原值只试一次。若遇到不同的原值，仍按记录顺序恢复。
             val attempts = HashMap<String, Pair<String, Boolean>>()
             return records.filterKeys { it !in live }.values.map { store ->
-                AudioMute(port, store).restoreAll { pkg, mode ->
+                AudioMute(port, store, heldElsewhere = { it in held }).restoreAll { pkg, mode ->
                     val previous = attempts[pkg]
                     if (previous?.first == mode) previous.second
                     else port.setMode(pkg, mode).also { attempts[pkg] = mode to it }
