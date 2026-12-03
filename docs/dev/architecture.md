@@ -632,7 +632,7 @@ The MCP client passes each connected server's `instructions` to the model as bou
 - **两种通话方式**:标准(`app/voice/cascade/`,`CascadeEngine` 按语音目录的选择拼出识别、聊天、合成三段;手机自带识别听不到通话音频,所以只用服务商的识别模型)和实时(`CallRealtimeProvider`,服务商的实时语音会话)。
 - **AI 电话的入口**(`core/calls/PhoneCallsCapability.kt`):任务里的 `phone_call_state`、`phone_call_dial`、`phone_call_answer`、`phone_call_hangup`、`phone_call_takeover`;只拨用户明确要求的号码,结果不明时先查状态、不重拨。安卓实现是 `app/calls/AndroidPhoneCallPort.kt`。
 - **通话运行时**(`app/calls/CallRuntime.kt`):同一时刻只有一次 AI 通话;运营商通话本身仍归系统拨号器,Mika 经 `MikaInCallService` 拿通话状态和音频。来电待命是前台服务 `CallStandbyService`,开了自动接听时接起来电。
-- **通话音频被占**(`app/calls/CallAudioConflicts.kt`):手机自带的通话自动录音、AI 通话助手会先占住通话音频(安卓同一时刻一般只让一方录通话),Mika 只通一个方向,自己又读不到是谁占着。所以只提示用户关掉:「手机通话音频」页常驻一句;通话记录疑似单向(音频桥中途断了记成 `CallRecord.audioFailed`,或 `audioReport` 里 Mika 说了话却没检测到对方说话、Mika 的声音电话一个字节没收)时在结果下面说一句;`mika_call_state` 在音频还没确认时带 `audio_conflict_hint`。按 `Build.MANUFACTURER`/`BRAND` 认出小米、红米、POCO 时再点名系统电话里的「通话录音」自动录音和「小爱通话」,认不出的只给通用说法。
+- **通话音频被占**(`app/calls/CallAudioConflicts.kt`):手机自带的通话自动录音、AI 通话助手会先占住通话音频(安卓同一时刻一般只让一方录通话),Mika 只通一个方向,自己又读不到是谁占着。所以只提示用户关掉:「手机通话音频」页常驻一句;通话记录疑似单向(音频桥中途断了记成 `CallRecord.audioFailed`,或 `audioReport` 里 Mika 说了话却没检测到对方说话、Mika 的声音电话一个字节没收)时在结果下面说一句;`mika_call_state` 在音频还没确认时多带一条提示(字段 audio_conflict_hint)。按 `Build.MANUFACTURER`/`BRAND` 认出小米、红米、POCO 时再点名系统电话里的「通话录音」自动录音和「小爱通话」,认不出的只给通用说法。
 - **电话里的前台**(`app/calls/PhoneDesk.kt`):只有 `ask_owner`(请示主人),没有派活、取消和查询;问题写进这通电话所属的对话,同时发一条能直接回复的通知(`OwnerQuestions`),先到的回答算数。主人的回复和任务状态只交给模型转述,不原样念给对方。
 - **设置与记录**:「AI 接打电话」的页面在 `app/calls/ui/`(号码规则、通话说明、声音、录音);通话记录和可选的录音只存在本机(`CallHistory`、`CallRecorder`)。
 
