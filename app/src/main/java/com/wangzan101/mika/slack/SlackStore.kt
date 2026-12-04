@@ -3,6 +3,7 @@ package com.wangzan101.mika.slack
 import android.content.Context
 import android.util.Log
 import com.wangzan101.mika.channel.PendingChannelMessage
+import com.wangzan101.mika.core.cap.slack.SlackMessage
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.settings.KeyCipher
@@ -28,11 +29,15 @@ data class SlackAccount(
 )
 
 @Serializable
+internal data class SlackIncoming(val message: SlackMessage, val askId: String?)
+
+@Serializable
 private data class SlackState(
     /** 每个对话最近一条用户消息所在的消息列(thread_ts):回复挂在同一列下面;不在列里就为空。 */
     val recentThreads: Map<String, String> = emptyMap(),
     val pending: List<PendingChannelMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
+    val incoming: List<SlackIncoming> = emptyList(),
 )
 
 @Serializable
@@ -112,37 +117,44 @@ class SlackStore internal constructor(
     }
 
     @Synchronized fun hasMessage(messageId: String): Boolean =
-        messageId in state.acknowledgedMessages || state.pending.any { it.messageId == messageId }
+        messageId in state.acknowledgedMessages || state.pending.any { it.messageId == messageId } ||
+            state.incoming.any { it.message.eventId == messageId }
 
-    @Synchronized fun rememberThread(peer: ChannelPeer, threadTs: String?) {
-        val key = peerKey(peer)
+    /** 接到事件时先写快照。Socket 确认后重启也能从这里继续下载和投递。 */
+    @Synchronized internal fun stage(incoming: SlackIncoming, peer: ChannelPeer, account: SlackAccount): Boolean {
+        if (current() != account || !accepts(peer) || hasMessage(incoming.message.eventId)) return false
+        writeState(state.copy(incoming = state.incoming + incoming))
+        return true
+    }
+
+    @Synchronized internal fun incoming(): List<SlackIncoming> = state.incoming
+
+    /** 同一次写盘把原始事件换成已准备好的消息，重启时可以继续投递。 */
+    @Synchronized internal fun prepare(incoming: SlackIncoming, pending: PendingChannelMessage, account: SlackAccount): Boolean {
+        if (current() != account || !accepts(pending.peer) || incoming !in state.incoming) return false
+        val key = peerKey(pending.peer)
+        val threadTs = incoming.message.threadTs
         val threads = if (threadTs.isNullOrBlank()) state.recentThreads - key else state.recentThreads + (key to threadTs)
-        if (threads != state.recentThreads) writeState(state.copy(recentThreads = threads))
+        writeState(state.copy(incoming = state.incoming - incoming, pending = state.pending + pending, recentThreads = threads))
+        return true
     }
 
     @Synchronized fun lastThread(peer: ChannelPeer): String? = state.recentThreads[peerKey(peer)]
 
-    @Synchronized fun journal(
-        messageId: String,
-        peer: ChannelPeer,
-        text: String,
-        replyToAskId: String? = null,
-        imageFailure: Boolean = false,
-        requireMatchingAsk: Boolean? = null,
-    ): PendingChannelMessage? {
-        if (!accepts(peer) || hasMessage(messageId)) return null
-        val entry = PendingChannelMessage(messageId, peer, text, replyToAskId, imageFailure, requireMatchingAsk)
-        writeState(state.copy(pending = state.pending + entry))
-        return entry
-    }
-
     @Synchronized fun pending(): List<PendingChannelMessage> = state.pending
 
+    @Synchronized internal fun discard(incoming: SlackIncoming, account: SlackAccount) {
+        if (current() == account && incoming in state.incoming) acknowledge(incoming.message.eventId)
+    }
+
     @Synchronized fun acknowledge(messageId: String) {
-        if (messageId in state.acknowledgedMessages && state.pending.none { it.messageId == messageId }) return
+        if (messageId in state.acknowledgedMessages && state.pending.none { it.messageId == messageId } &&
+            state.incoming.none { it.message.eventId == messageId }
+        ) return
         writeState(
             state.copy(
                 pending = state.pending.filterNot { it.messageId == messageId },
+                incoming = state.incoming.filterNot { it.message.eventId == messageId },
                 acknowledgedMessages = (state.acknowledgedMessages.filterNot { it == messageId } + messageId)
                     .takeLast(MAX_ACKNOWLEDGED_MESSAGES),
             ),

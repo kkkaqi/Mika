@@ -20,7 +20,7 @@ import okhttp3.WebSocketListener
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Slack Socket Mode WebSocket client: acknowledges every envelope immediately and dispatches DM message events.
+ * Slack Socket Mode WebSocket client: offers DM messages to the inbox before acknowledging their envelopes.
  * Slack 下发 `disconnect`(刷新、警告)或服务端正常关掉连接时 [runSession] 正常返回,调用方接着重连;
  * 连接出错才抛异常。[http] 由调用方构造:长连接不设读超时、开 ping。
  */
@@ -34,6 +34,7 @@ class SlackSocket(
         data class Message(val message: SlackMessage) : Event
     }
 
+    /** [onEvent] 先记下收到的消息再返回;耗时处理由调用方另行调度,避免延误确认。抛错时不确认,由 Slack 重试。 */
     suspend fun runSession(
         socketUrl: String,
         onEvent: suspend (Event) -> Unit,
@@ -72,13 +73,17 @@ class SlackSocket(
         try {
             for (raw in frames) {
                 val obj = runCatching { json.parseToJsonElement(raw) as? JsonObject }.getOrNull() ?: continue
+                val type = obj["type"]?.jsonPrimitive?.contentOrNull
+                if (type == "events_api") {
+                    messageOf(obj)?.let { onEvent(Event.Message(it)) }
+                }
                 val envelopeId = obj["envelope_id"]?.jsonPrimitive?.contentOrNull
                 if (!envelopeId.isNullOrBlank()) {
                     val ack = buildJsonObject { put("envelope_id", envelopeId) }.toString()
                     ws.send(ack)
                 }
 
-                when (obj["type"]?.jsonPrimitive?.contentOrNull) {
+                when (type) {
                     "hello" -> onEvent(Event.Connected)
 
                     "disconnect" -> {
@@ -90,49 +95,6 @@ class SlackSocket(
                         break
                     }
 
-                    "events_api" -> {
-                        val payload = obj["payload"] as? JsonObject ?: continue
-                        val teamId = payload["team_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                        val outerEventId = payload["event_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                        val ev = payload["event"] as? JsonObject ?: continue
-                        val evType = ev["type"]?.jsonPrimitive?.contentOrNull ?: continue
-                        if (evType != "message") continue
-
-                        val subtype = ev["subtype"]?.jsonPrimitive?.contentOrNull
-                        if (subtype != null && subtype != "file_share") continue
-                        if (ev["bot_id"]?.jsonPrimitive?.contentOrNull != null) continue
-
-                        val channelType = ev["channel_type"]?.jsonPrimitive?.contentOrNull ?: continue
-                        if (channelType != "im") continue
-
-                        val channelId = ev["channel"]?.jsonPrimitive?.contentOrNull ?: continue
-                        val userId = ev["user"]?.jsonPrimitive?.contentOrNull ?: continue
-                        val ts = ev["ts"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                        val text = ev["text"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                        val threadTs = ev["thread_ts"]?.jsonPrimitive?.contentOrNull
-                        val clientMsgId = ev["client_msg_id"]?.jsonPrimitive?.contentOrNull
-                        val eventId = outerEventId.ifBlank { clientMsgId ?: "$channelId:$ts" }
-
-                        val files = (ev["files"] as? JsonArray)?.mapNotNull { elem ->
-                            runCatching { json.decodeFromJsonElement(SlackFile.serializer(), elem) }.getOrNull()
-                        }.orEmpty()
-
-                        onEvent(
-                            Event.Message(
-                                SlackMessage(
-                                    eventId = eventId,
-                                    channelId = channelId,
-                                    channelType = channelType,
-                                    userId = userId,
-                                    teamId = teamId,
-                                    text = text,
-                                    ts = ts,
-                                    threadTs = threadTs,
-                                    files = files,
-                                ),
-                            ),
-                        )
-                    }
                 }
             }
             val err = if (closed.isCompleted) closed.await() else null
@@ -140,5 +102,36 @@ class SlackSocket(
         } finally {
             activeWs.get()?.close(1000, "Session closed")
         }
+    }
+
+    private fun messageOf(envelope: JsonObject): SlackMessage? {
+        val payload = envelope["payload"] as? JsonObject ?: return null
+        val event = payload["event"] as? JsonObject ?: return null
+        if (event["type"]?.jsonPrimitive?.contentOrNull != "message") return null
+        val subtype = event["subtype"]?.jsonPrimitive?.contentOrNull
+        if (subtype != null && subtype != "file_share") return null
+        if (event["bot_id"]?.jsonPrimitive?.contentOrNull != null) return null
+        val channelType = event["channel_type"]?.jsonPrimitive?.contentOrNull
+        if (channelType != "im") return null
+        val channelId = event["channel"]?.jsonPrimitive?.contentOrNull ?: return null
+        val userId = event["user"]?.jsonPrimitive?.contentOrNull ?: return null
+        val ts = event["ts"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val eventId = payload["event_id"]?.jsonPrimitive?.contentOrNull.orEmpty().ifBlank {
+            event["client_msg_id"]?.jsonPrimitive?.contentOrNull ?: "$channelId:$ts"
+        }
+        val files = (event["files"] as? JsonArray)?.mapNotNull {
+            runCatching { json.decodeFromJsonElement(SlackFile.serializer(), it) }.getOrNull()
+        }.orEmpty()
+        return SlackMessage(
+            eventId = eventId,
+            channelId = channelId,
+            channelType = channelType,
+            userId = userId,
+            teamId = payload["team_id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            text = event["text"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            ts = ts,
+            threadTs = event["thread_ts"]?.jsonPrimitive?.contentOrNull,
+            files = files,
+        )
     }
 }

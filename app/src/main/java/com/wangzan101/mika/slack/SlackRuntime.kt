@@ -28,6 +28,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -239,14 +241,28 @@ class SlackRuntime(
         while (currentCoroutineContext().isActive) {
             val account = store.current()?.takeIf { it.enabled } ?: return
             try {
-                socket.runSession(api.openSocketConnection(account.appToken)) { event ->
-                    when (event) {
-                        is SlackSocket.Event.Connected -> {
-                            _state.value = ChannelConnectionState.Connected
-                            backoffMs = 1_000L
-                            channel.replayPending()
+                coroutineScope {
+                    val wakeInbox = Channel<Unit>(Channel.CONFLATED)
+                    val inbox = launch {
+                        var replayPending = true
+                        for (signal in wakeInbox) {
+                            channel.drainIncoming(account, replayPending)
+                            replayPending = false
                         }
-                        is SlackSocket.Event.Message -> channel.handleIncoming(event.message)
+                    }
+                    try {
+                        socket.runSession(api.openSocketConnection(account.appToken)) { event ->
+                            when (event) {
+                                is SlackSocket.Event.Connected -> {
+                                    _state.value = ChannelConnectionState.Connected
+                                    backoffMs = 1_000L
+                                }
+                                is SlackSocket.Event.Message -> channel.stageIncoming(event.message, account)
+                            }
+                            wakeInbox.trySend(Unit)
+                        }
+                    } finally {
+                        inbox.cancel()
                     }
                 }
                 // Slack 下发 disconnect(刷新连接)或正常关闭:马上重连

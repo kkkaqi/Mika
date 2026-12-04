@@ -13,6 +13,8 @@ import com.wangzan101.mika.core.run.Delivery
 import com.wangzan101.mika.core.run.SendOutcome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -34,6 +36,7 @@ class SlackChannel(
     override val supportsImages: Boolean = true
     override val confirms: Boolean = false
     @Volatile private var sink: ChannelInputSink? = null
+    private val inboxLock = Mutex()
     private val inbox = ChannelInbox(ID, activeAsk) { peer, notice ->
         reportImageFailure?.invoke(peer, notice) ?: send(peer, notice)
     }
@@ -85,26 +88,44 @@ class SlackChannel(
         if (body.isNotEmpty()) api.postMessage(account.botToken, peer.threadId, body, threadTs)
     }
 
-    /** Socket Mode 收到的一条私信。没开始接收(还没登记到网关)时不处理,也不标记,留给重连后的补发。 */
-    suspend fun handleIncoming(message: SlackMessage) {
-        val input = sink ?: return
-        val account = store.current() ?: return
+    /** 只验证和落盘，成功返回后 Socket 才确认。下载和投递留给收件协程。 */
+    internal fun stageIncoming(message: SlackMessage, account: SlackAccount) {
         if (message.channelType != "im" || message.userId == account.botUserId) return
-        if (!store.isOwner(message.userId, message.channelId)) return
         val peer = ChannelPeer(ID, message.userId, message.channelId)
-        if (!store.accepts(peer) || store.hasMessage(message.eventId)) return
-
+        if (store.current() != account || !store.accepts(peer)) return
         val text = message.text.trim()
-        val hasImages = message.files.any { it.isImage() }
-        if (isPairingCommand(text) || (text.isBlank() && !hasImages)) {
-            store.acknowledge(message.eventId)
+        if (isPairingCommand(text) || (text.isBlank() && message.files.none { it.isImage() })) return
+        checkNotNull(sink) { "Slack inbox is not registered" }
+        store.stage(SlackIncoming(message, inbox.inputAskId(peer.threadId)), peer, account)
+    }
+
+    /** 连上后先重投未确认的消息，再处理还没下载附件的事件；网络切换时两个收件协程串行。 */
+    internal suspend fun drainIncoming(account: SlackAccount, replayPending: Boolean = false) = inboxLock.withLock {
+        val input = sink ?: return@withLock
+        if (replayPending) {
+            for (pending in store.pending()) {
+                if (!current(account, input)) return@withLock
+                if (store.accepts(pending.peer)) dispatch(pending, input)
+                else store.acknowledge(pending.messageId)
+            }
+        }
+        for (incoming in store.incoming()) {
+            if (!current(account, input)) return@withLock
+            finishIncoming(incoming, account, input)
+        }
+    }
+
+    private suspend fun finishIncoming(incoming: SlackIncoming, account: SlackAccount, input: ChannelInputSink) {
+        val message = incoming.message
+        val peer = ChannelPeer(ID, message.userId, message.channelId)
+        if (!store.accepts(peer)) {
+            store.discard(incoming, account)
             return
         }
-        store.rememberThread(peer, message.threadTs)
-
-        val askId = inbox.inputAskId(peer.threadId)
-        val pending = if (!hasImages) {
-            store.journal(
+        val text = message.text.trim()
+        val askId = incoming.askId
+        val pending = if (message.files.none { it.isImage() }) {
+            PendingChannelMessage(
                 message.eventId, peer, text,
                 // 在消息列里回复,相当于引用了那一列的消息
                 replyToAskId = inbox.textReplyTo(askId, text, quotesMessage = message.threadTs != null),
@@ -116,10 +137,10 @@ class SlackChannel(
                 if (saved.isEmpty()) throw IOException("No Slack image could be saved")
                 if (askId != null && inbox.inputAskId(peer.threadId) != askId) {
                     // 收图期间提问换了:这条不再是那个提问的回答,只确认收下
-                    store.acknowledge(message.eventId)
+                    store.discard(incoming, account)
                     return
                 }
-                store.journal(
+                PendingChannelMessage(
                     message.eventId, peer, AttachmentLines.composeBytes(text, saved.map { it.workspacePath to it.bytes }),
                     replyToAskId = askId,
                     requireMatchingAsk = askId != null,
@@ -127,23 +148,16 @@ class SlackChannel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                store.journal(message.eventId, peer, imageFailureText(), imageFailure = true)
+                PendingChannelMessage(message.eventId, peer, imageFailureText(), imageFailure = true)
             }
-        } ?: return
-        dispatch(pending, input)
-    }
-
-    /** 连上 Socket Mode 后,把上次没确认的消息再交一遍。 */
-    suspend fun replayPending() {
-        val input = sink ?: return
-        for (pending in store.pending()) {
-            if (!store.accepts(pending.peer)) {
-                store.acknowledge(pending.messageId)
-                continue
-            }
+        }
+        if (current(account, input) && store.prepare(incoming, pending, account)) {
             dispatch(pending, input)
         }
     }
+
+    private fun current(account: SlackAccount, input: ChannelInputSink): Boolean =
+        sink === input && store.current() == account
 
     private suspend fun dispatch(pending: PendingChannelMessage, input: ChannelInputSink) =
         inbox.dispatch(pending, input, acknowledge = { store.acknowledge(pending.messageId) })

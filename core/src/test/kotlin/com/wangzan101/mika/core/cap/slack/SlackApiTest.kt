@@ -12,6 +12,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class SlackApiTest {
 
@@ -100,6 +103,33 @@ class SlackApiTest {
         assertEquals(2, chunks.size)
         assertEquals(p1, chunks[0])
         assertEquals(p2, chunks[1])
+    }
+
+    @Test fun socketLeavesTheEnvelopeUnacknowledgedWhenSavingFails() = runTest {
+        val closed = CountDownLatch(1)
+        val acks = mutableListOf<String>()
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    webSocket.send("""{"envelope_id":"env-1","type":"events_api","payload":{"event_id":"Ev1","event":{"type":"message","channel_type":"im","channel":"D1","user":"U1","ts":"100.2","text":"hello"}}}""")
+                }
+
+                override fun onMessage(webSocket: WebSocket, text: String) { acks += text }
+
+                override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(code, reason) }
+
+                override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { closed.countDown() }
+            }))
+            val failed = runCatching {
+                SlackSocket(OkHttpClient()).runSession(server.url("/").toString()) { event ->
+                    if (event is SlackSocket.Event.Message) throw IOException("cannot save the event")
+                }
+            }.exceptionOrNull()
+
+            assertEquals("cannot save the event", failed?.message)
+            assertTrue("server received WebSocket close", closed.await(5, TimeUnit.SECONDS))
+            assertTrue("failed writes must be retried by Slack: $acks", acks.isEmpty())
+        }
     }
 
     @Test fun authTestAndPostMessageWithRetry() = runTest {
