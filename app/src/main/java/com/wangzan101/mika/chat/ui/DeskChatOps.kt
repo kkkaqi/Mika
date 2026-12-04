@@ -211,13 +211,19 @@ internal class DeskChatOps(
     /**
      * 把 [text](已带上引用)交给前台:马上加一行用户气泡和「在想」,回话在后台流进来。
      * 没配模型时不发,界面上拦下并引导去模型设置,返回 false。
+     * 编辑重发的 [beforeSend] 在找到这次用的模型后执行,截断旧轮次失败时也不发。
      */
-    fun send(text: String, editHistory: List<String> = emptyList()): Boolean {
+    fun send(
+        text: String,
+        editHistory: List<String> = emptyList(),
+        beforeSend: (() -> Boolean)? = null,
+    ): Boolean {
         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId))
         if (brain == null) {
             _ui.update { it.copy(blocked = listOf(Problem.NoModel)) }
             return false
         }
+        if (beforeSend?.invoke() == false) return false
         remember(text)
         vm.flushPendingMainModel(conversationId)
         name(text)

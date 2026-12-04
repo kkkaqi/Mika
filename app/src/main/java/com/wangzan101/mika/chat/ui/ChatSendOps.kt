@@ -126,15 +126,22 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     /**
      * 不带新附件的一句 [goal] 交出去(输入框发送和编辑后重发共用):接了前台交给前台;
      * 不走前台时任务在跑就插给它(不另开),空着时开新任务。[editHistory] 是编辑重发时这句改前的版本。
+     * 重发的 [beforeSend] 在入口确认接得下这句后才截断旧轮次。
      */
-    private fun deliver(id: String, goal: String, composer: ComposerMode, editHistory: List<String> = emptyList()): Boolean {
+    private fun deliver(
+        id: String,
+        goal: String,
+        composer: ComposerMode,
+        editHistory: List<String> = emptyList(),
+        beforeSend: (() -> Boolean)? = null,
+    ): Boolean {
         val desk = vm.deskFor(id)
         if (desk != null) {
             claim(id)
-            return desk.line(id).send(goal, editHistory)
+            return desk.line(id).send(goal, editHistory, beforeSend)
         }
-        if (composer == ComposerMode.Busy) return steer(id, goal)
-        if (composer != ComposerMode.Idle) return false
+        if (composer == ComposerMode.Busy && beforeSend == null) return steer(id, goal)
+        if (composer != ComposerMode.Idle || beforeSend?.invoke() == false) return false
         begin(goal, id, editHistory = editHistory)
         return true
     }
@@ -545,7 +552,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
      */
     private fun dispatchResend(id: String, goal: String, history: List<String>, check: Prerequisites.Check, commit: () -> Boolean): Boolean {
         val parts = EditableMessageParts.parse(goal)
-        if (parts.files.isEmpty()) return commit() && deliver(id, goal, _ui.value.composer, history)
+        if (parts.files.isEmpty()) return deliver(id, goal, _ui.value.composer, history, beforeSend = commit)
         val items = parts.files.map { (path, _) ->
             PendingAttachment("workspace:$id:$path", path.substringAfterLast('/'), 0L, workspaceConversationId = id, workspacePath = path)
         }
