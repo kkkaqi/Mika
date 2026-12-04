@@ -44,6 +44,13 @@ class DiscordApiTest {
         assertEquals(para2, chunks[1])
     }
 
+    @Test fun splitDiscordTextKeepsSurrogatePairTogether() {
+        // No newline or space to break at, and the emoji straddles the hard cut at maxLen.
+        val text = "中".repeat(1999) + "😀" + "文"
+        val chunks = DiscordApi.splitDiscordText(text, maxLen = 2000)
+        assertEquals(listOf("中".repeat(1999), "😀文"), chunks)
+    }
+
     @Test fun verifyBotAndSendMessageWithRateLimitRetry() = runTest {
         val server = MockWebServer()
         server.start()

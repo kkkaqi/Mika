@@ -60,6 +60,13 @@ class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
     private fun file(projectId: String) = File(dir, "$projectId.bin")
 
     companion object {
+        internal const val DIRECTORY = "projects/env"
+        internal const val KEY_ALIAS = "mika-project-env"
+
+        internal fun isEnvironmentFile(relativePath: String): Boolean =
+            relativePath.startsWith("$DIRECTORY/") && relativePath.endsWith(".bin") &&
+                ProjectStore.isValidId(relativePath.removePrefix("$DIRECTORY/").removeSuffix(".bin"))
+
         /**
          * 编辑框里的文字解析成变量:每行 `名字=值`,空行和 `#` 开头的行跳过,名字两边的空白去掉、值原样保留。
          * 有一行不合法就返回失败,消息是那一行的行号(从 1 起)。

@@ -334,7 +334,8 @@ class SlackApi(
                 val breakAt = slice.lastIndexOf("\n\n").takeIf { it > maxLen / 3 }
                     ?: slice.lastIndexOf('\n').takeIf { it > maxLen / 3 }
                     ?: slice.lastIndexOf(' ').takeIf { it > maxLen / 3 }
-                    ?: maxLen
+                    // Hard cut: don't split a surrogate pair across two messages
+                    ?: if (normalized[pos + maxLen - 1].isHighSurrogate() && maxLen > 1) maxLen - 1 else maxLen
                 out += normalized.substring(pos, pos + breakAt).trimEnd()
                 pos += breakAt
                 while (pos < normalized.length && (normalized[pos] == '\n' || normalized[pos] == ' ')) pos++

@@ -405,7 +405,8 @@ class TelegramApi(
                 val slice = text.substring(start, end)
                 val splitAt = slice.lastIndexOf('\n').takeIf { it > maxLen / 2 }
                     ?: slice.lastIndexOf(' ').takeIf { it > maxLen / 2 }
-                    ?: maxLen
+                    // Hard cut: don't split a surrogate pair across two messages
+                    ?: if (text[start + maxLen - 1].isHighSurrogate() && maxLen > 1) maxLen - 1 else maxLen
                 chunks.add(text.substring(start, start + splitAt).trimEnd())
                 start += splitAt
                 while (start < text.length && (text[start] == '\n' || text[start] == ' ')) {

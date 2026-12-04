@@ -29,6 +29,7 @@ import com.wangzan101.mika.chat.ConversationDeleter
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.chat.CurrentChat
 import com.wangzan101.mika.chat.ProjectDeleter
+import com.wangzan101.mika.chat.ProjectEnvStore
 import com.wangzan101.mika.chat.ProjectStore
 import com.wangzan101.mika.chat.SharedDraftStore
 import com.wangzan101.mika.chat.WorkspaceResolver
@@ -347,8 +348,11 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val projects: ProjectStore by lazy { ProjectStore(this) }
 
     /** 项目级环境变量(加密):项目工作区里跑的命令都带上。 */
-    val projectEnv: com.wangzan101.mika.chat.ProjectEnvStore by lazy {
-        com.wangzan101.mika.chat.ProjectEnvStore(java.io.File(filesDir, "projects/env"), com.wangzan101.mika.settings.KeystoreKeyCipher("mika-project-env"))
+    val projectEnv: ProjectEnvStore by lazy {
+        ProjectEnvStore(
+            java.io.File(filesDir, ProjectEnvStore.DIRECTORY),
+            com.wangzan101.mika.settings.KeystoreKeyCipher(ProjectEnvStore.KEY_ALIAS),
+        )
     }
 
     /** 沙箱工作区 [wire] 自带的环境变量:项目工作区给项目的,对话自己的工作区没有。 */

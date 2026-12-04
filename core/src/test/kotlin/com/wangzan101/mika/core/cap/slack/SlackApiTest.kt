@@ -132,6 +132,13 @@ class SlackApiTest {
         }
     }
 
+    @Test fun splitSlackTextKeepsSurrogatePairTogether() {
+        // No newline or space to break at, and the emoji straddles the hard cut at maxLen.
+        val text = "中".repeat(3899) + "😀" + "文"
+        val chunks = SlackApi.splitSlackText(text, maxLen = 3900)
+        assertEquals(listOf("中".repeat(3899), "😀文"), chunks)
+    }
+
     @Test fun authTestAndPostMessageWithRetry() = runTest {
         val server = MockWebServer()
         server.start()

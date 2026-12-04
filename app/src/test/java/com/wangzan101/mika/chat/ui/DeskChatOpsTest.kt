@@ -511,6 +511,27 @@ class DeskChatOpsTest {
         assertTrue(calls.isEmpty())
     }
 
+    @Test fun resendingAnEditedMessageWithoutADeskModelKeepsTheOriginalHistory() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val original = Turn("原问题", "原回答", DeskTurn.STATUS, runId = DeskTurn.RUN_PREFIX + "1", atMs = 1L)
+        val later = Turn("后续问题", "后续回答", DeskTurn.STATUS, runId = DeskTurn.RUN_PREFIX + "2", atMs = 2L)
+        store.append("c", original)
+        store.append("c", later)
+        val h = harness(brain = null, store = store)
+        h.vm.openConversation("c")
+        runCurrent()
+
+        assertTrue(h.vm.startEditMessage(0))
+        h.vm.input("改好的话")
+        assertFalse(h.vm.saveEditAndResend(ok))
+
+        assertEquals(listOf(original, later), store.turns("c"))
+        assertEquals(listOf(original.userText, later.userText), h.vm.ui.value.exchanges.map { it.goal })
+        assertEquals(listOf<Problem>(Problem.NoModel), h.vm.ui.value.blocked)
+        assertEquals(0, h.vm.ui.value.editing?.turnIndex)
+        assertEquals("改好的话", h.vm.ui.value.input)
+    }
+
     @Test fun pendingCallQuestionTakesTheMessageBeforeTheDeskEvenWithAttachments() = runTest {
         val answered = mutableListOf<Pair<String, String>>()
         val brain = ScriptBrain({ _, ctx -> ctx.say("不该走到前台") })

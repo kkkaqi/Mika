@@ -57,6 +57,14 @@ class TelegramApiTest {
     }
 
     @Test
+    fun `splitTelegramText keeps a surrogate pair in one chunk`() {
+        // No newline or space to break at, and the emoji straddles the hard cut at maxLen.
+        val text = "中".repeat(4095) + "😀" + "文"
+        val chunks = TelegramApi.splitTelegramText(text)
+        assertEquals(listOf("中".repeat(4095), "😀文"), chunks)
+    }
+
+    @Test
     fun `getMe parses bot info`() = runBlocking {
         server.enqueue(
             MockResponse().setBody("""{"ok":true,"result":{"id":42,"username":"mika_demo_bot","first_name":"Mika"}}"""),
