@@ -1,5 +1,6 @@
 package com.wangzan101.mika.backup
 
+import com.wangzan101.mika.chat.ProjectEnvStore
 import com.wangzan101.mika.settings.AesGcmKeyCipher
 import com.wangzan101.mika.settings.KeyCipher
 import com.wangzan101.mika.settings.McpServerStore
@@ -172,6 +173,28 @@ class BackupEngineTest {
 
         assertTrue(File(dstPrefs, "device_directory_hints.xml").readText().contains("directories_v1"))
         assertTrue(File(dstPrefs, "plain.xml").readText().contains("nickname\">Vagif</string>"))
+    }
+
+    @Test fun projectEnvironmentSurvivesBackupWithNewKey() {
+        val srcFiles = tmp.newFolder("project-src")
+        val source = ProjectEnvStore(srcFiles.resolve("projects/env"), exportCipher)
+        val alpha = mapOf("PROJECT_TOKEN" to "alpha", "RUN_MODE" to "test")
+        val beta = mapOf("PROJECT_TOKEN" to "beta")
+        source.set("alpha-01", alpha).getOrThrow()
+        source.set("beta_02", beta).getOrThrow()
+
+        val zip = exportBytes(srcFiles, tmp.newFolder("project-src-prefs"))
+        val dstFiles = tmp.newFolder("project-dst")
+        val manifest = engine(dstFiles, tmp.newFolder("project-dst-prefs"), importCipher)
+            .import(ByteArrayInputStream(zip), replace = false)
+
+        val restored = ProjectEnvStore(dstFiles.resolve("projects/env"), importCipher)
+        assertEquals(alpha, restored.get("alpha-01"))
+        assertEquals(beta, restored.get("beta_02"))
+        assertEquals(
+            setOf("files/projects/env/alpha-01.bin", "files/projects/env/beta_02.bin"),
+            manifest.entries.filter { it.encrypted && it.alias == "mika-project-env" }.map { it.path }.toSet(),
+        )
     }
 
     @Test fun mcpFieldSecretsSurviveBackupWithNewKey() {

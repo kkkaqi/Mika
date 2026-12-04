@@ -1,5 +1,6 @@
 package com.wangzan101.mika.backup
 
+import com.wangzan101.mika.chat.ProjectEnvStore
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.settings.KeyCipher
 import kotlinx.serialization.Serializable
@@ -186,6 +187,7 @@ class BackupEngine(
 
         collectFiles().forEach { (zipPath, file) ->
             val rel = zipPath.removePrefix("files/")
+            val alias = if (ProjectEnvStore.isEnvironmentFile(rel)) ProjectEnvStore.KEY_ALIAS else encryptedFiles[rel]
             refuseOversize(file, zipPath)
             val bytes = try {
                 file.readBytes()
@@ -200,8 +202,7 @@ class BackupEngine(
                     charge(plain.size.toLong(), zipPath)
                     entries += BackupEntryInfo(zipPath, encrypted = true, alias = PROVIDER_KEYS_ALIAS)
                 }
-                encryptedFiles.containsKey(rel) -> {
-                    val alias = encryptedFiles.getValue(rel)
+                alias != null -> {
                     val plain = try {
                         cipherFor(alias).decrypt(bytes)
                     } catch (_: Exception) {
