@@ -50,7 +50,7 @@ class RootfsInstallerTest {
         procReadable = { it != "/proc/stat" },
         prepareDev = {},
         clientScript = { client },
-        restorePackages = restore,
+        runApk = restore,
     )
 
     @Test
@@ -154,14 +154,14 @@ class RootfsInstallerTest {
         assertEquals("two\n", File(dirs.rootfs, "etc/marker").readText())
         assertEquals("export A=1\n", File(dirs.home, ".profile").readText())
         assertTrue("mount point left in the rootfs", File(dirs.rootfs, "root").isDirectory)
-        assertEquals(listOf(listOf("ffmpeg")), asked)
+        assertEquals(listOf(listOf("update", "-q"), listOf("add", "-q", "ffmpeg")), asked)
         assertFalse(File(dirs.root, "apk-restore").exists())
         assertEquals(SandboxStatus.Ready(network = true), state.status.value)
 
         // 再升级一次:家目录不再搬,新根文件系统里的 /root 不动;world 没多出东西就不重装
         installer(bundle(makeBundle("three"), version = "v3"), restore = restore).install { _, _ -> }
         assertEquals("export A=1\n", File(dirs.home, ".profile").readText())
-        assertEquals(1, asked.size)
+        assertEquals(2, asked.size)
     }
 
     @Test
