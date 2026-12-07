@@ -115,6 +115,20 @@ class OllamaAndDirectFetchTest {
         assertEquals("just text", (DirectFetch(client).fetch(server.url("/t.txt").toString()) as WebFetchResult.Success).page.text)
     }
 
+    @Test fun directFetchRejectsOversizedBodiesAndAcceptsTheExactLimit() = runTest {
+        val atLimit = "x".repeat(3 * 1024 * 1024)
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/plain").setBody(atLimit))
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/plain").setChunkedBody(atLimit + "y", 8192))
+            val fetch = DirectFetch(client)
+            val page = (fetch.fetch(server.url("/exact").toString()) as WebFetchResult.Success).page
+            assertEquals(atLimit.length, page.text.length)
+            val oversized = fetch.fetch(server.url("/oversized").toString())
+            assertTrue(oversized is WebFetchResult.Failure)
+            assertEquals("response_too_large", (oversized as WebFetchResult.Failure).code)
+        }
+    }
+
     @Test fun directFetchFailsWhereOnlyTheBrowserCanRead() = withServer(
         html("Forbidden", 403),
         html("""<html><body><div id="app"></div><script src="/app.js"></script><noscript>Enable JavaScript</noscript></body></html>"""),

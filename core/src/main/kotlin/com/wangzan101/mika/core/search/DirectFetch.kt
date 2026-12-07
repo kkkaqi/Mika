@@ -37,8 +37,10 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
         val type = body.contentType()
         val mime = type?.let { "${it.type}/${it.subtype}".lowercase() }
         val source = body.source()
-        source.request(MAX_BYTES)
-        val bytes = source.buffer.readByteArray(minOf(source.buffer.size, MAX_BYTES))
+        if (source.request(MAX_BYTES + 1)) {
+            return WebFetchResult.Failure("response_too_large", "The response exceeds the ${MAX_BYTES / (1024 * 1024)} MiB direct fetch limit.")
+        }
+        val bytes = source.buffer.readByteArray()
         return when {
             mime == null || mime == "text/html" || mime == "application/xhtml+xml" -> {
                 val doc = Jsoup.parse(bytes.inputStream(), type?.charset()?.name(), final)
