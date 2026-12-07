@@ -98,6 +98,10 @@
     <string name="routes_clear_all">全部清除</string>
     <string name="routes_clear_title">清除全部已記住的操作路線?</string>
     <string name="routes_clear_body">清除後,做過的事下次會重新一步步來做,不影響別的設定。</string>
+    <string name="routes_disabled_note">多次對不上,已自動停用。重新啟用前不會自己照著做。</string>
+    <string name="routes_enable">重新啟用</string>
+    <string name="routes_delete_title">刪除這條路線?</string>
+    <string name="routes_delete_body">「%1$s」會被刪除,其他路線不受影響;下次這件事會重新一步步來做。</string>
     <string name="clear">清除</string>
     <string name="net_proxy">網路代理</string>
     <string name="net_proxy_row_sub">呼叫模型、下載更新、內建瀏覽器和指令都走它</string>

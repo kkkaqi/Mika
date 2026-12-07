@@ -118,6 +118,10 @@
     <string name="routes_clear_all">مسح الكل</string>
     <string name="routes_clear_title">هل تريد مسح كل المسارات المحفوظة؟</string>
     <string name="routes_clear_body">بعد المسح، ستعود Mika في المرة القادمة إلى حل الأمور خطوة بخطوة. لن تتأثر الإعدادات الأخرى.</string>
+    <string name="routes_disabled_note">أُوقف تلقائيًا بعد تكرار عدم التطابق. لن يُنفَّذ من تلقاء نفسه حتى تعيد تفعيله.</string>
+    <string name="routes_enable">إعادة التفعيل</string>
+    <string name="routes_delete_title">حذف هذا المسار؟</string>
+    <string name="routes_delete_body">سيُحذف «%1$s». تبقى المسارات الأخرى، وستحل Mika هذا الأمر خطوة بخطوة في المرة القادمة.</string>
     <string name="clear">مسح</string>
     <string name="net_proxy">وكيل الشبكة</string>
     <string name="net_proxy_row_sub">لطلبات النماذج والتحديثات ومتصفح التطبيق والأوامر</string>

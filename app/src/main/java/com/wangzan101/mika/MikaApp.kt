@@ -722,6 +722,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                             model,
                             com.wangzan101.mika.core.frontdesk.DeskPrompt.user(
                                 spoken = false, persona = com.wangzan101.mika.frontdesk.deskPersona(app),
+                                toolIndex = com.wangzan101.mika.core.assembly.DeskToolIndex.text,
                             ),
                             com.wangzan101.mika.core.frontdesk.DeskTools.specs(com.wangzan101.mika.core.frontdesk.DeskToolSet.User)
                                 .map(com.wangzan101.mika.core.frontdesk.LlmBrain::toolSpec),

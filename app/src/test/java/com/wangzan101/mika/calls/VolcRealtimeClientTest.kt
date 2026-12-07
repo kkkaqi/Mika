@@ -387,7 +387,8 @@ class VolcRealtimeClientTest {
         ))
         assertEquals(listOf("第二句继续"), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.text })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserSpeechEnded })
-        assertEquals(1, observed.count { it == VolcRealtimeEvent.UserTranscriptionFailed })
+        assertEquals(0, observed.count { it == VolcRealtimeEvent.UserTranscriptionFailed })
+        assertEquals(1, observed.count { it == VolcRealtimeEvent.PriorUserTranscriptionFailed })
     }
 
     @Test fun audioFromTwoInterruptionsAgoCannotReplaceTheThirdResponse() = runBlocking {

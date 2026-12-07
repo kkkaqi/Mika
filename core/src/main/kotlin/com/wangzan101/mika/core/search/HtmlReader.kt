@@ -25,14 +25,16 @@ internal object HtmlReader {
         doc.select(DROP).remove()
         val articles = doc.select("article")
         val root = articles.singleOrNull() ?: doc.selectFirst("main, [role=main]") ?: doc.body() ?: return Read(title, "", emptyList())
-        val out = StringBuilder()
-        render(root, out)
+        val prose = StringBuilder()
+        val blocks = mutableListOf<String>()
+        render(root, prose, blocks)
+        flushProse(prose, blocks)
         val links = root.select("a[href]").map { it.absUrl("href") }
             .filter { it.startsWith("http://") || it.startsWith("https://") }.distinct().take(MAX_LINKS)
-        return Read(title, tidy(out), links)
+        return Read(title, blocks.joinToString("\n\n"), links)
     }
 
-    private fun render(node: Node, out: StringBuilder) {
+    private fun render(node: Node, out: StringBuilder, blocks: MutableList<String>) {
         when (node) {
             is TextNode -> out.append(node.text())
             is Element -> {
@@ -41,28 +43,41 @@ internal object HtmlReader {
                     tag == "br" -> out.append('\n')
                     tag.length == 2 && tag[0] == 'h' && tag[1] in '1'..'6' -> {
                         out.append("\n\n").append("#".repeat(tag[1] - '0')).append(' ')
-                        node.childNodes().forEach { render(it, out) }
+                        node.childNodes().forEach { render(it, out, blocks) }
                         out.append("\n\n")
                     }
                     // 列表项之间不空行:每项只在前面换行,列表本身是块,结束时换行
                     tag == "li" -> {
                         out.append("\n- ")
-                        node.childNodes().forEach { render(it, out) }
+                        node.childNodes().forEach { render(it, out, blocks) }
                     }
-                    tag == "pre" -> out.append("\n\n").append(node.wholeText()).append("\n\n")
+                    tag == "pre" -> {
+                        val pre = node.wholeText()
+                        if (pre.isNotBlank()) {
+                            flushProse(out, blocks)
+                            blocks += pre
+                        }
+                    }
                     tag == "td" || tag == "th" -> {
-                        node.childNodes().forEach { render(it, out) }
+                        node.childNodes().forEach { render(it, out, blocks) }
                         out.append(" | ")
                     }
                     tag in BLOCKS -> {
                         out.append('\n')
-                        node.childNodes().forEach { render(it, out) }
+                        node.childNodes().forEach { render(it, out, blocks) }
                         out.append('\n')
                     }
-                    else -> node.childNodes().forEach { render(it, out) }
+                    else -> node.childNodes().forEach { render(it, out, blocks) }
                 }
             }
         }
+    }
+
+    /** 正文照常整理空行和空格,预格式化块单独保留。 */
+    private fun flushProse(prose: StringBuilder, blocks: MutableList<String>) {
+        val text = tidy(prose)
+        if (text.isNotEmpty()) blocks += text
+        prose.clear()
     }
 
     /** 每行去掉首尾空白,连着的空行并成一个。 */

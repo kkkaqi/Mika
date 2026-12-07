@@ -115,6 +115,10 @@
     <string name="routes_clear_all">Clear all</string>
     <string name="routes_clear_title">Clear all saved routes?</string>
     <string name="routes_clear_body">After clearing, Mika works things out step by step again next time. Other settings aren’t affected.</string>
+    <string name="routes_disabled_note">Paused after repeated misses. It won’t run on its own until you enable it again.</string>
+    <string name="routes_enable">Enable again</string>
+    <string name="routes_delete_title">Delete this route?</string>
+    <string name="routes_delete_body">“%1$s” will be removed. Other routes stay; Mika works this one out step by step next time.</string>
     <string name="clear">Clear</string>
     <string name="net_proxy">Network proxy</string>
     <string name="net_proxy_row_sub">For model requests, updates, the in-app browser and commands</string>

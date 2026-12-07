@@ -106,6 +106,10 @@
     <string name="routes_clear_all">Limpar tudo</string>
     <string name="routes_clear_title">Limpar todos os roteiros salvos?</string>
     <string name="routes_clear_body">Depois de limpar, o Mika voltará a resolver tudo passo a passo da próxima vez. As outras configurações não são afetadas.</string>
+    <string name="routes_disabled_note">Pausado após várias falhas. Não será usado sozinho até você reativar.</string>
+    <string name="routes_enable">Reativar</string>
+    <string name="routes_delete_title">Excluir este roteiro?</string>
+    <string name="routes_delete_body">“%1$s” será excluído. Os outros roteiros permanecem; na próxima vez o Mika resolve isto passo a passo.</string>
     <string name="clear">Limpar</string>
     <string name="net_proxy">Proxy de rede</string>
     <string name="net_proxy_row_sub">Para chamadas de modelo, atualizações, navegador integrado e comandos</string>

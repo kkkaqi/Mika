@@ -193,7 +193,7 @@ class VoiceBriefingController internal constructor(
                                             throw VoiceBriefingFailure("这句话未完整识别，未拨号；请重新完整交代")
                                         }
                                     }
-                                    VolcRealtimeEvent.UserTranscriptionFailed ->
+                                    VolcRealtimeEvent.UserTranscriptionFailed, VolcRealtimeEvent.PriorUserTranscriptionFailed ->
                                         throw VoiceBriefingFailure("本句未能完整识别，未拨号；请重新交代")
                                     else -> Unit
                                 }

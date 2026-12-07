@@ -98,6 +98,10 @@
     <string name="routes_clear_all">全部清除</string>
     <string name="routes_clear_title">清除全部已记住的操作路线?</string>
     <string name="routes_clear_body">清除后,做过的事下次会重新一步步来做,不影响别的设置。</string>
+    <string name="routes_disabled_note">多次对不上,已自动停用。重新启用前不会自己照着做。</string>
+    <string name="routes_enable">重新启用</string>
+    <string name="routes_delete_title">删除这条路线?</string>
+    <string name="routes_delete_body">「%1$s」会被删除,其他路线不受影响;下次这件事会重新一步步来做。</string>
     <string name="clear">清除</string>
     <string name="net_proxy">网络代理</string>
     <string name="net_proxy_row_sub">调模型、下更新、内置浏览器和命令都走它</string>

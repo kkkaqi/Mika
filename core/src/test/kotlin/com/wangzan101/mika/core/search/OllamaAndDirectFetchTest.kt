@@ -100,6 +100,22 @@ class OllamaAndDirectFetchTest {
         assertEquals(listOf(server.url("/next").toString()), page.links)
     }
 
+    @Test fun directFetchPreservesPreformattedTextAndNormalizesProse() = withServer(
+        html(
+            "<p>Before   example</p>" +
+                "<pre><code>if ready:\n    print('two  spaces')\n\tprint('tab')</code></pre>" +
+                "<pre>    first_column  second_column</pre>" +
+                "<p>After   example</p>",
+        ),
+    ) { server ->
+        val page = (DirectFetch(client).fetch(server.url("/code").toString()) as WebFetchResult.Success).page
+        assertEquals(
+            "Before example\n\nif ready:\n    print('two  spaces')\n\tprint('tab')\n\n" +
+                "    first_column  second_column\n\nAfter example",
+            page.text,
+        )
+    }
+
     @Test fun directFetchFollowsRedirectsAndReportsTheFinalAddress() = withServer(
         MockResponse().setResponseCode(302).setHeader("Location", "/b"),
         html("<html><body>$article</body></html>"),

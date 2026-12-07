@@ -43,7 +43,6 @@
     <string name="voice_catalog_testing">Testing…</string>
     <string name="voice_catalog_listening">Listening, say something…</string>
     <string name="voice_catalog_no_speech">No speech detected</string>
-    <string name="voice_catalog_incomplete">Fill in the required account details.</string>
     <string name="voice_catalog_protocol_stt_android_system">Android system</string>
     <string name="voice_catalog_protocol_stt_audio_transcriptions">Audio transcriptions</string>
     <string name="voice_catalog_protocol_stt_chat_input_audio">Chat input audio</string>
@@ -60,4 +59,17 @@
     <string name="voice_catalog_protocol_realtime_volc_duplex">Volc duplex</string>
     <string name="voice_catalog_protocol_realtime_openai_realtime">OpenAI Realtime</string>
     <string name="voice_catalog_tts_sample">Hello, this is a voice test.</string>
+    <string name="voice_catalog_provider_id_placeholder">e.g. openai-main</string>
+    <string name="voice_catalog_account_owned_placeholder">e.g. Volc live voice</string>
+    <string name="voice_catalog_api_key_placeholder">sk-…</string>
+    <string name="voice_catalog_app_id_placeholder">e.g. 123456789</string>
+    <string name="voice_catalog_access_key_placeholder">Your access key</string>
+    <string name="voice_catalog_service_name_placeholder">e.g. Local Whisper</string>
+    <string name="voice_catalog_display_name_placeholder">Shown in the model list (optional)</string>
+    <string name="voice_catalog_endpoint_placeholder">https:// or wss:// address</string>
+    <string name="voice_catalog_provider_id_required">Fill in the provider ID.</string>
+    <string name="voice_catalog_account_name_required">Fill in the account name.</string>
+    <string name="voice_catalog_service_name_required">Fill in the service name.</string>
+    <string name="voice_catalog_model_id_required">Fill in the model ID.</string>
+    <string name="voice_catalog_delete_model_body">“%1$s” and its capabilities will be removed from this device. This cannot be undone.</string>
 </resources>

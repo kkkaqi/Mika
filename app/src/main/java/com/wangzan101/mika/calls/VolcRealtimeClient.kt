@@ -80,6 +80,8 @@ sealed interface VolcRealtimeEvent {
     data object InputAudioCommitted : VolcRealtimeEvent
     data object UserTranscriptionEmpty : VolcRealtimeEvent
     data object UserTranscriptionFailed : VolcRealtimeEvent
+    /** An earlier item failed after a new turn began; it does not end the current turn. */
+    data object PriorUserTranscriptionFailed : VolcRealtimeEvent
     data object AssistantAudioStarted : VolcRealtimeEvent
     data object AssistantAudioEnded : VolcRealtimeEvent
     data object AssistantInterrupted : VolcRealtimeEvent
@@ -555,8 +557,10 @@ class VolcRealtimeSession internal constructor(
                 if (itemId == null || itemId == currentUserItem) {
                     finishCurrentUser()
                     publish(VolcRealtimeEvent.UserSpeechEnded)
+                    publish(VolcRealtimeEvent.UserTranscriptionFailed)
+                } else {
+                    publish(VolcRealtimeEvent.PriorUserTranscriptionFailed)
                 }
-                publish(VolcRealtimeEvent.UserTranscriptionFailed)
             }
             VolcRealtimeProtocol.TEXT_DELTA -> if (!isRetiredResponse(responseId)) frame.string("delta")?.takeIf { it.isNotEmpty() }?.let {
                 acceptResponseIdentity(responseId)

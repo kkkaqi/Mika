@@ -85,6 +85,8 @@ class BackupEngine(
     private val beforeReplace: () -> Unit = {},
     /** [beforeReplace] 跑过之后一定跑，换成功或换到一半失败都跑（小应用重开；通知监听和闹钟按盘上的数据对齐）。出错忽略。 */
     private val afterImport: () -> Unit = {},
+    /** 换完文件、导入成功之后跑（记下这个进程已经恢复过备份，见 [BackupRestoreGate]）。 */
+    private val onRestored: (BackupManifest) -> Unit = {},
     /** [beforeExport] 出的错（记日志用）。 */
     private val onHookError: (Throwable) -> Unit = {},
 ) {
@@ -143,6 +145,7 @@ class BackupEngine(
                     // 计划文件和数据一起恢复回来了：闹钟按恢复的计划排，不按这台机器原来的
                     com.wangzan101.mika.task.TriggerRuntime.rearm(app)
                 },
+                onRestored = { manifest -> BackupRestoreGate.markRestored(manifest) },
                 onHookError = { android.util.Log.w("BackupEngine", "mini app checkpoint before export failed", it) },
             )
         }
@@ -270,7 +273,7 @@ class BackupEngine(
     /**
      * Restore a backup. Validates the whole ZIP (manifest, version, entry list, paths) before
      * writing anything. When [replace] is false and this install already has data, refuses.
-     * Returns the manifest of the restored backup.
+     * Returns the manifest of the restored backup, after [onRestored] has reported it.
      */
     fun import(input: InputStream, replace: Boolean): BackupManifest {
         val (manifest, payloads) = readBackup(input)
@@ -349,6 +352,8 @@ class BackupEngine(
             // 文件已经换了（或换了一部分）：重开出错不算导入失败，也不盖掉换文件时的错
             if (released) runCatching(afterImport)
         }
+        // 盘上已是恢复回来的数据、进程里还是导入前那份：记下之后，界面只留「关闭 Mika」一个出口
+        onRestored(manifest)
         return manifest
     }
 

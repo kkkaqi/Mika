@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import android.util.Log
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.i18n.tr
 import android.os.Build
@@ -15,6 +16,7 @@ import com.wangzan101.mika.core.run.SendOutcome
 import com.wangzan101.mika.settings.FeatureFlags
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import com.wangzan101.mika.task.TaskService.Companion.TAG
 import com.wangzan101.mika.task.TaskService.Companion.nextResultId
 import com.wangzan101.mika.task.TaskService.Companion.notifyDelivery
 import com.wangzan101.mika.task.TaskService.Companion.start
@@ -143,6 +145,19 @@ internal fun TaskService.cancelQueued(run: TaskRun) {
     recordTurn(ConversationStore.shared(this), run, TaskState.Cancelled, null, audios = run.audios.value, videos = run.videos.value)
     run.mcpExternalId = null
     publishRuns()
+    tellChannelCancelledWhileQueued(run)
     center.queued().forEachIndexed { i, q -> q.queue(i + 1) }
     drainReady(run.conversationId)
+}
+
+/**
+ * 排队中被取消的渠道任务补一条「已停止」:登记时发过「正在思考」占位,占位按任务记、只在结果和提问送达时删,
+ * 排队中被取消的不走收尾那一段,不补就一直留着。同登记确认一样尽力发,发不出去就算了;渠道已经删掉也不挡取消。
+ */
+internal fun TaskService.tellChannelCancelledWhileQueued(run: TaskRun) {
+    val peer = run.channelPeer ?: return
+    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        runCatching { outbox.deliver(channelFor(peer), peer, queuedCancelDelivery(peer, run.key, run.conversationId)) }
+            .onFailure { Log.w(TAG, "queued cancel notice failed", it) }
+    }
 }

@@ -642,6 +642,16 @@ class RegionCaptureTest {
         assertFalse(smeared.first.any { it.text.contains("整屏") || it.text.contains("密码") })
     }
 
+    // emoji 占两个单元:切点落在它中间时不留半个(发给模型的是问号),退一格
+    @Test fun aLongLineIsNotCutInsideAnEmoji() {
+        val spans = listOf(
+            RegionSpan("字".repeat(199) + "🎉后面还有", PxRect(0, 100, 900, 180)),
+            RegionSpan("词".repeat(199) + "😂后面还有", PxRect(0, 300, 900, 380), fromOcr = true),
+        )
+        val (lines, _) = RegionText.apply(spans, emptyList(), PxRect(0, 0, 1000, 400))
+        assertEquals(listOf("字".repeat(199) + "…", "词".repeat(199) + "…"), lines.map { it.text })
+    }
+
     @Test fun treeSpansUseScreenSpaceAndOcrSpansUseBitmapSpace() {
         val elements = listOf(
             element("左边", listOf(0, 0, 499, 50)),

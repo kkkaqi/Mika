@@ -1,5 +1,6 @@
 package com.wangzan101.mika.capsule.region
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.screen.uistate.UiElement
 import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
 import com.wangzan101.mika.core.screen.uistate.normalize
@@ -102,7 +103,7 @@ internal object RegionText {
 
     private fun clip(t: String): String {
         val one = t.replace('\n', ' ').trim()
-        return if (one.length <= UserScreenText.MAX_CHARS) one else one.take(UserScreenText.MAX_CHARS) + "…"
+        return if (one.length <= UserScreenText.MAX_CHARS) one else one.takeWhole(UserScreenText.MAX_CHARS) + "…"
     }
 
     private const val ROW = 12

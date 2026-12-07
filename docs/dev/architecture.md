@@ -622,6 +622,7 @@ The MCP client passes each connected server's `instructions` to the model as bou
 - **工具**(`DeskTools`,执行在 `DeskToolExecutor`):和用户本人说话时有 `dispatch_task`、`add_to_task`、`answer_task`、`cancel_task`、`read_task_result`。前四个都带用户原话,代码核对确是用户说过的(`DeskWords`),交给后台的是那一整句,不是前台摘的片段。任务编号只认这次对话派过的(`DeskLedger`),同一句原话短时间内重派当成重复。`dispatch_task` 的说明和 `front_desk.md` 写明派出去的工作能做什么(手机上的 App、网页和下载、Linux 环境里跑命令、文件、写代码测试),前台手上没有那些工具不等于做不了,要执行的都派出去。
 - **派单**(`app/frontdesk/AppDeskTaskPort.kt`):每件事开一个挂在前台对话下的子对话,用户原话和前台说明分开交给 `TaskService`;任务编号就是子对话编号。子对话里打的字不经前台,直接对它的任务说。前台跟着的运行收尾时,任务不再自己发「任务完成」(`DeskRegistry.reportsEnding`),一件事只有一条结果。
 - **登记处**(`app/frontdesk/DeskRegistry.kt`):按对话编号懒建前台,建时从对话记下的已派任务接回;对话删掉后前台一并收掉。聊天页经 `app/chat/ui/DeskChatOps.kt` 接上,每一轮按此刻的模型新造前台模型、用存下的轮次垫上;带附件的一句不经前台模型,直接派成新任务。语音通话经 `app/voicecall/VoiceDeskBridge.kt` 接上。
+- **任务工具索引**(`core/assembly/DeskToolIndex.kt`):任务那边能用的工具按能力分组列成一段,由调用方现生成后传进前台提示词(聊天页、标准通话、实时通话同一份),接在人格层之后。索引住在装配层:前台那边按规矩不认识能力,只有装配层同时认识几种能力。每组入口工具(调用它就把整组带出来)带一句短说明,取 `prompts/entries/<工具名>.md`(任务那边收着这组时看到的入口说明)的第一句;其余只列名字。整段从 `allTools()` 现生成,工具增删、改名自动跟上,不另手抄;只是知识,前台仍然只谈话和派活,不能自己调。每次生成逐字节一样,提示词缓存不受影响。
 - **模型与人格**:前台模型按「通话方式」里选的自定 / 轻 / 主模型及备援链构建(`app/frontdesk/DeskModel.kt`);人格和后台任务同一套(`DeskPersonas`)。
 
 ## 19. AI 电话与语音通话

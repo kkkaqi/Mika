@@ -69,6 +69,8 @@ import com.wangzan101.mika.chat.SharedDraft
 import com.wangzan101.mika.chat.SharedDraftImporter
 import com.wangzan101.mika.task.ConfirmationNotifier
 import com.wangzan101.mika.core.learn.knowledge.GuideCatalog
+import com.wangzan101.mika.core.learn.replay.RouteImport
+import com.wangzan101.mika.core.learn.replay.restored
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.memory.MemoryRuntime
@@ -107,6 +109,8 @@ import com.wangzan101.mika.about.ui.LicensesScreen
 import com.wangzan101.mika.about.ui.UpdateMirrorsScreen
 import com.wangzan101.mika.about.ui.UpdateReadyCapsule
 import com.wangzan101.mika.about.ui.UpdateSheet
+import com.wangzan101.mika.backup.BackupRestoreGate
+import com.wangzan101.mika.backup.ui.BackupRestoredDialog
 import com.wangzan101.mika.browser.ui.BrowserScreen
 import com.wangzan101.mika.browser.ui.WebSitesState
 import com.wangzan101.mika.calls.ui.CallModeScreen
@@ -1010,7 +1014,21 @@ private fun MikaRoot(
                     },
                     onImportRoute = { r, replace ->
                         vmScope.launch {
-                            routeList = withContext(Dispatchers.IO) { if (replace) routeStore.putReplacing(r) else routeStore.put(r); routeStore.all() }
+                            routeList = withContext(Dispatchers.IO) {
+                                RouteImport.save(routeStore, r, overwrite = replace)
+                                routeStore.all()
+                            }
+                        }
+                    },
+                    onDeleteRoute = { r ->
+                        vmScope.launch { routeList = withContext(Dispatchers.IO) { routeStore.remove(r.id); routeStore.all() } }
+                    },
+                    onRestoreRoute = { r ->
+                        vmScope.launch {
+                            routeList = withContext(Dispatchers.IO) {
+                                routeStore.update(r.id) { it.restored() }
+                                routeStore.all()
+                            }
                         }
                     },
                     onBack = { memoryRuntime.requestOpen(null); nav.back() },
@@ -1123,6 +1141,13 @@ private fun MikaRoot(
                 AppLanguage.markPrompted(context)
             },
         )
+    }
+
+    // 备份恢复好了:进程里还是导入前那份服务商、对话和项目,盘上已经是恢复回来的数据。
+    // 盖在最上面、只留「关闭 Mika」:不点它就够不着任何页面,再写的东西也就不会落在刚恢复的文件上。
+    val restored by BackupRestoreGate.restored.collectAsState()
+    restored?.let { manifest ->
+        BackupRestoredDialog(manifest, onCloseApp = { com.wangzan101.mika.MikaQuit.quit(context) })
     }
 }
 

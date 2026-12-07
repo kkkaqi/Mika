@@ -659,6 +659,54 @@ class BackupEngineTest {
         assertEquals("{}", File(dstFiles, "miniapps/index.json").readText())
     }
 
+    /** 导入成功才记下「这个进程已经恢复过备份」:界面从这一刻起只留「关闭 Mika」一个出口。 */
+    @Test fun successfulImportReportsTheRestoreToTheProcess() {
+        val srcFiles = tmp.newFolder("gate-src-files")
+        val srcPrefs = tmp.newFolder("gate-src-prefs")
+        srcFiles.write("miniapps/index.json", "{}")
+        val zip = exportBytes(srcFiles, srcPrefs)
+
+        val reported = mutableListOf<BackupManifest>()
+        val dstFiles = tmp.newFolder("gate-dst-files")
+        BackupEngine(
+            dstFiles, tmp.newFolder("gate-dst-prefs"), { importCipher },
+            onRestored = { reported += it },
+        ).import(ByteArrayInputStream(zip), replace = false)
+        assertEquals(1, reported.size)
+        assertTrue(reported.single().entries.any { it.path == "files/miniapps/index.json" })
+    }
+
+    /** 导入失败时盘上还是旧数据,进程里的那份也对得上:什么都不用记,界面照常可用。 */
+    @Test fun failedImportDoesNotReportARestore() {
+        val srcFiles = tmp.newFolder("gatefail-src-files")
+        val srcPrefs = tmp.newFolder("gatefail-src-prefs")
+        buildSource(srcFiles, srcPrefs)
+        val entries = readZip(exportBytes(srcFiles, srcPrefs)).toMutableMap()
+        entries["files/settings/provider-keys.json"] = "not-json".toByteArray(Charsets.UTF_8)
+        val reported = mutableListOf<BackupManifest>()
+        try {
+            BackupEngine(
+                tmp.newFolder("gatefail-dst-files"), tmp.newFolder("gatefail-dst-prefs"), { importCipher },
+                onRestored = { reported += it },
+            ).import(ByteArrayInputStream(writeZip(entries)), replace = true)
+            fail("a corrupt payload must fail the import")
+        } catch (_: BackupException) {
+            // expected
+        }
+        assertEquals(emptyList<BackupManifest>(), reported)
+    }
+
+    /** 导出不做任何恢复:导出的进程照常可用。 */
+    @Test fun exportDoesNotReportARestore() {
+        val srcFiles = tmp.newFolder("gate-export-files")
+        val srcPrefs = tmp.newFolder("gate-export-prefs")
+        srcFiles.write("miniapps/index.json", "{}")
+        val reported = mutableListOf<BackupManifest>()
+        BackupEngine(srcFiles, srcPrefs, { exportCipher }, onRestored = { reported += it })
+            .export(ByteArrayOutputStream())
+        assertEquals(emptyList<BackupManifest>(), reported)
+    }
+
     private fun readZip(zip: ByteArray): Map<String, ByteArray> {
         val entries = mutableMapOf<String, ByteArray>()
         java.util.zip.ZipInputStream(ByteArrayInputStream(zip)).use { input ->

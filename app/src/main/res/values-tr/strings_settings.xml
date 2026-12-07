@@ -102,6 +102,10 @@
     <string name="routes_clear_all">Tümünü temizle</string>
     <string name="routes_clear_title">Tüm kayıtlı rotalar temizlensin mi?</string>
     <string name="routes_clear_body">Temizledikten sonra Mika bir dahaki sefere işleri yeniden adım adım çözer. Diğer ayarlar etkilenmez.</string>
+    <string name="routes_disabled_note">Birkaç kez uyuşmadığı için duraklatıldı. Yeniden açana kadar kendi kendine çalışmaz.</string>
+    <string name="routes_enable">Yeniden aç</string>
+    <string name="routes_delete_title">Bu rota silinsin mi?</string>
+    <string name="routes_delete_body">“%1$s” silinir. Diğer rotalar kalır; Mika bir dahaki sefere bunu yeniden adım adım çözer.</string>
     <string name="clear">Temizle</string>
     <string name="net_proxy">Ağ proxy\'si</string>
     <string name="net_proxy_row_sub">Model istekleri, güncellemeler, uygulama içi tarayıcı ve komutlar için</string>

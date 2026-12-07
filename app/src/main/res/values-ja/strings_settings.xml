@@ -98,6 +98,10 @@
     <string name="routes_clear_all">すべて消去</string>
     <string name="routes_clear_title">保存した手順をすべて消去しますか？</string>
     <string name="routes_clear_body">消去すると、次回から Mika は一歩ずつ考え直して進めます。ほかの設定には影響しません。</string>
+    <string name="routes_disabled_note">何度も合わなかったため自動で一時停止しました。再開するまで自分では実行しません。</string>
+    <string name="routes_enable">再開する</string>
+    <string name="routes_delete_title">この手順を削除しますか？</string>
+    <string name="routes_delete_body">「%1$s」を削除します。ほかの手順は残り、次回はこの作業を一歩ずつ考え直します。</string>
     <string name="clear">消去</string>
     <string name="net_proxy">ネットワークプロキシ</string>
     <string name="net_proxy_row_sub">モデル呼び出し、アップデート、内蔵ブラウザ、コマンドに使われます</string>

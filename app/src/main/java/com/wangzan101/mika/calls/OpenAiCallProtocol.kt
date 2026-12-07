@@ -1,6 +1,7 @@
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.calls.VolcRealtimeProtocol.string
+import com.wangzan101.mika.core.assembly.DeskToolIndex
 import com.wangzan101.mika.core.frontdesk.DeskPrompt
 import com.wangzan101.mika.core.frontdesk.DeskToolSet
 import com.wangzan101.mika.core.frontdesk.DeskTools
@@ -57,7 +58,7 @@ internal object OpenAiCallProtocol {
 
     /** In-app call makes the model the front desk, so the spoken desk prompt leads the instructions. */
     private fun instructions(config: VolcRealtimeConfig): String = if (config.agentTools) {
-        listOf(DeskPrompt.user(spoken = true, persona = config.deskPersona), config.systemPrompt)
+        listOf(DeskPrompt.user(spoken = true, persona = config.deskPersona, toolIndex = DeskToolIndex.text), config.systemPrompt)
             .filter { it.isNotBlank() }.joinToString("\n\n")
     } else config.systemPrompt
 

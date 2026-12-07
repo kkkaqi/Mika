@@ -19,6 +19,7 @@
     <string name="relay_unpair">Hủy ghép nối cổng</string>
     <string name="relay_unpair_body">Ngắt kết nối điện thoại này khỏi cổng. Cần có kết nối internet. Token truy cập của điện thoại giữ nguyên.</string>
     <string name="relay_failed">Không thể hoàn tất. Kiểm tra địa chỉ cổng, kết nối internet và mã ghép nối. Nếu hủy ghép nối thất bại, quyền truy cập đã tắt; thử lại hoặc thu hồi điện thoại trên cổng.</string>
+    <string name="relay_pair_rejected">Cổng đã từ chối mã ghép nối này. Mã có thể sai, đã hết hạn hoặc đã được dùng. Hãy tạo mã mới trên cổng rồi thử lại.</string>
     <string name="relay_notif_body">Truy cập từ xa đã bật. Mở Mika để kiểm tra kết nối cổng.</string>
     <string name="relay_incompatible">Cập nhật Mika và cổng lên phiên bản khớp nhau</string>
     <string name="relay_copy_gateway">Sao chép địa chỉ cổng</string>

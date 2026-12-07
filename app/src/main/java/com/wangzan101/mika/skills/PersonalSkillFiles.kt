@@ -118,7 +118,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
 
     /**
      * 撤销一次删除或覆盖：只接受本地改动日志中的旧版本，不从外部路径读。
-     * 只列 [restore] 能恢复的行（归档目录还在）；恢复后记的「restored」行没有归档，不列，所以再恢复一次回到恢复前的那份。
+     * 只列 [restore] 能恢复的行（归档目录还在）；恢复时存下的当前那份也记成一行，所以再恢复一次回到恢复前的那份。
      */
     @Synchronized override fun revisions(name: String): List<SkillRevision> {
         if (!PersonalSkills.NAME.matches(name)) return emptyList()
@@ -140,9 +140,12 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         val name = (row["name"] as? JsonPrimitive)?.contentOrNull?.takeIf(PersonalSkills.NAME::matches) ?: return false
         val before = File(archiveDir, revision)
         if (!before.isDirectory || read(before, name) == null) return false
-        archive(name, "restore")
-        before.copyRecursively(File(personalDir, name), overwrite = true)
-        log(UUID.randomUUID().toString(), "restored", name, true)
+        val target = File(personalDir, name)
+        // 恢复前先把当前这份存一份,再把旧版拷回来——「撤销恢复」靠的就是这一份;它记在「restore」行里
+        val undo = UUID.randomUUID().toString()
+        if (target.isDirectory) target.copyRecursively(File(archiveDir, undo), overwrite = true)
+        log(undo, "restore", name, target.isDirectory, protect = revision)
+        before.copyRecursively(target, overwrite = true)
         changed()
         return true
     }
@@ -230,13 +233,56 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         log(revision, operation, name, existed)
     }
 
-    private fun log(revision: String, operation: String, name: String, existed: Boolean) {
+    private fun log(revision: String, operation: String, name: String, existed: Boolean, protect: String? = null) {
         journal.parentFile.mkdirs()
         journal.appendText(buildJsonObject {
             put("revision", revision); put("at", System.currentTimeMillis()); put("operation", operation)
             put("name", name); put("hadPrevious", existed)
         }.toString() + "\n")
+        prune(protect)
     }
+
+    /**
+     * 归档的留存上限。导入的标准技能整份可达 10MB/1000 个文件,不裁的话每次改动都留一份、永远不删:
+     * - 每份技能留最近 [KEEP_PER_SKILL] 个能恢复的旧版;
+     * - 拒收的草稿没有恢复入口,只留最近 [KEEP_REJECTED] 份;
+     * - 归档目录总数不超过 [MAX_ARCHIVES],超了先删最旧的,但每份技能最新的那个旧版一定留着(「恢复上一版」靠它);
+     * - 没被改动日志提到的归档目录(复制到一半、或那一行没写上)没有恢复入口,一并清掉;
+     * - 改动日志只留还指向着归档的行——指向已删归档的行 [revisions] 本来就不列、[restore] 也读不到。
+     *
+     * 全程尽力而为:日志读不出来就什么都不动;先把日志原子换好再删归档目录,任何一步失败都不影响刚才的写入,
+     * 多出来的目录下次再清。[protect] 是正在读的归档(恢复时),这一份留着不动。
+     */
+    private fun prune(protect: String? = null) {
+        runCatching {
+            var total = 0
+            val rows = journal.takeIf { it.exists() }?.useLines { lines -> lines.mapIndexedNotNull { i, line ->
+                total = i + 1
+                val row = runCatching { Json.parseToJsonElement(line) as? JsonObject }.getOrNull() ?: return@mapIndexedNotNull null
+                val revision = (row["revision"] as? JsonPrimitive)?.contentOrNull?.takeIf { ID.matches(it) } ?: return@mapIndexedNotNull null
+                if (!File(archiveDir, revision).isDirectory) return@mapIndexedNotNull null
+                ArchiveRow(i, line, revision, (row["name"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                    row["hadPrevious"] == JsonPrimitive(true))
+            }.toList() } ?: return
+            // 一行都认不出来(日志坏了、或者全指向已删的归档):分不清哪些归档还在被引用,什么都不动
+            if (rows.isEmpty()) return
+            val restorable = rows.filter { it.restorable }
+            val keep = LinkedHashSet<String>()
+            restorable.groupBy { it.name }.forEach { (_, list) -> keep += list.last().revision }
+            protect?.let { keep += it }
+            val candidates = (restorable.groupBy { it.name }.flatMap { (_, list) -> list.takeLast(KEEP_PER_SKILL) } +
+                rows.filterNot { it.restorable }.takeLast(KEEP_REJECTED)).sortedByDescending { it.at }
+            for (r in candidates) if (r.revision in keep || keep.size < MAX_ARCHIVES) keep += r.revision
+            val doomed = archiveDir.listFiles().orEmpty().filter { it.isDirectory && it.name !in keep }
+            val live = rows.filter { it.revision in keep }
+            if (doomed.isEmpty() && live.size == total) return
+            if (!AtomicFiles.write(journal, live.joinToString("\n", postfix = if (live.isEmpty()) "" else "\n") { it.raw }, durable = false)) return
+            doomed.forEach { runCatching { it.deleteRecursively() } }
+        }
+    }
+
+    /** 改动日志里还指向着归档目录的一行。[at] 是它在日志里的先后(重写日志时保持原顺序)。 */
+    private class ArchiveRow(val at: Int, val raw: String, val revision: String, val name: String, val restorable: Boolean)
 
     private fun readAll(root: File): List<PersonalSkill> =
         root.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name }.mapNotNull { read(it, null) }
@@ -290,5 +336,11 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         const val SKILL_FILE = "SKILL.md"
         const val META = "meta.json"
         val ID = Regex("[A-Za-z0-9_-]+")
+        /** 每份技能保留几个可恢复的旧版(界面只提供「恢复上一版」,多留几版是为了连着恢复、撤销恢复)。 */
+        const val KEEP_PER_SKILL = 5
+        /** 拒收的草稿整份留在归档里,没有恢复入口,只是留个底:最多留几份。 */
+        const val KEEP_REJECTED = 3
+        /** 归档目录的总数上限:技能多、每份都改过多次时兜个底(每份技能最新的那个旧版一定留着)。 */
+        const val MAX_ARCHIVES = 50
     }
 }

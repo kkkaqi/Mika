@@ -1,5 +1,6 @@
 package com.wangzan101.mika.calls
 
+import com.wangzan101.mika.core.assembly.DeskToolIndex
 import com.wangzan101.mika.core.frontdesk.DeskPersona
 import com.wangzan101.mika.core.frontdesk.DeskPrompt
 import com.wangzan101.mika.core.frontdesk.DeskToolSet
@@ -87,7 +88,10 @@ internal object VolcRealtimeProtocol {
             put("model", config.model)
             // 前台说明在前,开场时的任务板(若有)接在后面。
             val instructions = if (config.agentTools) {
-                listOf(DeskPrompt.user(spoken = true, persona = config.deskPersona), config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
+                listOf(
+                    DeskPrompt.user(spoken = true, persona = config.deskPersona, toolIndex = DeskToolIndex.text),
+                    config.systemPrompt,
+                ).filter { it.isNotBlank() }.joinToString("\n\n")
             } else {
                 config.systemPrompt
             }

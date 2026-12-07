@@ -110,6 +110,10 @@
     <string name="routes_clear_all">Очистить всё</string>
     <string name="routes_clear_title">Очистить все сохранённые маршруты?</string>
     <string name="routes_clear_body">После очистки Mika в следующий раз снова будет разбираться шаг за шагом. Остальные настройки не затрагиваются.</string>
+    <string name="routes_disabled_note">Приостановлен после нескольких неудач. Не будет выполняться сам, пока вы не включите его снова.</string>
+    <string name="routes_enable">Включить снова</string>
+    <string name="routes_delete_title">Удалить этот маршрут?</string>
+    <string name="routes_delete_body">«%1$s» будет удалён. Остальные маршруты останутся; в следующий раз Mika снова разберётся шаг за шагом.</string>
     <string name="clear">Очистить</string>
     <string name="net_proxy">Сетевой прокси</string>
     <string name="net_proxy_row_sub">Для обращений к моделям, обновлений, встроенного браузера и команд</string>

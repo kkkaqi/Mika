@@ -19,6 +19,7 @@
     <string name="relay_unpair">Ağ geçidi eşleştirmesini kaldır</string>
     <string name="relay_unpair_body">Bu telefonun ağ geçidiyle bağlantısını kesin. İnternet bağlantısı gerekir. Telefon erişim belirteci değişmeden kalır.</string>
     <string name="relay_failed">Tamamlanamadı. Ağ geçidi adresini, internet bağlantısını ve eşleştirme kodunu kontrol edin. Eşleştirmeyi kaldırma başarısız olduysa erişim kapalıdır; yeniden deneyin veya telefona erişimi ağ geçidinde iptal edin.</string>
+    <string name="relay_pair_rejected">Ağ geçidi bu eşleştirme kodunu reddetti. Kod yanlış, süresi dolmuş veya daha önce kullanılmış olabilir. Ağ geçidinde yeni bir kod oluşturup yeniden deneyin.</string>
     <string name="relay_notif_body">Uzak erişim etkin. Ağ geçidi bağlantısını kontrol etmek için Mika\'yı açın.</string>
     <string name="relay_incompatible">Mika\'yı ve ağ geçidini eşleşen sürümlere güncelleyin</string>
     <string name="relay_copy_gateway">Ağ geçidi adresini kopyala</string>

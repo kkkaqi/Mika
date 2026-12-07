@@ -19,12 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.R
 import com.wangzan101.mika.backup.BackupEngine
 import com.wangzan101.mika.backup.BackupException
 import com.wangzan101.mika.backup.BackupManifest
-import com.wangzan101.mika.MikaQuit
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
@@ -50,7 +50,8 @@ import com.wangzan101.mika.settings.ui.models.use
  * It contains all secrets in plaintext, so the screen warns to keep it private and delete it
  * after importing. Export only works while this install is still installed: only it holds
  * the KeyStore keys that can decrypt the data. After an import the app must restart, because
- * providers, chats and memory are loaded once at startup and cached in memory.
+ * providers, chats and memory are loaded once at startup and cached in memory; the root shows
+ * [BackupRestoredDialog] from the moment an import succeeds until the app is closed.
  */
 @Composable
 fun BackupScreen(onBack: () -> Unit) {
@@ -61,16 +62,15 @@ fun BackupScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf<String?>(null) }
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
     var pendingManifest by remember { mutableStateOf<BackupManifest?>(null) }
-    var importedManifest by remember { mutableStateOf<BackupManifest?>(null) }
 
     suspend fun doImport(uri: Uri, replace: Boolean) {
         try {
-            val manifest = withContext(Dispatchers.IO) {
+            withContext(Dispatchers.IO) {
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw IOException("Could not open the backup file")
+                // 导入成功后引擎记下这个进程已恢复过备份:根界面据此只留「关闭 Mika」一个出口(见 [BackupRestoreGate])
                 engine.import(ByteArrayInputStream(bytes), replace)
             }
-            importedManifest = manifest
         } catch (e: BackupException) {
             status = e.message ?: context.getString(R.string.backup_import_failed)
         } catch (_: Exception) {
@@ -204,28 +204,31 @@ fun BackupScreen(onBack: () -> Unit) {
             },
         )
     }
+}
 
-    // Import done: show what came back, then close the app so the fresh data loads.
-    importedManifest?.let { manifest ->
-        MikaDialog(
-            onDismissRequest = { importedManifest = null },
-            title = { Text(stringResource(R.string.backup_imported_title)) },
-            text = {
-                Column {
-                    Text(context.getString(R.string.backup_imported_body, manifest.entries.size))
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.backup_after_import_body))
-                }
-            },
-            confirmButton = {
-                TextButton({
-                    importedManifest = null
-                    MikaQuit.quit(context)
-                }) { Text(stringResource(R.string.backup_close_app)) }
-            },
-            dismissButton = {
-                TextButton({ importedManifest = null }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
-    }
+/**
+ * Import done: show what came back, then close the app so the fresh data loads.
+ *
+ * Closing Mika is the only way out: there is no Cancel, and neither a tap outside nor the back button
+ * dismisses this dialog, because the process still holds the pre-import providers, chats and projects
+ * (see [BackupRestoreGate]). Shown by the root above every page, so no page can be reached behind it.
+ */
+@Composable
+fun BackupRestoredDialog(manifest: BackupManifest, onCloseApp: () -> Unit) {
+    val context = LocalContext.current
+    MikaDialog(
+        onDismissRequest = {},
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        title = { Text(stringResource(R.string.backup_imported_title)) },
+        text = {
+            Column {
+                Text(context.getString(R.string.backup_imported_body, manifest.entries.size))
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.backup_after_import_body))
+            }
+        },
+        confirmButton = {
+            TextButton(onCloseApp) { Text(stringResource(R.string.backup_close_app)) }
+        },
+    )
 }

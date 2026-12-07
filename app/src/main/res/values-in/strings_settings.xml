@@ -98,6 +98,10 @@
     <string name="routes_clear_all">Hapus semua</string>
     <string name="routes_clear_title">Hapus semua rute tersimpan?</string>
     <string name="routes_clear_body">Setelah dihapus, Mika menyelesaikan segalanya langkah demi langkah lagi lain kali. Pengaturan lain tidak terpengaruh.</string>
+    <string name="routes_disabled_note">Dijeda setelah beberapa kali gagal. Tidak akan dijalankan sendiri sampai kamu mengaktifkannya lagi.</string>
+    <string name="routes_enable">Aktifkan lagi</string>
+    <string name="routes_delete_title">Hapus rute ini?</string>
+    <string name="routes_delete_body">“%1$s” akan dihapus. Rute lain tetap ada; lain kali Mika menyelesaikan ini langkah demi langkah lagi.</string>
     <string name="clear">Hapus</string>
     <string name="net_proxy">Proksi jaringan</string>
     <string name="net_proxy_row_sub">Untuk panggilan model, pembaruan, browser bawaan, dan perintah</string>
