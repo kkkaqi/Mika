@@ -80,6 +80,8 @@ class AndroidSandboxRunTest {
         assertTrue(RuntimePreparer.needsWork(SandboxStatus.NotInstalled, null, "v2", skipBroken = false))
         assertTrue(RuntimePreparer.needsWork(SandboxStatus.Ready(false), "v1", "v2", skipBroken = false)) // Mika 升级了
         assertFalse(RuntimePreparer.needsWork(SandboxStatus.Ready(true), "v2", "v2", skipBroken = false))
+        assertFalse(RuntimePreparer.needsWork(SandboxStatus.Ready(false), "v2", "v2", skipBroken = false, pendingPackages = true))
+        assertTrue(RuntimePreparer.needsWork(SandboxStatus.Ready(true), "v2", "v2", skipBroken = false, pendingPackages = true))
         assertTrue(RuntimePreparer.needsWork(SandboxStatus.Broken("x"), "v2", "v2", skipBroken = false))
         assertFalse(RuntimePreparer.needsWork(SandboxStatus.Broken("x"), "v2", "v2", skipBroken = true))
         assertFalse(RuntimePreparer.needsWork(SandboxStatus.Installing(5, "解包"), null, "v2", skipBroken = false))

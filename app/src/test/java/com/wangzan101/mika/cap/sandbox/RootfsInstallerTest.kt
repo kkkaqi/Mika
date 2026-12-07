@@ -149,13 +149,13 @@ class RootfsInstallerTest {
         File(dirs.rootfs, "root/.profile").writeText("export A=1\n")
         File(dirs.rootfs, "etc/apk/world").appendText("ffmpeg\n")
         val asked = mutableListOf<List<String>>()
-        val restore: suspend (List<String>) -> Pair<Int, String> = { asked += it; 1 to "network down" }
+        val restore: suspend (List<String>) -> Pair<Int, String> = { asked += it; 0 to "" }
         installer(bundle(makeBundle("two"), version = "v2"), restore = restore).install { _, _ -> }
         assertEquals("two\n", File(dirs.rootfs, "etc/marker").readText())
         assertEquals("export A=1\n", File(dirs.home, ".profile").readText())
         assertTrue("mount point left in the rootfs", File(dirs.rootfs, "root").isDirectory)
         assertEquals(listOf(listOf("ffmpeg")), asked)
-        assertFalse("tried once, even though it failed", File(dirs.root, "apk-restore").exists())
+        assertFalse(File(dirs.root, "apk-restore").exists())
         assertEquals(SandboxStatus.Ready(network = true), state.status.value)
 
         // 再升级一次:家目录不再搬,新根文件系统里的 /root 不动;world 没多出东西就不重装

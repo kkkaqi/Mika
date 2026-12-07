@@ -56,7 +56,7 @@ internal val InstallStep.label: String get() = when (this) {
  * 准备运行环境:检查 → 解出自带的根文件系统 → 配置 → 同步技能 → 完成。不联网。
  * 每步完成记进 [SandboxState],下次从记录那一步的下一步开始;失败时状态为 Broken(原因)并抛出。
  * 自带的版本变了(Mika 升级)就重新解包:解到新目录,校验通过后换上,工作区和家目录([SandboxDirs.home])不动;
- * 用户自己 `apk add` 过的包(旧的 /etc/apk/world 比新的多出来的)在配置那步重装一次。
+ * 用户自己 `apk add` 过的包在允许联网时重装,成功前保留待重装清单。
  *
  * 参数除 [dirs]、[state]、[bundle] 外是测试用的接缝,默认值即真机行为。
  */
@@ -80,14 +80,14 @@ class RootfsInstaller(
 ) {
     private val fresh get() = File(dirs.root, "rootfs.new")
     private val old get() = File(dirs.root, "rootfs.old")
-    /** 换上新运行环境后待重装的包(空白分隔);重装试过一次就删。在 `files/sandbox/` 下、沙箱碰不到。 */
-    private val pendingPackages get() = File(dirs.root, "apk-restore")
+    private val pendingPackages get() = state.pendingPackageRestore
 
     /** 和重置、技能同步、跑命令等一切写 `files/sandbox/` 的操作经 [SandboxTree] 互斥。 */
     suspend fun install(onProgress: (InstallStep, Int) -> Unit) = dirs.tree.exclusive {
         withContext(Dispatchers.IO) {
             val upToDate = state.installedVersion == bundle.version
             if (state.completedStep() == InstallStep.Done && state.status.value is SandboxStatus.Ready && upToDate) {
+                reinstallUserPackages()
                 onProgress(InstallStep.Done, 100)
                 return@withContext
             }
@@ -203,20 +203,25 @@ class RootfsInstaller(
         reinstallUserPackages()
     }
 
-    /** 重装换运行环境前用户装过的包;失败只记日志,不挡安装。试过一次(不论成败)就不再试。 */
+    /** 重装失败时保留清单,等下次准备运行环境再试。 */
     private suspend fun reinstallUserPackages() {
-        val packages = readPending()
-        val restore = restorePackages
-        if (packages.isEmpty() || restore == null) return
+        val restore = restorePackages ?: return
+        if (!pendingPackages.isFile || !state.networkAllowed) return
         try {
-            val (code, out) = restore(packages)
-            if (code != 0) Log.w(TAG, "reinstalling user packages $packages failed ($code): ${out.takeLast(2000)}")
+            val packages = readPending()
+            if (packages.isNotEmpty()) {
+                val (code, out) = restore(packages)
+                if (code != 0) {
+                    Log.w(TAG, "reinstalling user packages $packages failed ($code): ${out.takeLast(2000)}")
+                    return
+                }
+            }
+            Files.deleteIfExists(pendingPackages.toPath())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "reinstalling user packages $packages failed", e)
+            Log.w(TAG, "reinstalling user packages failed", e)
         }
-        pendingPackages.delete()
     }
 
     private fun readPending(): List<String> = if (pendingPackages.isFile) worldEntries(pendingPackages.readText()) else emptyList()
@@ -282,7 +287,8 @@ class RootfsInstaller(
                 syncSkills = { SkillsSync.sync(dirs) },
                 restorePackages = { packages ->
                     val state = SandboxState.get(app)
-                    runApkAdd(dirs, state.networkAllowed, if (state.networkAllowed) NetProxyStore.get(app).get() else "", packages)
+                    val network = state.networkAllowed
+                    runApkAdd(dirs, network, if (network) NetProxyStore.get(app).get() else "", packages)
                 },
             )
         }
