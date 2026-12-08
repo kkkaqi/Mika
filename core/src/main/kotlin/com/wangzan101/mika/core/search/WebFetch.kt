@@ -11,6 +11,8 @@ data class WebPage(
     val title: String,
     val text: String,
     val links: List<String> = emptyList(),
+    /** 响应超过读取上限,[text] 只是前面那部分。 */
+    val cut: Boolean = false,
 )
 
 sealed interface WebFetchResult {

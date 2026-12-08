@@ -37,10 +37,9 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
         val type = body.contentType()
         val mime = type?.let { "${it.type}/${it.subtype}".lowercase() }
         val source = body.source()
-        if (source.request(MAX_BYTES + 1)) {
-            return WebFetchResult.Failure("response_too_large", "The response exceeds the ${MAX_BYTES / (1024 * 1024)} MiB direct fetch limit.")
-        }
-        val bytes = source.buffer.readByteArray()
+        // 超过上限的只读前面这些:长页的正文大多在前面,整页报失败反而什么都拿不到;没读完的由 [WebPage.cut] 告诉模型
+        val cut = source.request(MAX_BYTES + 1)
+        val bytes = source.buffer.readByteArray(minOf(source.buffer.size, MAX_BYTES))
         return when {
             mime == null || mime == "text/html" || mime == "application/xhtml+xml" -> {
                 val doc = Jsoup.parse(bytes.inputStream(), type?.charset()?.name(), final)
@@ -54,13 +53,13 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
                             "the page probably needs JavaScript, a sign-in, or blocks plain fetches.",
                     )
                 } else {
-                    WebFetchResult.Success(WebPage(requested, final, page.title, page.text, page.links))
+                    WebFetchResult.Success(WebPage(requested, final, page.title, page.text, page.links, cut))
                 }
             }
             mime.startsWith("text/") || mime.endsWith("/json") || mime.endsWith("+json") || mime.endsWith("/xml") || mime.endsWith("+xml") -> {
                 val text = String(bytes, type.charset() ?: Charsets.UTF_8).trim()
                 if (text.isEmpty()) WebFetchResult.Failure("no_text", "The page returned no text.")
-                else WebFetchResult.Success(WebPage(requested, final, "", text))
+                else WebFetchResult.Success(WebPage(requested, final, "", text, cut = cut))
             }
             else -> WebFetchResult.Failure("unsupported_content", "The address returned $mime, not a readable page.")
         }

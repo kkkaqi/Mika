@@ -76,6 +76,10 @@ internal object WebFetchTool : AgentTool {
                             put("nextOffset", end)
                             put("hint", "Characters $from-$end of ${text.length} are returned; pass offset=$end to read on.")
                         }
+                        if (page.cut) {
+                            put("pageCut", true)
+                            put("pageCutHint", "The page is larger than the direct fetch limit, so this text is only its beginning; read the rest with the built-in browser (web_read_page).")
+                        }
                         if (from == 0 && page.links.isNotEmpty()) {
                             put("links", Untrusted.wrap(page.links.take(MAX_LINKS).joinToString("\n")))
                         }

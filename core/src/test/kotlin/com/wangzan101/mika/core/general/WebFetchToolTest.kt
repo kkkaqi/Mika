@@ -72,4 +72,16 @@ class WebFetchToolTest {
         assertEquals("invalid_url", dispatcher.execute(call("""{"url":"ftp://example.com/file"}"""), ActionPass()).content.text("error"))
         assertEquals(1, fetch.calls.size)
     }
+
+    /** 页面超过直接抓取的上限时只拿到开头:照常给这部分,并告诉模型剩下的要用浏览器读。 */
+    @Test fun aCutPageSaysTheRestNeedsTheBrowser() = runTest {
+        val fetch = FakeFetch(WebFetchResult.Success(WebPage("https://example.com/", "https://example.com/", "T", "beginning", cut = true)))
+        val result = toolDispatcher(FakeScreen(), webFetch = fetch).execute(call("""{"url":"https://example.com/"}"""), ActionPass()).content
+        assertTrue(result.text("text").contains("beginning"))
+        assertEquals("true", result.getValue("pageCut").toString())
+        assertTrue(result.text("pageCutHint").contains("web_read_page"))
+
+        fetch.result = WebFetchResult.Success(WebPage("https://example.com/", "https://example.com/", "T", "whole"))
+        assertNull(toolDispatcher(FakeScreen(), webFetch = fetch).execute(call("""{"url":"https://example.com/"}"""), ActionPass()).content["pageCut"])
+    }
 }

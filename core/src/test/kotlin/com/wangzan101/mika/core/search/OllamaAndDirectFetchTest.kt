@@ -131,17 +131,24 @@ class OllamaAndDirectFetchTest {
         assertEquals("just text", (DirectFetch(client).fetch(server.url("/t.txt").toString()) as WebFetchResult.Success).page.text)
     }
 
-    @Test fun directFetchRejectsOversizedBodiesAndAcceptsTheExactLimit() = runTest {
+    /** 超过读取上限的响应照常给前面那部分,并标明没读完;正好等于上限的不算。没有 Content-Length 的分块响应也一样。 */
+    @Test fun directFetchKeepsTheBeginningOfOversizedBodiesAndSaysSo() = runTest {
         val atLimit = "x".repeat(3 * 1024 * 1024)
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setHeader("Content-Type", "text/plain").setBody(atLimit))
             server.enqueue(MockResponse().setHeader("Content-Type", "text/plain").setChunkedBody(atLimit + "y", 8192))
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/html").setChunkedBody("<p>${"word ".repeat(700_000)}</p><p>tail</p>", 8192))
             val fetch = DirectFetch(client)
-            val page = (fetch.fetch(server.url("/exact").toString()) as WebFetchResult.Success).page
-            assertEquals(atLimit.length, page.text.length)
-            val oversized = fetch.fetch(server.url("/oversized").toString())
-            assertTrue(oversized is WebFetchResult.Failure)
-            assertEquals("response_too_large", (oversized as WebFetchResult.Failure).code)
+            val exact = (fetch.fetch(server.url("/exact").toString()) as WebFetchResult.Success).page
+            assertEquals(atLimit.length, exact.text.length)
+            assertFalse(exact.cut)
+            val oversized = (fetch.fetch(server.url("/oversized").toString()) as WebFetchResult.Success).page
+            assertEquals(atLimit, oversized.text)
+            assertTrue(oversized.cut)
+            val html = (fetch.fetch(server.url("/long.html").toString()) as WebFetchResult.Success).page
+            assertTrue(html.text.startsWith("word word"))
+            assertFalse(html.text.contains("tail"))
+            assertTrue(html.cut)
         }
     }
 
