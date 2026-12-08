@@ -64,7 +64,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.MikaApp
-import com.wangzan101.mika.core.assembly.knownTools
 import com.wangzan101.mika.browser.PageAskMode
 import com.wangzan101.mika.browser.PageAskModel
 import com.wangzan101.mika.browser.PageConversations
@@ -86,6 +85,7 @@ import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.task.ConfirmationNotifier
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.AttachedPage
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.tool.PACKAGE_NAME_RE
 import com.wangzan101.mika.takeover.Takeover
@@ -141,6 +141,9 @@ object PageAskCopy {
     fun continuing(title: String): String = tr(R.string.browser_ask_continuing, title)
 }
 
+/** 继续聊时顶上那句里的对话名:去掉网页说明、引用这些,只取第一行,超长时截到 [TITLE_MAX] 个单元,不把一个字符切成两半。 */
+internal fun pageAskTitle(raw: String?): String = ChatCopy.plainTitle(AttachedPage.words(raw.orEmpty())).takeWhole(TITLE_MAX)
+
 /**
  * 浏览器页上对着这一页问 Mika 的状态:这一页接着哪个对话([conversationId],同一页或同一网站最近问过的,见 [PageConversations];
  * 选了「新对话」时 [fresh])、底部那一块开着没有([open])、输入框里的字和带上的选中文字;那个对话里此刻的任务([run]、[card])
@@ -153,7 +156,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
     private val app = context.applicationContext as MikaApp
     private val store = ConversationStore.shared(context)
     private val model = CapsuleModel()
-    private val toolLabels by lazy { ToolLabels(knownTools()) }
+    private val toolLabels by lazy { ToolLabels() }
     private val appLabels = HashMap<String, String>()
 
     var conversationId by mutableStateOf<String?>(null)
@@ -501,7 +504,7 @@ fun PageAskBar(chat: PageChat, modifier: Modifier = Modifier) {
         if (continuing != null && !chat.started) {
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (chat.fresh) CardCopyText.NEW_CHAT else PageAskCopy.continuing(ChatCopy.plainTitle(AttachedPage.words(chat.title.orEmpty())).take(TITLE_MAX)),
+                    if (chat.fresh) CardCopyText.NEW_CHAT else PageAskCopy.continuing(pageAskTitle(chat.title)),
                     Modifier.weight(1f, fill = false), style = MikaType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(" · ", style = MikaType.Hint, color = c.ink3)

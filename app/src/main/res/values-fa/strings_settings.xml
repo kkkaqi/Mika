@@ -113,6 +113,10 @@
     <string name="routes_clear_all">پاک کردن همه</string>
     <string name="routes_clear_title">همهٔ مسیرهای ذخیره‌شده پاک شوند؟</string>
     <string name="routes_clear_body">پس از پاک کردن، میکا دفعهٔ بعد مراحل را دوباره قدم‌به‌قدم پیدا می‌کند. سایر تنظیمات تغییری نمی‌کنند.</string>
+    <string name="routes_disabled_note">پس از چند بار ناهمخوانی خودکار متوقف شد. تا دوباره فعالش نکنید خودش اجرا نمی‌شود.</string>
+    <string name="routes_enable">فعال‌سازی دوباره</string>
+    <string name="routes_delete_title">این مسیر حذف شود؟</string>
+    <string name="routes_delete_body">«%1$s» حذف می‌شود. مسیرهای دیگر می‌مانند؛ دفعهٔ بعد میکا این کار را دوباره قدم‌به‌قدم حل می‌کند.</string>
     <string name="clear">پاک کردن</string>
     <string name="net_proxy">پروکسی شبکه</string>
     <string name="net_proxy_row_sub">برای درخواست‌های مدل، به‌روزرسانی‌ها، مرورگر داخلی و دستورها</string>
@@ -315,7 +319,7 @@
         <item quantity="other">%1$d مگابایت</item>
     </plurals>
     <string name="settings_workspace_size_limit">محدودیت هر فضای کاری</string>
-    <string name="settings_workspace_size_limit_sub">فضای ذخیره‌سازی برای پیوست‌های گفتگو و درون‌ریزی فایل‌های دستگاه. پیش‌فرض 4 گیگابایت.</string>
+    <string name="settings_workspace_size_limit_sub">فضای هر محیط کار؛ هر چه در آن ذخیره شود حساب می‌شود: فایل‌های ساخته‌شده در جعبه شنی، پیوست‌های گفتگو، فایل‌های درون‌ریزی‌شده از دستگاه، تصاویر رسیده از برنامه‌های گفتگو و فایل‌های ارسال‌شده از رایانه. پیش‌فرض ۴ گیگابایت.</string>
     <plurals name="settings_workspace_size_limit_gb_n">
         <item quantity="one">%1$d گیگابایت</item>
         <item quantity="other">%1$d گیگابایت</item>

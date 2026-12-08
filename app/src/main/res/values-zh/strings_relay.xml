@@ -19,6 +19,7 @@
     <string name="relay_unpair">解除网关配对</string>
     <string name="relay_unpair_body">断开此手机与网关的配对，需要网络连接。手机访问令牌保持不变。</string>
     <string name="relay_failed">未能完成，请检查网关地址、网络和配对码。解除配对失败时，远程访问已关闭；请重试或在网关撤销这台手机。</string>
+    <string name="relay_pair_rejected">网关拒绝了该配对码：可能填错、已过期或已被使用。请在网关重新生成配对码后再试。</string>
     <string name="relay_notif_body">远程访问已开启，打开 Mika 可查看网关连接状态</string>
     <string name="relay_incompatible">请将 Mika 与网关更新到匹配的版本</string>
     <string name="relay_copy_gateway">复制网关地址</string>

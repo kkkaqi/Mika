@@ -64,7 +64,7 @@ internal fun RouteImportScreen(existing: List<Route>, onSave: (Route, Boolean) -
     var input by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var share by remember { mutableStateOf<RouteShare?>(null) }
-    var askDuplicate by remember { mutableStateOf(false) }
+    var duplicate by remember { mutableStateOf<Route?>(null) }
 
     fun read(text: String) {
         error = null
@@ -98,7 +98,8 @@ internal fun RouteImportScreen(existing: List<Route>, onSave: (Route, Boolean) -
             RowActions(Modifier.padding(top = 12.dp)) {
                 MikaButton(stringResource(R.string.routes_import_add), {
                     val local = RouteImport.toLocal(s, UUID.randomUUID().toString(), System.currentTimeMillis())
-                    if (RouteImport.duplicates(local, existing).isEmpty()) save(local, replace = false) else askDuplicate = true
+                    val match = RouteImport.duplicates(local, existing).firstOrNull()
+                    if (match == null) save(local, replace = false) else duplicate = match
                 }, size = ButtonSize.Small, modifier = Modifier.testTag("route-import-add"))
                 MikaButton(stringResource(R.string.cancel), back, kind = ButtonKind.Tonal, size = ButtonSize.Small)
             }
@@ -125,21 +126,21 @@ internal fun RouteImportScreen(existing: List<Route>, onSave: (Route, Boolean) -
         }
     }
 
-    if (askDuplicate && s != null) {
-        val dup = RouteImport.duplicates(RouteImport.toLocal(s, "", 0L), existing).first()
+    val dup = duplicate
+    if (dup != null && s != null) {
         MikaDialog(
-            onDismissRequest = { askDuplicate = false },
+            onDismissRequest = { duplicate = null },
             title = { Text(stringResource(R.string.routes_import_duplicate_title)) },
             text = { Text(stringResource(R.string.routes_import_duplicate_body, RouteImport.displayName(dup))) },
             confirmButton = {
                 TextButton({
-                    askDuplicate = false
-                    save(RouteImport.toLocal(s, UUID.randomUUID().toString(), System.currentTimeMillis()), replace = true)
+                    duplicate = null
+                    save(RouteImport.toLocal(s, dup.id, System.currentTimeMillis()), replace = true)
                 }) { Text(stringResource(R.string.routes_import_overwrite)) }
             },
             dismissButton = {
                 TextButton({
-                    askDuplicate = false
+                    duplicate = null
                     val name = RouteImport.copyName(s.title, existing.map(RouteImport::displayName))
                     save(RouteImport.toLocal(s, UUID.randomUUID().toString(), System.currentTimeMillis(), title = name), replace = false)
                 }) { Text(stringResource(R.string.routes_import_save_copy)) }

@@ -19,6 +19,7 @@
     <string name="relay_unpair">Desvincular pasarela</string>
     <string name="relay_unpair_body">Desconecta este teléfono de la pasarela. Se necesita conexión a internet. El token de acceso del teléfono no cambia.</string>
     <string name="relay_failed">No se pudo completar. Revisa la dirección de la pasarela, la conexión a internet y el código de vinculación. Si falló la desvinculación, el acceso está desactivado; reinténtalo o revoca el teléfono en la pasarela.</string>
+    <string name="relay_pair_rejected">La pasarela rechazó este código de vinculación. Puede ser incorrecto, haber caducado o ya haberse usado. Crea un código nuevo en la pasarela y vuelve a intentarlo.</string>
     <string name="relay_notif_body">El acceso remoto está activado. Abre Mika para comprobar la conexión con la pasarela.</string>
     <string name="relay_incompatible">Actualiza Mika y la pasarela a versiones que coincidan</string>
     <string name="relay_copy_gateway">Copiar dirección de la pasarela</string>

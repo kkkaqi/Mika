@@ -30,6 +30,7 @@ import com.wangzan101.mika.calls.VolcRealtimeConfig
 import com.wangzan101.mika.calls.VolcRealtimeCredentials
 import com.wangzan101.mika.calls.VolcRealtimeException
 import com.wangzan101.mika.core.agent.Turn as ChatTurn
+import com.wangzan101.mika.core.assembly.DeskToolIndex
 import com.wangzan101.mika.core.frontdesk.DeskPersona
 import com.wangzan101.mika.core.frontdesk.DeskPrompt
 import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
@@ -320,7 +321,7 @@ class VoiceCallController(
                     return@connect try {
                         cascade.open(
                             CallUse.InApp,
-                            DeskPrompt.user(spoken = true, persona = deps.persona()),
+                            DeskPrompt.user(spoken = true, persona = deps.persona(), toolIndex = DeskToolIndex.text),
                             DeskTools.specs(DeskToolSet.User).map(LlmBrain::toolSpec),
                             language = null,
                             prior = deps.turns(conversation),

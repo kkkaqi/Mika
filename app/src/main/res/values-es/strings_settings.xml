@@ -106,6 +106,10 @@
     <string name="routes_clear_all">Borrar todas</string>
     <string name="routes_clear_title">¿Borrar todas las rutas guardadas?</string>
     <string name="routes_clear_body">Tras borrarlas, Mika volverá a resolver las cosas paso a paso la próxima vez. Los demás ajustes no se ven afectados.</string>
+    <string name="routes_disabled_note">En pausa tras fallar varias veces. No se usará sola hasta que la reactives.</string>
+    <string name="routes_enable">Reactivar</string>
+    <string name="routes_delete_title">¿Eliminar esta ruta?</string>
+    <string name="routes_delete_body">Se eliminará «%1$s». Las demás rutas se mantienen; la próxima vez Mika resolverá esto paso a paso.</string>
     <string name="clear">Borrar</string>
     <string name="net_proxy">Proxy de red</string>
     <string name="net_proxy_row_sub">Para las llamadas al modelo, las actualizaciones, el navegador integrado y los comandos</string>
@@ -312,7 +316,7 @@
         <item quantity="other">%1$d MB</item>
     </plurals>
     <string name="settings_workspace_size_limit">Límite por espacio de trabajo</string>
-    <string name="settings_workspace_size_limit_sub">Espacio del espacio de trabajo para adjuntos del chat e importaciones de archivos del dispositivo. Por defecto, 4 GB.</string>
+    <string name="settings_workspace_size_limit_sub">Espacio para cada espacio de trabajo; cuenta todo lo que se guarda en él: archivos creados en el sandbox, adjuntos del chat, importaciones de archivos del dispositivo, imágenes de apps de chat y archivos enviados desde un ordenador. Por defecto, 4 GB.</string>
     <plurals name="settings_workspace_size_limit_gb_n">
         <item quantity="one">%1$d GB</item>
         <item quantity="many">%1$d GB</item>

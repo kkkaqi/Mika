@@ -381,6 +381,34 @@ class BackupEngineTest {
         assertTrue(dstFiles.listFiles().isNullOrEmpty())
     }
 
+    @Test fun backupFromNewerAppIsRefusedAndSameOrOlderIsAccepted() {
+        val srcFiles = tmp.newFolder("newer-src-files")
+        val srcPrefs = tmp.newFolder("newer-src-prefs")
+        buildSource(srcFiles, srcPrefs)
+        val out = ByteArrayOutputStream()
+        BackupEngine(srcFiles, srcPrefs, { exportCipher }, appVersionCode = 60).export(out)
+        val zip = out.toByteArray()
+
+        val dstFiles = tmp.newFolder("newer-dst-files")
+        val dstPrefs = tmp.newFolder("newer-dst-prefs")
+        val older = BackupEngine(dstFiles, dstPrefs, { importCipher }, appVersionCode = 59)
+        try {
+            older.inspect(ByteArrayInputStream(zip))
+            fail("inspect must refuse a backup from a newer app")
+        } catch (e: BackupFromNewerAppException) {
+            assertEquals(60L, e.backupVersionCode)
+        }
+        try {
+            older.import(ByteArrayInputStream(zip), replace = true)
+            fail("import must refuse a backup from a newer app")
+        } catch (_: BackupFromNewerAppException) {
+        }
+        assertTrue(dstFiles.listFiles().isNullOrEmpty())
+
+        BackupEngine(dstFiles, dstPrefs, { importCipher }, appVersionCode = 60).import(ByteArrayInputStream(zip), replace = true)
+        assertTrue(File(dstFiles, "settings/providers.json").isFile)
+    }
+
     @Test fun existingDataIsRefusedWithoutReplace() {
         val srcFiles = tmp.newFolder("src-files")
         val srcPrefs = tmp.newFolder("src-prefs")
@@ -422,6 +450,30 @@ class BackupEngineTest {
         dstFiles.write("voice-models/sensevoice-small-int8/1/tokens.txt", "keep")
         engine(dstFiles, dstPrefs, importCipher).import(ByteArrayInputStream(zip), replace = true)
         assertEquals("keep", File(dstFiles, "voice-models/sensevoice-small-int8/1/tokens.txt").readText())
+    }
+
+    /** 运行截图和个人回放是只在本机有用的大块媒体:按相对路径排除,同名目录在别处照常备份;覆盖导入不清本机的。 */
+    @Test fun bulkyMediaDirsNotBackedUpByPath() {
+        val srcFiles = tmp.newFolder("media-source")
+        val srcPrefs = tmp.newFolder("media-source-prefs")
+        buildSource(srcFiles, srcPrefs)
+        srcFiles.write("runs/r1/screens/0001.jpg", ByteArray(16))
+        srcFiles.write("runs/r1/run.json", "{}")
+        srcFiles.write("personal/replays/a/0001.jpg", ByteArray(16))
+        srcFiles.write("notes/screens/keep.txt", "keep")
+        val out = ByteArrayOutputStream()
+        val exported = engine(srcFiles, srcPrefs, exportCipher).export(out)
+        val keys = readZip(out.toByteArray()).keys
+        assertTrue(keys.none { it.contains("runs/r1/screens") || it.contains("personal/replays") })
+        assertTrue("files/runs/r1/run.json" in keys)
+        assertTrue("files/notes/screens/keep.txt" in keys)
+        assertTrue(exported.excluded.any { it.startsWith("runs/*/screens/") })
+
+        val dstFiles = tmp.newFolder("media-target")
+        val dstPrefs = tmp.newFolder("media-target-prefs")
+        dstFiles.write("runs/r9/screens/0001.jpg", "local")
+        engine(dstFiles, dstPrefs, importCipher).import(ByteArrayInputStream(out.toByteArray()), replace = true)
+        assertEquals("local", File(dstFiles, "runs/r9/screens/0001.jpg").readText())
     }
 
     /** 录音是分块加密、换机后解不开,而且体积大;整目录不进备份,覆盖导入时也不清掉本机已有的录音。 */
@@ -657,6 +709,54 @@ class BackupEngineTest {
         BackupEngine(dstFiles, tmp.newFolder("thr-dst-prefs"), { importCipher }, afterImport = { error("boom") })
             .import(ByteArrayInputStream(zip), replace = false)
         assertEquals("{}", File(dstFiles, "miniapps/index.json").readText())
+    }
+
+    /** 导入成功才记下「这个进程已经恢复过备份」:界面从这一刻起只留「关闭 Mika」一个出口。 */
+    @Test fun successfulImportReportsTheRestoreToTheProcess() {
+        val srcFiles = tmp.newFolder("gate-src-files")
+        val srcPrefs = tmp.newFolder("gate-src-prefs")
+        srcFiles.write("miniapps/index.json", "{}")
+        val zip = exportBytes(srcFiles, srcPrefs)
+
+        val reported = mutableListOf<BackupManifest>()
+        val dstFiles = tmp.newFolder("gate-dst-files")
+        BackupEngine(
+            dstFiles, tmp.newFolder("gate-dst-prefs"), { importCipher },
+            onRestored = { reported += it },
+        ).import(ByteArrayInputStream(zip), replace = false)
+        assertEquals(1, reported.size)
+        assertTrue(reported.single().entries.any { it.path == "files/miniapps/index.json" })
+    }
+
+    /** 导入失败时盘上还是旧数据,进程里的那份也对得上:什么都不用记,界面照常可用。 */
+    @Test fun failedImportDoesNotReportARestore() {
+        val srcFiles = tmp.newFolder("gatefail-src-files")
+        val srcPrefs = tmp.newFolder("gatefail-src-prefs")
+        buildSource(srcFiles, srcPrefs)
+        val entries = readZip(exportBytes(srcFiles, srcPrefs)).toMutableMap()
+        entries["files/settings/provider-keys.json"] = "not-json".toByteArray(Charsets.UTF_8)
+        val reported = mutableListOf<BackupManifest>()
+        try {
+            BackupEngine(
+                tmp.newFolder("gatefail-dst-files"), tmp.newFolder("gatefail-dst-prefs"), { importCipher },
+                onRestored = { reported += it },
+            ).import(ByteArrayInputStream(writeZip(entries)), replace = true)
+            fail("a corrupt payload must fail the import")
+        } catch (_: BackupException) {
+            // expected
+        }
+        assertEquals(emptyList<BackupManifest>(), reported)
+    }
+
+    /** 导出不做任何恢复:导出的进程照常可用。 */
+    @Test fun exportDoesNotReportARestore() {
+        val srcFiles = tmp.newFolder("gate-export-files")
+        val srcPrefs = tmp.newFolder("gate-export-prefs")
+        srcFiles.write("miniapps/index.json", "{}")
+        val reported = mutableListOf<BackupManifest>()
+        BackupEngine(srcFiles, srcPrefs, { exportCipher }, onRestored = { reported += it })
+            .export(ByteArrayOutputStream())
+        assertEquals(emptyList<BackupManifest>(), reported)
     }
 
     private fun readZip(zip: ByteArray): Map<String, ByteArray> {

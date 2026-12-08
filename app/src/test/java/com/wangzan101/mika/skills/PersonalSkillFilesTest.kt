@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.learn.skills.SkillOutcomes
 import com.wangzan101.mika.core.learn.skills.SkillResult
 import com.wangzan101.mika.core.learn.skills.SkillStatus
 import com.wangzan101.mika.core.learn.skills.SkillOrigin
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -188,5 +189,146 @@ class PersonalSkillFilesTest {
         f.putImported(s.copy(name = "other", status = SkillStatus.pending), emptyMap(), pendingId = "p1")
         assertEquals(1, f.pending().size)
         assertFalse(f.importedFiles().keys.any { it.startsWith("imported/other/") })
+    }
+
+    @Test fun repeatedEditsKeepOnlyTheMostRecentRevisions() {
+        val f = files()
+        f.put(skill("my-trip", body = "v0"))
+        for (i in 1..9) f.put(skill("my-trip", body = "v$i"))
+        val archives = File(tmp.root, "skills/archive").listFiles().orEmpty()
+        assertTrue("归档应被裁到上限内,实际 ${archives.size} 份", archives.size <= 6)
+        // 留下的是最近几版:按写入顺序是 v0..v9,最新的那批旧版是 v4..v8
+        val kept = f.revisions("my-trip").map { File(File(tmp.root, "skills/archive"), it.id).resolve("SKILL.md").readText() }
+        assertEquals(5, kept.size)
+        assertTrue("revisions() 倒序,第一条最新", kept[0].endsWith("v8"))
+        assertTrue(kept.last().endsWith("v4"))
+        // 保留下来的旧版照样恢复得回来,而且是最新的那份
+        assertTrue(f.restore(f.revisions("my-trip").first().id))
+        assertTrue(files().get("my-trip")!!.markdown.endsWith("v8"))
+    }
+
+    @Test fun prunedRevisionsDisappearFromHistoryAndJournal() {
+        val f = files()
+        f.put(skill("my-trip", body = "v0"))
+        f.put(skill("my-trip", body = "v1"))
+        // 这一行指向 v0 的归档:再改几次就会被裁掉
+        val oldest = Json.parseToJsonElement(File(tmp.root, "skills/changes.jsonl").readLines().last()) as JsonObject
+        val pruned = (oldest["revision"] as JsonPrimitive).content
+        for (i in 2..9) f.put(skill("my-trip", body = "v$i"))
+        assertFalse(File(tmp.root, "skills/archive/$pruned").exists())
+        assertNull(f.revisions("my-trip").firstOrNull { it.id == pruned })
+        assertFalse("已裁掉的旧版不能恢复", f.restore(pruned))
+        // 日志也跟着收:不留指向已删归档的行
+        val journal = File(tmp.root, "skills/changes.jsonl").readLines()
+        assertTrue("日志应收敛,实际 ${journal.size} 行", journal.size <= 6)
+        assertTrue(journal.none { it.contains(pruned) })
+    }
+
+    @Test fun retentionIsPerSkillSoOtherSkillsKeepTheirOwnHistory() {
+        val f = files()
+        f.put(skill("alpha", body = "a0"))
+        f.put(skill("beta", body = "b0"))
+        f.put(skill("beta", body = "b1"))
+        for (i in 1..9) f.put(skill("alpha", body = "a$i"))
+        // beta 只改过一次,它的旧版不该被 alpha 的改动挤掉
+        assertEquals(1, f.revisions("beta").size)
+        assertTrue(f.restore(f.revisions("beta").first().id))
+        assertTrue(files().get("beta")!!.markdown.endsWith("b0"))
+        assertEquals(5, f.revisions("alpha").size)
+    }
+
+    @Test fun rejectedDraftsAreAlsoBounded() {
+        val f = files()
+        for (i in 1..8) {
+            f.putPending("d$i", skill("draft-$i"))
+            f.reject("d$i")
+        }
+        val archives = File(tmp.root, "skills/archive").listFiles().orEmpty()
+        assertTrue("拒收的草稿应被裁到上限内,实际 ${archives.size} 份", archives.size <= 3)
+        assertTrue(f.pending().isEmpty())
+        assertTrue(f.list().isEmpty())
+    }
+
+    @Test fun orphanArchiveDirectoriesAreCleanedUp() {
+        val f = files()
+        f.put(skill("my-trip", body = "v0"))
+        f.put(skill("my-trip", body = "v1"))
+        // 复制到一半留下的目录:日志里没有它,任何恢复路径都读不到
+        val orphan = File(tmp.root, "skills/archive/orphan-half-written").apply { mkdirs() }
+        File(orphan, "SKILL.md").writeText("半份")
+        f.put(skill("my-trip", body = "v2"))
+        assertFalse(orphan.exists())
+        assertEquals(2, f.revisions("my-trip").size)
+        assertTrue(f.restore(f.revisions("my-trip").first().id))
+        assertTrue(files().get("my-trip")!!.markdown.endsWith("v1"))
+    }
+
+    @Test fun pruningSurvivesACorruptJournalLine() {
+        val f = files()
+        f.put(skill("my-trip", body = "v0"))
+        f.put(skill("my-trip", body = "v1"))
+        val journal = File(tmp.root, "skills/changes.jsonl")
+        journal.appendText("不是 json\n")
+        f.put(skill("my-trip", body = "v2")) // 坏行不该让裁剪把还在的归档全删了
+        assertEquals(2, f.revisions("my-trip").size)
+        assertTrue(f.restore(f.revisions("my-trip").first().id))
+        assertTrue(files().get("my-trip")!!.markdown.endsWith("v1"))
+    }
+
+    @Test fun importedSkillSnapshotsAreBoundedToo() {
+        val md = "---\nname: pdf\ndescription: PDF tools\n---\nRun scripts/extract.py\n"
+        val origin = SkillOrigin(kind = SkillOrigin.KIND_GITHUB, url = "https://github.com/o/r", importedAt = 1, format = SkillOrigin.FORMAT_STANDARD)
+        val big = "x".repeat(200_000).toByteArray()
+        fun imported(body: String) = PersonalSkill("pdf", md.replace("PDF tools", body), SkillStatus.trial, null, null, 1L, emptyList(), origin = origin)
+        val f = files()
+        for (i in 1..8) f.putImported(imported("v$i"), mapOf("scripts/extract.py" to big, "reference.md" to big))
+        val archives = File(tmp.root, "skills/archive").listFiles().orEmpty()
+        assertTrue("整份导入的技能也只留上限内的快照,实际 ${archives.size} 份", archives.size <= 6)
+        // 保留下来的快照带附件,恢复后附件跟着回来
+        assertTrue(f.restore(f.revisions("pdf").first().id))
+        val restored = files()
+        assertEquals(big.size, restored.readFile("pdf", "scripts/extract.py")!!.size)
+        assertEquals("v7", restored.get("pdf")!!.markdown.substringAfter("description: ").substringBefore("\n"))
+    }
+
+    private val importOrigin =
+        SkillOrigin(kind = SkillOrigin.KIND_GITHUB, url = "https://github.com/o/r", importedAt = 1, format = SkillOrigin.FORMAT_STANDARD)
+    private fun importedSkill(body: String) =
+        PersonalSkill("pdf", "---\nname: pdf\ndescription: $body\n---\nRead PDFs.\n", SkillStatus.trial, null, null, 1L, emptyList(), origin = importOrigin)
+
+    /**
+     * 恢复上一版导入技能:整个目录换回旧版,新版多出来的附件不留——留着的话两版的脚本会一起同步进沙箱。
+     * 撤销恢复同理:回到新版,旧版独有的附件也不留。
+     */
+    @Test fun restoringAnOlderImportLeavesNoFilesFromTheNewerOne() {
+        val old = "old script".toByteArray()
+        val f = files()
+        f.putImported(importedSkill("PDF tools v1"), mapOf("scripts/extract.py" to old, "reference.md" to "# r".toByteArray()))
+        f.putImported(importedSkill("PDF tools v2"), mapOf("scripts/extract2.py" to "new script".toByteArray()))
+
+        assertTrue(f.restore(f.revisions("pdf").first().id))
+        val restored = files()
+        assertTrue(restored.get("pdf")!!.markdown.contains("description: PDF tools v1\n"))
+        assertEquals(listOf("reference.md", "scripts/extract.py"), restored.files("pdf"))
+        assertArrayEquals(old, restored.readFile("pdf", "scripts/extract.py"))
+        assertNull(restored.readFile("pdf", "scripts/extract2.py"))
+        assertFalse("imported/pdf/scripts/extract2.py" in restored.importedFiles())
+
+        assertTrue(restored.restore(restored.revisions("pdf").first().id))
+        val undone = files()
+        assertTrue(undone.get("pdf")!!.markdown.contains("description: PDF tools v2\n"))
+        assertEquals(listOf("scripts/extract2.py"), undone.files("pdf"))
+    }
+
+    /** 被删除的导入技能从旧版恢复:目录已经不在了,恢复后旧版和它的附件原样回来。 */
+    @Test fun restoringARemovedImportBringsBackItsFiles() {
+        val f = files()
+        f.putImported(importedSkill("PDF tools"), mapOf("reference.md" to "# r".toByteArray()))
+        f.remove("pdf")
+        assertFalse(File(tmp.root, "skills/personal/pdf").exists())
+
+        assertTrue(f.restore(f.revisions("pdf").first().id))
+        assertEquals(listOf("reference.md"), files().files("pdf"))
+        assertEquals("# r", files().readFile("pdf", "reference.md")!!.decodeToString())
     }
 }

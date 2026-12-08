@@ -23,6 +23,9 @@ interface RouteStore {
     }
 }
 
+/** 恢复一条停用的路线:清掉失误计数,下次又能照着做。 */
+fun Route.restored(): Route = copy(disabled = false, consecutiveMisses = 0, missStep = null)
+
 /** 同一个模板:按原字比(小应用页面值带着一对看不见的标记,见 [PageValues])。 */
 fun sameTemplate(a: Route, b: Route): Boolean = PageValues.plain(a.template) == PageValues.plain(b.template)
 

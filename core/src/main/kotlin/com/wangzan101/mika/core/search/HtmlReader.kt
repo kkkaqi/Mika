@@ -25,14 +25,17 @@ internal object HtmlReader {
         doc.select(DROP).remove()
         val articles = doc.select("article")
         val root = articles.singleOrNull() ?: doc.selectFirst("main, [role=main]") ?: doc.body() ?: return Read(title, "", emptyList())
-        val out = StringBuilder()
-        render(root, out)
+        val prose = StringBuilder()
+        val blocks = mutableListOf<String>()
+        render(root, prose, blocks)
+        flushProse(prose, blocks)
         val links = root.select("a[href]").map { it.absUrl("href") }
             .filter { it.startsWith("http://") || it.startsWith("https://") }.distinct().take(MAX_LINKS)
-        return Read(title, tidy(out), links)
+        return Read(title, blocks.joinToString("\n\n"), links)
     }
 
-    private fun render(node: Node, out: StringBuilder) {
+    /** [cell] 为真表示正走在表格单元格里(见 pre 那一支)。 */
+    private fun render(node: Node, out: StringBuilder, blocks: MutableList<String>, cell: Boolean = false) {
         when (node) {
             is TextNode -> out.append(node.text())
             is Element -> {
@@ -41,28 +44,45 @@ internal object HtmlReader {
                     tag == "br" -> out.append('\n')
                     tag.length == 2 && tag[0] == 'h' && tag[1] in '1'..'6' -> {
                         out.append("\n\n").append("#".repeat(tag[1] - '0')).append(' ')
-                        node.childNodes().forEach { render(it, out) }
+                        node.childNodes().forEach { render(it, out, blocks, cell) }
                         out.append("\n\n")
                     }
                     // 列表项之间不空行:每项只在前面换行,列表本身是块,结束时换行
                     tag == "li" -> {
                         out.append("\n- ")
-                        node.childNodes().forEach { render(it, out) }
+                        node.childNodes().forEach { render(it, out, blocks, cell) }
                     }
-                    tag == "pre" -> out.append("\n\n").append(node.wholeText()).append("\n\n")
+                    tag == "pre" -> {
+                        val pre = node.wholeText()
+                        if (pre.isNotBlank()) {
+                            // 单元格里的 pre 是这一格的文字:接进正文流,后面的「 | 」才接得上;单独成块会把这一行拆散
+                            if (cell) out.append(pre)
+                            else {
+                                flushProse(out, blocks)
+                                blocks += pre
+                            }
+                        }
+                    }
                     tag == "td" || tag == "th" -> {
-                        node.childNodes().forEach { render(it, out) }
+                        node.childNodes().forEach { render(it, out, blocks, cell = true) }
                         out.append(" | ")
                     }
                     tag in BLOCKS -> {
                         out.append('\n')
-                        node.childNodes().forEach { render(it, out) }
+                        node.childNodes().forEach { render(it, out, blocks, cell) }
                         out.append('\n')
                     }
-                    else -> node.childNodes().forEach { render(it, out) }
+                    else -> node.childNodes().forEach { render(it, out, blocks, cell) }
                 }
             }
         }
+    }
+
+    /** 正文照常整理空行和空格,预格式化块单独保留。 */
+    private fun flushProse(prose: StringBuilder, blocks: MutableList<String>) {
+        val text = tidy(prose)
+        if (text.isNotEmpty()) blocks += text
+        prose.clear()
     }
 
     /** 每行去掉首尾空白,连着的空行并成一个。 */

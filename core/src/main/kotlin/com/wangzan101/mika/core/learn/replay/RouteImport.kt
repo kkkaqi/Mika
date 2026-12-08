@@ -62,7 +62,13 @@ object RouteImport {
         id = id, title = title, successes = 0, consecutiveMisses = 0, missStep = null, disabled = false, lastUsedMs = nowMs,
     )
 
-    /** 本机已有的同一路线:同一模板(和 [RouteStore.putReplacing] 认的一样,收下时会被它替换)。 */
+    /** 覆盖时 [route] 使用确认框里那条路线的编号,沿用那条路线的使用记录。 */
+    fun save(store: RouteStore, route: Route, overwrite: Boolean) {
+        if (overwrite) store.update(route.id) { replacing(route, listOf(it)) }
+        else store.put(route)
+    }
+
+    /** 按模板查找可能被覆盖的路线。 */
     fun duplicates(route: Route, existing: List<Route>): List<Route> = existing.filter { sameTemplate(it, route) }
 
     /**

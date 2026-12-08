@@ -19,6 +19,7 @@
     <string name="relay_unpair">إلغاء إقران البوابة</string>
     <string name="relay_unpair_body">افصل هذا الهاتف عن البوابة. يلزم اتصال بالإنترنت. يظل رمز الوصول إلى الهاتف دون تغيير.</string>
     <string name="relay_failed">تعذّر الإكمال. تحقق من عنوان البوابة واتصال الإنترنت ورمز الإقران. إذا تعذّر إلغاء الإقران، فالوصول متوقف؛ أعد المحاولة أو ألغِ تفويض الهاتف من البوابة.</string>
+    <string name="relay_pair_rejected">رفضت البوابة رمز الإقران هذا. قد يكون خاطئًا أو منتهي الصلاحية أو مستخدمًا من قبل. أنشئ رمزًا جديدًا في البوابة ثم أعد المحاولة.</string>
     <string name="relay_notif_body">الوصول عن بُعد مفعّل. افتح Mika للتحقق من اتصال البوابة.</string>
     <string name="relay_incompatible">حدّث Mika والبوابة إلى إصدارين متوافقين</string>
     <string name="relay_copy_gateway">نسخ عنوان البوابة</string>

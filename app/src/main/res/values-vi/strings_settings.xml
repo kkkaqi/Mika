@@ -98,6 +98,10 @@
     <string name="routes_clear_all">Xóa tất cả</string>
     <string name="routes_clear_title">Xóa mọi tuyến đường đã lưu?</string>
     <string name="routes_clear_body">Sau khi xóa, Mika sẽ lại tự tìm cách từng bước vào lần sau. Các cài đặt khác không bị ảnh hưởng.</string>
+    <string name="routes_disabled_note">Đã tạm dừng sau nhiều lần không khớp. Sẽ không tự chạy cho đến khi bạn bật lại.</string>
+    <string name="routes_enable">Bật lại</string>
+    <string name="routes_delete_title">Xóa tuyến đường này?</string>
+    <string name="routes_delete_body">“%1$s” sẽ bị xóa. Các tuyến đường khác vẫn còn; lần sau Mika sẽ lại tự tìm cách từng bước.</string>
     <string name="clear">Xóa</string>
     <string name="net_proxy">Proxy mạng</string>
     <string name="net_proxy_row_sub">Cho yêu cầu mô hình, cập nhật, trình duyệt trong ứng dụng và lệnh</string>
@@ -295,7 +299,7 @@
         <item quantity="other">%1$d MB</item>
     </plurals>
     <string name="settings_workspace_size_limit">Giới hạn lưu trữ mỗi không gian làm việc</string>
-    <string name="settings_workspace_size_limit_sub">Dung lượng lưu trữ cho tệp đính kèm trò chuyện và nhập tệp từ thiết bị. Mặc định là 4 GB.</string>
+    <string name="settings_workspace_size_limit_sub">Dung lượng cho mỗi không gian làm việc, tính mọi thứ được lưu vào đó: tệp tạo trong hộp cát, tệp đính kèm trò chuyện, tệp nhập từ thiết bị, ảnh từ ứng dụng trò chuyện và tệp gửi từ máy tính. Mặc định là 4 GB.</string>
     <plurals name="settings_workspace_size_limit_gb_n">
         <item quantity="other">%1$d GB</item>
     </plurals>
