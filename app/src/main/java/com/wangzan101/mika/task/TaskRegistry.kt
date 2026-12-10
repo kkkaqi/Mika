@@ -58,9 +58,9 @@ class TaskCenter<R : Any>(
         channelPeer: ChannelPeer? = null, channelMessageId: String? = null,
         followUp: QueuedFollowUp? = null, epoch: Long = 0): StartResult<R> {
         if (channelMessageId != null) {
-            val source = channelPeer?.copy(replyReference = null)
+            val source = channelPeer?.withoutReplyReference()
             if (store.all().any {
-                it.channelMessageId == channelMessageId && it.channelPeer?.copy(replyReference = null) == source
+                it.channelMessageId == channelMessageId && it.channelPeer?.withoutReplyReference() == source
             }) return StartResult.DuplicateChannelMessage
         }
         if (followUp != null && store.all().any { it.followUpId == followUp.id }) {

@@ -151,7 +151,7 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
 
     @Synchronized fun snapshot() = TriggerSnapshot(triggers.values.toList(), ledger.values.toList())
 
-    @Synchronized override fun upsert(trigger: TriggerDefinition) { triggers[trigger.id] = trigger }
+    @Synchronized override fun upsert(trigger: TriggerDefinition) { triggers[trigger.id] = trigger.storable() }
 
     /** 保存编辑并终止旧条件检查的派发资格；已经开始的动作继续收尾。 */
     @Synchronized fun edit(trigger: TriggerDefinition): Boolean {
@@ -161,7 +161,7 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
                 (it.state == TriggerWindowState.Claimed || it.state == TriggerWindowState.Dispatched) }
                 .forEach { mark(it.key, TriggerWindowState.Skipped, CONDITION_PLAN_EDITED) }
         }
-        triggers[trigger.id] = trigger.withConditionHistoryFrom(previous)
+        triggers[trigger.id] = trigger.storable().withConditionHistoryFrom(previous)
         return true
     }
 
@@ -409,3 +409,7 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
         rearm(nowMs)
     }
 }
+
+/** 计划会一直留着、每次到点都用:渠道那一方只记是谁,不记建计划那条消息的回复位置(见 [com.wangzan101.mika.core.run.ChannelPeer.replyReference])。 */
+private fun TriggerDefinition.storable(): TriggerDefinition =
+    if (channelPeer?.replyReference == null) this else copy(channelPeer = channelPeer.withoutReplyReference())

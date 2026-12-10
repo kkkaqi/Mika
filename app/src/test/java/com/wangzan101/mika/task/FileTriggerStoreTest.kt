@@ -250,4 +250,16 @@ class FileTriggerStoreTest {
         assertEquals(false, file.readText().contains("telegram\""))
         assertEquals(null, Json.decodeFromString<TriggerSnapshot>(file.readText()).triggers.single().channelPeer)
     }
+
+    @Test fun aPlanMadeInAGroupKeepsWhoItIsForButNotTheMessageItWasMadeFrom() {
+        // 群里建计划的那一方带着那条消息的回复位置;计划存下来(新建、编辑)只记是谁,以后每次到点不再回到那条消息下面
+        val file = Files.createTempDirectory("trigger-channel-reply").resolve("triggers.json").toFile()
+        val peer = com.wangzan101.mika.core.run.ChannelPeer("slack", "U1", "slack-group_C1_U1", group = "C1", replyReference = "123.1")
+        val plan = TriggerDefinition("ch-2", peer.threadId, "每天早上报天气", 1_000, intervalMs = 86_400_000, channelPeer = peer)
+        val store = FileTriggerStore(file)
+        store.upsert(plan)
+        assertEquals(peer.withoutReplyReference(), store.get("ch-2")!!.channelPeer)
+        assertTrue(store.edit(plan.copy(goal = "每天早上报天气和空气")))
+        assertEquals(peer.withoutReplyReference(), FileTriggerStore(file).get("ch-2")!!.channelPeer)
+    }
 }

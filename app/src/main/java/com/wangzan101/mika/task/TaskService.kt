@@ -569,7 +569,6 @@ class TaskService : Service() {
                         if (channelPeer != null && !checking) putExtra(EXTRA_CHANNEL_ID, channelPeer.channelId)
                             .putExtra(EXTRA_PEER_ID, channelPeer.peerId).putExtra(EXTRA_TRIGGER_CHANNEL_THREAD, channelPeer.threadId)
                             .putExtra(EXTRA_PEER_GROUP, channelPeer.group)
-                            .putExtra(EXTRA_PEER_REPLY_REFERENCE, channelPeer.replyReference)
                     })
             } catch (e: Exception) {
                 TriggerHandoffWake.release()

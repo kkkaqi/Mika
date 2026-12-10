@@ -122,8 +122,7 @@ internal fun TaskService.channelFor(peer: ChannelPeer, scheduled: Boolean = fals
 internal fun TaskService.triggerChannelPeer(intent: android.content.Intent): ChannelPeer? {
     val id = intent.getStringExtra(TaskService.EXTRA_CHANNEL_ID) ?: return null
     val peer = ChannelPeer(id, intent.getStringExtra(TaskService.EXTRA_PEER_ID).orEmpty(),
-        intent.getStringExtra(TaskService.EXTRA_TRIGGER_CHANNEL_THREAD).orEmpty(), intent.getStringExtra(TaskService.EXTRA_PEER_GROUP),
-        intent.getStringExtra(TaskService.EXTRA_PEER_REPLY_REFERENCE))
+        intent.getStringExtra(TaskService.EXTRA_TRIGGER_CHANNEL_THREAD).orEmpty(), intent.getStringExtra(TaskService.EXTRA_PEER_GROUP))
     val channel = (application as com.wangzan101.mika.MikaApp).channels.channelFor(id) ?: return null
     return peer.takeIf { runCatching { channel.isAlive(it) }.getOrDefault(false) }
 }
