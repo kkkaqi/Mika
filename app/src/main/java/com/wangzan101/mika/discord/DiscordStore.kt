@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 
 @Serializable
@@ -34,6 +35,7 @@ private data class DiscordState(
     val recentSources: Map<String, String> = emptyMap(),
     val pending: List<PendingChannelMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
+    val dmHistoryCursor: String? = null,
 )
 
 @Serializable
@@ -139,22 +141,24 @@ class DiscordStore internal constructor(
     ): PendingChannelMessage? {
         if (!accepts(peer) || hasMessage(messageId)) return null
         val entry = PendingChannelMessage(messageId, peer, text, replyToAskId, noticeOnly, requireMatchingAsk)
-        writeState(state.copy(pending = state.pending + entry))
+        val dmCursor = if (peer.group == null) latestMessageId(state.dmHistoryCursor, messageId) else state.dmHistoryCursor
+        writeState(state.copy(pending = state.pending + entry, dmHistoryCursor = dmCursor))
         return entry
     }
 
     @Synchronized fun pending(): List<PendingChannelMessage> = state.pending
 
-    /** 离线补收从这条之后开始:收过(确认过或待处理)的消息里编号最大的;还没收过时为空,不补。 */
-    @Synchronized fun catchUpCursor(): String? =
-        (state.acknowledgedMessages + state.pending.map { it.messageId })
-            .maxWithOrNull(compareBy({ it.length }, { it }))
+    /** 主人私信里已落盘的最大消息编号,频道消息不会推进私信补收。 */
+    @Synchronized fun catchUpCursor(): String? = state.dmHistoryCursor
 
-    @Synchronized fun acknowledge(messageId: String) {
-        if (messageId in state.acknowledgedMessages && state.pending.none { it.messageId == messageId }) return
+    @Synchronized fun acknowledge(messageId: String, privateMessage: Boolean = false) {
+        val dmCursor = if (privateMessage) latestMessageId(state.dmHistoryCursor, messageId) else state.dmHistoryCursor
+        if (dmCursor == state.dmHistoryCursor && messageId in state.acknowledgedMessages &&
+            state.pending.none { it.messageId == messageId }) return
         writeState(
             state.copy(
                 pending = state.pending.filterNot { it.messageId == messageId },
+                dmHistoryCursor = dmCursor,
                 acknowledgedMessages = (state.acknowledgedMessages.filterNot { it == messageId } + messageId)
                     .takeLast(MAX_ACKNOWLEDGED_MESSAGES),
             ),
@@ -176,7 +180,16 @@ class DiscordStore internal constructor(
     }.onFailure { Log.w(TAG, "Failed to read discord account", it) }.getOrNull()
 
     private fun readState(): DiscordState = runCatching {
-        if (!stateFile.isFile) DiscordState() else json.decodeFromString(DiscordState.serializer(), stateFile.readText())
+        if (!stateFile.isFile) return@runCatching DiscordState()
+        val raw = json.parseToJsonElement(stateFile.readText()).jsonObject
+        val saved = json.decodeFromJsonElement(DiscordState.serializer(), raw)
+        if ("dmHistoryCursor" in raw) return@runCatching saved
+        val lastDm = _account.value?.let { saved.recentSources["${it.ownerUserId}:${it.dmChannelId}"] }
+            ?.takeIf { it in saved.acknowledgedMessages }
+        val privateIds = saved.pending.filter { it.peer.group == null }.map { it.messageId } + listOfNotNull(lastDm)
+        // 较旧的确认记录没有来源;找不到已落盘的私信时,保留旧的补收起点,避免重放任务。
+        saved.copy(dmHistoryCursor = privateIds.maxWithOrNull(MESSAGE_ORDER)
+            ?: (saved.acknowledgedMessages + saved.pending.map { it.messageId }).maxWithOrNull(MESSAGE_ORDER))
     }.getOrElse { DiscordState() }
 
     private fun writeState(next: DiscordState) {
@@ -190,10 +203,14 @@ class DiscordStore internal constructor(
         json.decodeFromString(DiscordUnlockGrant.serializer(), unlockFile.readText())
     }.getOrNull()
 
+    private fun latestMessageId(previous: String?, next: String): String =
+        if (previous == null || MESSAGE_ORDER.compare(next, previous) > 0) next else previous
+
     private fun peerKey(peer: ChannelPeer) = "${peer.peerId}:${peer.threadId}"
 
     companion object {
         private const val TAG = "DiscordStore"
+        private val MESSAGE_ORDER = compareBy<String>({ it.length }, { it })
         internal const val MAX_ACKNOWLEDGED_MESSAGES = 512
     }
 }
