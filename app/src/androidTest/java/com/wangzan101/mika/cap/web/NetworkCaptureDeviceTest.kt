@@ -128,6 +128,24 @@ class NetworkCaptureDeviceTest {
     }
 
     @Test
+    fun waitChecksBeyondTheReadPageLimit() = runBlocking<Unit> {
+        js("""
+            const filler = document.createElement('nav');
+            filler.textContent = 'navigation text '.repeat(2200);
+            document.body.prepend(filler);
+            const banner = document.createElement('aside');
+            banner.id = 'long-page-banner';
+            banner.textContent = 'Unique   Wait Target';
+            document.body.appendChild(banner);
+        """.trimIndent())
+        val text = "unique wait target"
+        assertTrue(screen.waitFor(WaitKind.TEXT_PRESENT, text, 2_000).met)
+        assertFalse(screen.waitFor(WaitKind.TEXT_ABSENT, text, 500).met)
+        js("document.getElementById('long-page-banner').remove()")
+        assertTrue(screen.waitFor(WaitKind.TEXT_ABSENT, text, 2_000).met)
+    }
+
+    @Test
     fun withoutSessionBehavesAsBefore() = runBlocking<Unit> {
         devtools.provider = { null }
         val s = screen.snapshot()
