@@ -232,6 +232,10 @@ class DiscordStoreAndChannelTest {
             channel.start(ChannelInputSink { received += it })
             channel.handleIncoming(dm("1000", "seen live"))
             channel.acknowledge("1000")
+            store.groups.set(ChannelGroupPolicy(allowGroupMentions = true))
+            channel.handleIncoming(guild("1004", owner, "<@bot1> another task"))
+            channel.acknowledge("1004")
+            received.clear()
             // 接口按新到旧给;机器人自己的、别人的都不收
             server.enqueue(MockResponse().setBody("""[
                 {"id":"1003","channel_id":"dm1","author":{"id":"bot1","username":"mika","bot":true},"content":"reply"},
@@ -243,7 +247,7 @@ class DiscordStoreAndChannelTest {
             channel.catchUp()
 
             assertTrue(server.takeRequest().path!!.startsWith("/api/v10/channels/dm1/messages?after=1000"))
-            assertEquals(listOf("1000", "1001", "1002"), received.map { (it as ChannelInput.Text).messageId })
+            assertEquals(listOf("1001", "1002"), received.map { (it as ChannelInput.Text).messageId })
         } finally {
             server.shutdown()
         }

@@ -42,6 +42,18 @@ class ManifestCheckTest {
         assertEquals(listOf("actions.x.table: no table \"entry\""), ManifestCheck.issues(bad, files))
     }
 
+    /** insert 的 params 漏了必填又没缺省值的列：不给被拒为必填、给了被拒为未知参数，这个动作一次也写不进去。 */
+    @Test fun insertParamsMustCoverRequiredColumns() {
+        val add = ledger.actions.getValue("add")
+        assertEquals(
+            listOf("actions.add.params: required column \"amount\" has no default and is not a param"),
+            ManifestCheck.issues(ledger.copy(actions = ledger.actions + ("add" to add.copy(params = listOf("note", "category")))), files),
+        )
+        // 有缺省值的必填列不用收：引擎拿缺省值填
+        val withDefault = ledger.copy(tables = mapOf("entries" to TableDecl(entries.columns + ("amount" to entries.columns.getValue("amount").copy(default = JsonPrimitive(0))))))
+        assertEquals(emptyList<String>(), ManifestCheck.issues(withDefault.copy(actions = ledger.actions + ("add" to add.copy(params = listOf("note", "category")))), files))
+    }
+
     @Test fun badNamesAndUsesAreRejected() {
         val bad = ledger.copy(tables = mapOf("_t" to entries), uses = setOf("camera"))
         val issues = ManifestCheck.issues(bad, files)
@@ -172,6 +184,24 @@ class ManifestCheckTest {
             ),
             ManifestCheck.issues(bad, files),
         )
+    }
+
+    /** fill 照 then 动作收参数的规则查：动作没收的列、引擎自己填的内部列交过去每次写入都被拒，存的时候就指出来。 */
+    @Test fun feedFillMustBeParamsOfThen() {
+        val bank = ledger.feeds.single()
+        val add = ledger.actions.getValue("add").copy(params = listOf("amount", "note"))
+        assertEquals(
+            listOf("feeds.bank.fill: \"category\" is not a param of add"),
+            ManifestCheck.issues(ledger.copy(actions = ledger.actions + ("add" to add)), files),
+        )
+        val internal = bank.copy(fill = mapOf("_source" to JsonPrimitive("bank"), "_id" to JsonPrimitive(1)))
+        assertEquals(
+            listOf("feeds.bank.fill: \"_source\" is filled in automatically", "feeds.bank.fill: \"_id\" is filled in automatically"),
+            ManifestCheck.issues(ledger.copy(feeds = listOf(internal)), files),
+        )
+        // 删、改要 _id 指行，fill 里给 _id 引擎照收
+        val remove = bank.copy(then = "remove", fill = mapOf("_id" to JsonPrimitive(1)))
+        assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(remove)), files))
     }
 
     @Test fun templatePlaceholdersMustBeDeclaredParams() {

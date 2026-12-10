@@ -55,6 +55,8 @@ data class UiElement(
     val searchField: Boolean = false,
     val states: Set<String> = emptySet(),
     val href: String? = null,
+    /** 只能长按(按住才出菜单的列表行):能当长按的目标,点了常常没反应,所以不算 [clickable]。 */
+    val longClickable: Boolean = false,
 ) {
     /** 无名字且不可交互的节点对模型没有信息量。 */
     val meaningful: Boolean get() = name.isNotBlank() || clickable || editable || scrollable

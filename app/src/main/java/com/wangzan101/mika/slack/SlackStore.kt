@@ -5,6 +5,7 @@ import android.util.Log
 import com.wangzan101.mika.channel.ChannelGroups
 import com.wangzan101.mika.channel.PendingChannelMessage
 import com.wangzan101.mika.core.cap.slack.SlackMessage
+import com.wangzan101.mika.core.cap.slack.slackTsAfter
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.settings.KeyCipher
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 
 @Serializable
@@ -39,8 +41,10 @@ private data class SlackState(
     val pending: List<PendingChannelMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
     val incoming: List<SlackIncoming> = emptyList(),
-    /** 收下过的主人消息的 ts:Socket 事件和离线补收(没有事件编号)按它去重,最大的一个是补收的起点。 */
+    /** Socket 事件和历史接口按 ts 去重。 */
     val seenTs: List<String> = emptyList(),
+    /** conversations.history 只补主人的顶层私信,游标也只跟这些消息走。 */
+    val dmHistoryCursor: String? = null,
 )
 
 @Serializable
@@ -137,13 +141,15 @@ class SlackStore internal constructor(
         val ts = incoming.message.ts
         if (ts.isNotBlank() && ts in state.seenTs) return false
         val seen = if (ts.isBlank()) state.seenTs else (state.seenTs + ts).takeLast(MAX_ACKNOWLEDGED_MESSAGES)
-        writeState(state.copy(incoming = state.incoming + incoming, seenTs = seen))
+        val previous = state.dmHistoryCursor
+        val dmCursor = if (peer.group == null && (incoming.message.threadTs == null || incoming.message.threadTs == ts) && ts.isNotBlank() &&
+            (previous == null || slackTsAfter(ts, previous))) ts else previous
+        writeState(state.copy(incoming = state.incoming + incoming, seenTs = seen, dmHistoryCursor = dmCursor))
         return true
     }
 
     /** 离线补收从这条之后开始;还没收过消息(刚配对)时为空,不补。 */
-    @Synchronized internal fun catchUpCursor(): String? =
-        state.seenTs.reduceOrNull { a, b -> if (com.wangzan101.mika.core.cap.slack.slackTsAfter(b, a)) b else a }
+    @Synchronized internal fun catchUpCursor(): String? = state.dmHistoryCursor
 
     @Synchronized internal fun incoming(): List<SlackIncoming> = state.incoming
 
@@ -195,7 +201,15 @@ class SlackStore internal constructor(
     }.onFailure { Log.w(TAG, "Failed to read slack account", it) }.getOrNull()
 
     private fun readState(): SlackState = runCatching {
-        if (!stateFile.isFile) SlackState() else json.decodeFromString(SlackState.serializer(), stateFile.readText())
+        if (!stateFile.isFile) return@runCatching SlackState()
+        val raw = json.parseToJsonElement(stateFile.readText()).jsonObject
+        val saved = json.decodeFromJsonElement(SlackState.serializer(), raw)
+        if ("dmHistoryCursor" in raw) return@runCatching saved
+        val dm = saved.incoming.map { it.message }.filter {
+            it.channelId == _account.value?.dmChannelId && (it.threadTs == null || it.threadTs == it.ts) && it.ts.isNotBlank()
+        }.map { it.ts }.reduceOrNull { a, b -> if (slackTsAfter(b, a)) b else a }
+        // 旧账本已处理的 ts 没存来源,沿用原来的补收起点,避免重放历史任务。
+        saved.copy(dmHistoryCursor = dm ?: saved.seenTs.reduceOrNull { a, b -> if (slackTsAfter(b, a)) b else a })
     }.getOrElse { SlackState() }
 
     private fun writeState(next: SlackState) {

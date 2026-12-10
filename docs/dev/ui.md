@@ -225,5 +225,5 @@
   设置 ›「语言」可选跟随系统或其中一种(`AppLanguage`;各项名字用它自己的语言写,「跟随系统」按当前语言写;语言标签是 zh-Hans、zh-Hant、ar、en、ja、ko、es、pt、ru、id,中文以外按语言代码认、不看地区,安卓 Locale 给的旧代码 in 等先换成现行代码再比,中文标签没写文字体系时按 ICU 的 `ULocale.addLikelySubtags` 补出来,Hant 是繁体、别的中文是简体,以前选「中文」存下的 zh-Hans 是简体中文):安卓 13 起交给系统的「应用语言」(`LocaleManager`,清单里 `android:localeConfig` 列出这些语言,系统设置里能改的是同一个值,系统负责记住和重建界面);安卓 11、12 记在本地,经 `AppLanguage.wrap` 套到各 Activity 的 `attachBaseContext` 和悬浮胶囊的 Compose 宿主,换了之后重建当前界面。
   Compose 里直接用 `stringResource`;界面以外算文字的地方(状态文案、通知、任务服务、胶囊的数据、工具的说法)用 `tr` / `trPlural`(`app/i18n/UiText.kt`),取的是按 App 语言的资源,JVM 单测里换成直接读资源文件的 `ResFileTexts`(断言中文的测试装 `ChineseTexts`,真机测试用 `ChineseUi` 临时把应用语言换成简体中文)。
   数量用复数资源,日期、星期、月份按 `uiLocale()` 写。
-  工具的说法以工具声明里的中文 label 为键查资源(`ToolLabels.TOOL_LABELS`)。
+  工具的说法按工具的动作(`Verb`)查资源(`ToolLabels.BY_VERB`;同一动作在不同界面说法不同的按工具名查 `BY_NAME`)。每个内置工具都要有对应条目(`ToolLabelsTest` 核对),只有插件等外来工具显示声明里的 label 或工具名。
   只翻界面:内置的 App 知识、技能、提示词照旧是中文;模型写的回答、提问、标题跟着用户说话的语言。

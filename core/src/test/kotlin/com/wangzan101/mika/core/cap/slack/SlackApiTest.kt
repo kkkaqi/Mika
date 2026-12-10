@@ -146,6 +146,27 @@ class SlackApiTest {
         }
     }
 
+    /** 长回复切成几条时每一条都挂在同一个消息列里,返回的仍是第一条的 ts。 */
+    @Test fun longReplyKeepsEveryPartInTheThread() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"1.1"}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"1.2"}"""))
+            val api = SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/'))
+            val text = "a".repeat(3900) + "\n\n" + "b".repeat(100)
+            val ts = api.postMessage("xoxb-1234567890-1234567890-abcdefghij", "C1", text, threadTs = "111.222")
+            assertEquals("1.1", ts)
+            assertEquals(2, server.requestCount)
+            repeat(2) {
+                val body = server.takeRequest().body.readUtf8()
+                assertTrue(body, body.contains("\"thread_ts\":\"111.222\""))
+            }
+        } finally {
+            server.shutdown()
+        }
+    }
+
     @Test fun deleteMessageCallsChatDelete() = runTest {
         val server = MockWebServer()
         server.start()

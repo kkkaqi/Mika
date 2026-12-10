@@ -157,6 +157,25 @@ class ToolLabels(tools: () -> ToolIndex = ::knownTools, legacy: () -> LegacyName
             Verb.MiniAppRun to R.string.tool_miniapp_run,
             Verb.MiniAppUndo to R.string.tool_miniapp_undo,
             Verb.MiniAppSave to R.string.tool_miniapp_save,
+            Verb.OpenLink to R.string.tool_open_link,
+            Verb.SpawnAgent to R.string.tool_spawn_agent,
+            Verb.ScheduleTask to R.string.tool_schedule_task,
+            Verb.ProfileEdit to R.string.tool_profile_edit,
+            Verb.DoEach to R.string.tool_do_each,
+            Verb.HistoryRead to R.string.tool_history_read,
+            Verb.NoticesRead to R.string.tool_notices_read,
+            Verb.ViewUserScreen to R.string.tool_view_user_screen,
+            Verb.ViewPastScreens to R.string.tool_view_past_screens,
+            Verb.Describe to R.string.tool_describe_screen,
+            Verb.FindVisually to R.string.tool_find_visually,
+            Verb.Script to R.string.tool_web_script,
+            // 经 MCP 的调用在界面上说连接器名,这里只管网页上的鼠标键盘操作
+            Verb.Interact to R.string.tool_web_interact,
+            Verb.TaskMemorySearch to R.string.tool_task_memory_search,
+            Verb.TaskMemoryTimeline to R.string.tool_task_memory_timeline,
+            Verb.TaskMemoryStep to R.string.tool_task_memory_step,
+            Verb.ListDeviceDirectoryHints to R.string.tool_list_directory_hints,
+            Verb.UpdateDeviceDirectoryDescription to R.string.tool_update_directory_description,
         )
     }
 }

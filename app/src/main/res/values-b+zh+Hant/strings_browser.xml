@@ -132,4 +132,10 @@
     <string name="browser_ask_web">網頁</string>
     <string name="browser_ask_app">App</string>
     <string name="browser_ask_handling">頁面交給你了，處理好了點「處理好了」。</string>
+    <string name="browser_app_link_ask_named">要在「%1$s」中開啟嗎？</string>
+    <string name="browser_app_link_ask_any">要在其他應用程式中開啟嗎？</string>
+    <string name="browser_app_link_body">這個網頁想開啟一個應用程式。</string>
+    <string name="browser_app_link_store_body">網頁要開啟的應用程式還沒安裝，要去應用程式商店看看嗎？</string>
+    <string name="browser_app_link_open">開啟</string>
+    <string name="browser_app_link_none">手機上沒有能開啟這個連結的應用程式。</string>
 </resources>
