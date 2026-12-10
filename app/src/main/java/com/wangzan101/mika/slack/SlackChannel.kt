@@ -127,8 +127,8 @@ class SlackChannel(
      * 重连后补收离线期间漏掉的主人消息:取上次收过的那条之后的私信历史,走和实时消息同一个入口
      * ([stageIncoming]),按 ts 去重。只有消息列外的消息(Slack 的历史接口不含列里的回复)。
      */
-    internal suspend fun catchUp(account: SlackAccount) {
-        val after = store.catchUpCursor() ?: return
+    internal suspend fun catchUp(account: SlackAccount, after: String? = store.catchUpCursor()) {
+        if (after == null) return
         for (message in api.historyAfter(account.botToken, account.dmChannelId, after)) stageIncoming(message, account)
     }
 

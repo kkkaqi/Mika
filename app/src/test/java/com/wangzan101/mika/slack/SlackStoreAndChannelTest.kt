@@ -248,6 +248,10 @@ class SlackStoreAndChannelTest {
             val account = checkNotNull(store.current())
             channel.stageIncoming(dm("Ev1", "seen live").copy(ts = "1700000000.000100"), account)
             channel.drainIncoming(account)
+            store.groups.set(ChannelGroupPolicy(allowGroupMentions = true))
+            channel.stageIncoming(mention("EvGroup", "U_OWNER", "<@U_BOT> another task", "1700000003.001000"), account)
+            channel.drainIncoming(account)
+            received.clear()
             server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
                 {"type":"message","user":"U_BOT","bot_id":"B1","text":"reply","ts":"1700000002.000100"},
                 {"type":"message","user":"U_OWNER","text":"second","ts":"1700000001.000200"},
@@ -263,7 +267,7 @@ class SlackStoreAndChannelTest {
 
             val request = server.takeRequest()
             assertTrue(request.path!!.startsWith("/api/conversations.history?channel=D_DM&oldest=1700000000.000100"))
-            assertEquals(listOf("seen live", "first", "second"), received.map { (it as ChannelInput.Text).text })
+            assertEquals(listOf("first", "second"), received.map { (it as ChannelInput.Text).text })
         } finally {
             server.shutdown()
         }

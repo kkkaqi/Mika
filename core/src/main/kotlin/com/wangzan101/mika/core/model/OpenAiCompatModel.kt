@@ -57,6 +57,11 @@ class OpenAiCompatModel(
     private val maxTokens = OutputLimit.known(capabilities)
     /** 服务端拒过的可选字段([OPTIONAL_FIELDS]),之后不再发。每个任务建一个模型,可能几个协程同时用。 */
     private val rejectedFields: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    /**
+     * 这个端点的非流式回复认了「要调用工具」(`finishReason: tool_calls`)却给不出 `tool_calls`
+     * (AgentScope Platform 一类兼容端点的非流式通道转换有缺陷)。置位后所有请求都走流式,流式通道是完整的。
+     */
+    private val streamForToolCalls = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private fun resolveKey(): String? = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
 
@@ -72,6 +77,19 @@ class OpenAiCompatModel(
     }
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
+        // 这个端点认了「要调用工具」却不给 tool_calls(见 [streamForToolCalls]):流式通道是完整的,
+        // 改用流式重发一次,并把这点的请求都改走流式,之后不再浪费这一次非流式请求。
+        if (streamForToolCalls.get()) return completeStreaming(system, messages, tools) {}
+        val reply = completeOnce(system, messages, tools)
+        if (reply.stopReason == StopReason.ToolUse && reply.parts.none { it is Part.ToolCall }) {
+            streamForToolCalls.set(true)
+            return completeStreaming(system, messages, tools) {}
+        }
+        return reply
+    }
+
+    /** 一次非流式请求;回复其实是 SSE 时按流读完再拼。 */
+    private suspend fun completeOnce(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
         val single = SingleToolCall.active()
         val response = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
             withoutRejectedFields(tools, single) { omit -> HttpSupport.execute(http, request(system, messages, tools, stream = false, omit = omit, single = single, key = key)) }
@@ -104,9 +122,12 @@ class OpenAiCompatModel(
         }
         val (status, retryAfter, text) = response
         if (status !in 200..299) {
-            // 不支持流式传输的兼容端点仍可按原接口完成任务。
-            if (status == 400 && text.contains("stream", ignoreCase = true)) return complete(system, messages, tools).also {
-                it.parts.filterIsInstance<Part.Text>().joinToString("") { part -> part.text }.takeIf(String::isNotEmpty)?.let(onText)
+            // 不支持流式传输的兼容端点仍可按原接口完成任务;但已经因为非流式缺 tool_calls 改用流式的端点
+            // 两条路都不成,直接报错,别在两者之间来回重发
+            if (status == 400 && text.contains("stream", ignoreCase = true) && !streamForToolCalls.get()) {
+                return complete(system, messages, tools).also {
+                    it.parts.filterIsInstance<Part.Text>().joinToString("") { part -> part.text }.takeIf(String::isNotEmpty)?.let(onText)
+                }
             }
             throw mapError(status, retryAfter, text)
         }
@@ -318,7 +339,13 @@ class OpenAiCompatModel(
             ReasoningVia.fields.firstNotNullOfOrNull { via ->
                 (msg[via.field!!] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }?.let { it to via }
             }?.let { (t, via) -> parts += thinking(t, via) }
-            when (val content = msg["content"]) {
+            // 有的兼容端点(AgentScope Platform)的非流式回复用 camelCase 字段:正文在 `stringContent`,
+            // `content` 给的是空串(不是 null),所以按「空就换下一个」取
+            val content = when (val c = msg["content"]) {
+                is JsonPrimitive -> c.takeIf { !it.contentOrNull.isNullOrEmpty() } ?: msg["stringContent"]
+                else -> c ?: msg["stringContent"]
+            }
+            when (content) {
                 is JsonArray -> {
                     val chunks = ContentChunks.of(content)
                     if (chunks.thinking.isNotEmpty() && parts.isEmpty()) parts += thinking(chunks.thinking, ReasoningVia.ThinkingChunks)
@@ -327,7 +354,7 @@ class OpenAiCompatModel(
                 is JsonPrimitive -> content.contentOrNull?.takeIf { it.isNotEmpty() }?.let { parts += Part.Text(it) }
                 else -> {}
             }
-            (msg["tool_calls"] as? JsonArray)?.forEach { el ->
+            ((msg["tool_calls"] ?: msg["toolCalls"]) as? JsonArray)?.forEach { el ->
                 val c = el.jsonObject
                 val fn = c["function"]!!.jsonObject
                 parts += Part.ToolCall(
@@ -337,7 +364,8 @@ class OpenAiCompatModel(
                     fn["arguments"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: "{}",
                 )
             }
-            val finish = (choice["finish_reason"] as? JsonPrimitive)?.contentOrNull
+            // 同上:认 `finish_reason`,也认 camelCase 的 `finishReason`
+            val finish = ((choice["finish_reason"] ?: choice["finishReason"]) as? JsonPrimitive)?.contentOrNull
             Refusal.check(finish == Refusal.CHAT_FINISH || !(msg["refusal"] as? JsonPrimitive)?.contentOrNull.isNullOrEmpty())
             val stop = when (finish) {
                 "stop" -> StopReason.EndTurn
@@ -356,16 +384,18 @@ class OpenAiCompatModel(
 
     private fun parseUsage(el: JsonElement?): Usage? {
         val u = el as? JsonObject ?: return null
-        fun int(o: JsonObject?, k: String) = (o?.get(k) as? JsonPrimitive)?.intOrNull
+        // snake_case 是 OpenAI 的写法,camelCase(AgentScope Platform 一类的非流式回复)一起认
+        fun int(o: JsonObject?, vararg keys: String): Int? =
+            keys.firstNotNullOfOrNull { k -> (o?.get(k) as? JsonPrimitive)?.intOrNull }
         // 兼容接口有两种命中字段名;按字段是否存在取值
         val hit = int(u, "prompt_cache_hit_tokens")
         val miss = int(u, "prompt_cache_miss_tokens")
-        val inT = int(u, "prompt_tokens") ?: if (hit != null && miss != null) hit + miss else return null
-        val outT = int(u, "completion_tokens") ?: 0
-        val detail = int(u["prompt_tokens_details"] as? JsonObject, "cached_tokens")
+        val inT = int(u, "prompt_tokens", "promptTokens") ?: if (hit != null && miss != null) hit + miss else return null
+        val outT = int(u, "completion_tokens", "completionTokens") ?: 0
+        val detail = int(u["prompt_tokens_details"] as? JsonObject ?: u["promptTokensDetails"] as? JsonObject, "cached_tokens", "cachedTokens")
         val cached = maxOf(detail ?: 0, hit ?: 0).coerceAtMost(inT)
         // completion_tokens 含思考;有的服务商在 completion_tokens_details.reasoning_tokens 里单独报
-        val reasoning = (int(u["completion_tokens_details"] as? JsonObject, "reasoning_tokens") ?: 0).coerceIn(0, outT)
+        val reasoning = (int(u["completion_tokens_details"] as? JsonObject ?: u["completionTokensDetails"] as? JsonObject, "reasoning_tokens", "reasoningTokens") ?: 0).coerceIn(0, outT)
         return Usage(inT, outT, cached, reasoning, cacheReported = detail != null || hit != null)
     }
 }

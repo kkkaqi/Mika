@@ -155,7 +155,8 @@ class SlackApi(
             val payload = buildJsonObject {
                 put("channel", channelId)
                 put("text", chunk)
-                if (idx == 0 && !threadTs.isNullOrBlank()) {
+                // 切成几条时每条都挂进同一个消息列,不让后面几条落到频道顶层
+                if (!threadTs.isNullOrBlank()) {
                     put("thread_ts", threadTs)
                 }
             }.toString()

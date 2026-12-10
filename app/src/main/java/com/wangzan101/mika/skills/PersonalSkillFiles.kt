@@ -20,6 +20,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 /**
@@ -33,6 +34,14 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     private val pendingDir = File(dir, "skills/pending")
     private val archiveDir = File(dir, "skills/archive")
     private val journal = File(dir, "skills/changes.jsonl")
+
+    private val restoreDir = File(dir, "skills/restore-staging")
+
+    init {
+        restoreDir.listFiles().orEmpty()
+            .filter { it.isDirectory && PersonalSkills.NAME.matches(it.name) }
+            .forEach { finishRestore(it) }
+    }
 
     @Synchronized override fun list(): List<PersonalSkill> = readAll(personalDir)
 
@@ -131,7 +140,13 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         }.filter { ID.matches(it.id) && File(archiveDir, it.id).isDirectory }.toList() }?.asReversed() ?: emptyList()
     }
 
-    @Synchronized override fun restore(revision: String): Boolean {
+    @Synchronized override fun restore(revision: String): Boolean = try {
+        restoreRevision(revision)
+    } catch (_: IOException) {
+        false
+    }
+
+    private fun restoreRevision(revision: String): Boolean {
         if (!ID.matches(revision)) return false
         val row = journal.takeIf { it.exists() }?.useLines { lines -> lines.mapNotNull {
             runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull()
@@ -141,15 +156,32 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         val before = File(archiveDir, revision)
         if (!before.isDirectory || read(before, name) == null) return false
         val target = File(personalDir, name)
-        // 恢复前先把当前这份存一份,再把旧版拷回来——「撤销恢复」靠的就是这一份;它记在「restore」行里
-        val undo = UUID.randomUUID().toString()
-        if (target.isDirectory) target.copyRecursively(File(archiveDir, undo), overwrite = true)
-        log(undo, "restore", name, target.isDirectory, protect = revision)
-        // 整份换回旧版:当前这版多出来的附件不留(和 approve、putImported 一样),否则两版的脚本会一起同步进沙箱
-        target.deleteRecursively()
-        before.copyRecursively(target, overwrite = true)
-        changed()
-        return true
+        val stage = File(restoreDir, name)
+        if (!finishRestore(stage)) return false
+        try {
+            val next = File(stage, "next")
+            if (!before.copyRecursively(next)) return false
+            val existed = target.exists()
+            val undo = UUID.randomUUID().toString()
+            if (existed && !target.copyRecursively(File(archiveDir, undo))) return false
+            log(undo, "restore", name, existed, protect = revision)
+
+            personalDir.mkdirs()
+            if (existed && !target.renameTo(File(stage, "previous"))) return false
+            if (!next.renameTo(target)) return false
+            changed()
+            return true
+        } finally {
+            finishRestore(stage)
+        }
+    }
+
+    /** 如果替换未完成(包括进程中途退出),把挪开的版本放回去。 */
+    private fun finishRestore(stage: File): Boolean {
+        val previous = File(stage, "previous")
+        val target = File(personalDir, stage.name)
+        if (previous.exists() && !target.exists() && !previous.renameTo(target)) return false
+        return stage.deleteRecursively()
     }
 
     @Synchronized override fun files(name: String): List<String> =

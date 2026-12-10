@@ -90,6 +90,49 @@ class OpenAiCompatModelTest {
         assertEquals("function", j["tools"]!!.jsonArray[0].jsonObject["type"]!!.jsonPrimitive.content)
     }
 
+    /**
+     * AgentScope Platform 一类的兼容端点:非流式回复认了 `finishReason: tool_calls`,但 message 里根本没有 `tool_calls`,
+     * 字段全是 camelCase。不能把这种回复当成「没调用工具」(探测会判成模型不支持工具),要改用流式重发;
+     * 这点记在这个模型上,之后的请求直接走流式,不再多花一次非流式请求。
+     */
+    @Test fun nonStreamReplyClaimingToolCallsFallsBackToStreamingOnce() = runTest {
+        fun toolStream() = MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
+            listOf(
+                """{"choices":[{"index":0,"delta":{"role":"assistant","content":""}}]}""",
+                """{"choices":[{"index":0,"delta":{"tool_calls":[{"id":"call_1","type":"function","index":0,"function":{"name":"ping","arguments":""}}]}}]}""",
+                """{"choices":[{"index":0,"delta":{"tool_calls":[{"type":"function","index":0,"function":{"arguments":"{}"}}]}}]}""",
+                """{"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}""",
+                "[DONE]",
+            ).joinToString("") { "data: $it\n\n" },
+        )
+        val m = model()
+        val tools = listOf(ToolSpec("ping", "d", """{"type":"object"}"""))
+
+        server.enqueue(ok("""{"id":"x","model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"","stringContent":""},"finishReason":"tool_calls"}],"usage":{"promptTokens":290,"completionTokens":38,"totalTokens":328}}"""))
+        server.enqueue(toolStream())
+        val first = m.complete("sys", user, tools)
+        assertTrue(first.parts.contains(Part.ToolCall("call_1", "ping", "{}")))
+        assertEquals(StopReason.ToolUse, first.stopReason)
+        assertEquals("false", body()["stream"]!!.jsonPrimitive.content)
+        assertEquals("true", body()["stream"]!!.jsonPrimitive.content)
+
+        // 第二次直接走流式:只花一次请求
+        server.enqueue(toolStream())
+        val second = m.complete("sys", user, tools)
+        assertTrue(second.parts.contains(Part.ToolCall("call_1", "ping", "{}")))
+        assertEquals("true", body()["stream"]!!.jsonPrimitive.content)
+        assertEquals(3, server.requestCount)
+    }
+
+    /** camelCase 的非流式回复:正文在 `stringContent`,usage 用 `promptTokens` 一类,照常读出来。 */
+    @Test fun camelCaseReplyFieldsAreRead() = runTest {
+        server.enqueue(ok("""{"choices":[{"message":{"role":"assistant","content":"","stringContent":"你好"},"finishReason":"stop"}],"usage":{"promptTokens":12,"completionTokens":2,"totalTokens":14}}"""))
+        val r = model().complete("sys", user, emptyList())
+        assertEquals(listOf(Part.Text("你好")), r.parts)
+        assertEquals(StopReason.EndTurn, r.stopReason)
+        assertEquals(Usage(12, 2), r.usage)
+    }
+
     @Test fun omitsToolsAndAuthWhenEmpty() = runTest {
         server.enqueue(ok("""{"choices":[{"finish_reason":"length","message":{"content":"x"}}]}"""))
         val r = model(key = null).complete("s", user, emptyList())

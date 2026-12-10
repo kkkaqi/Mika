@@ -1182,6 +1182,8 @@ class ConversationStoreTest {
         s.append("b", Turn("订票", "好了", "succeeded"))
         s.setDeskParent("child", "a")
         s.append("child", Turn("子任务", "好", "succeeded"))
+        // 列表按对话文件的修改时间排,文件时间只精确到内核时钟刻度,c 可能和它们同一刻度写成:先把这几个改成更早的固定时间
+        listOf("a", "b", "child").forEachIndexed { i, id -> java.io.File(dir, "$id.json").setLastModified(1_000L * (i + 1)) }
         assertEquals(setOf("a", "b"), s.list().map { it.id }.toSet())
         val loaded = reads
 

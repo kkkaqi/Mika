@@ -102,13 +102,14 @@ class SlackRuntime(
 
     override suspend fun runSession(connected: () -> Unit) {
         val account = store.current()?.takeIf { it.enabled } ?: return
+        val catchUpFrom = store.catchUpCursor()
         coroutineScope {
             val wakeInbox = Channel<Unit>(Channel.CONFLATED)
             val inbox = launch {
                 var replayPending = true
                 for (signal in wakeInbox) {
                     // 每次连上的第一轮先补收离线期间的消息;补不到不挡实时收件
-                    if (replayPending) try { channel.catchUp(account) } catch (e: CancellationException) { throw e }
+                    if (replayPending) try { channel.catchUp(account, catchUpFrom) } catch (e: CancellationException) { throw e }
                         catch (e: Exception) { Log.w(tag, "Slack catch-up failed", e) }
                     channel.drainIncoming(account, replayPending)
                     replayPending = false

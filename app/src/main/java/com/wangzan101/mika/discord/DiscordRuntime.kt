@@ -165,7 +165,7 @@ class DiscordRuntime(
         )
         stop()
         store.saveAccount(account)
-        store.acknowledge(message.id)
+        store.acknowledge(message.id, privateMessage = true)
         runCatching { api.sendMessage(token, message.channelId, confirmationText, message.id) }
         ensureRunning()
         account

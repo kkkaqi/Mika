@@ -93,4 +93,10 @@ class AppAccessScreenLogicTest {
         assertEquals("Traditional Chinese", classifierLanguage(Locale.TRADITIONAL_CHINESE))
         assertEquals("English", classifierLanguage(Locale.ENGLISH))
     }
+
+    @Test
+    fun classifierLanguageUsesRegionOnlyForChineseWithoutScript() {
+        assertEquals("English", classifierLanguage(Locale.forLanguageTag("en-HK")))
+        assertEquals("Simplified Chinese", classifierLanguage(Locale.forLanguageTag("zh-Hans-HK")))
+    }
 }
