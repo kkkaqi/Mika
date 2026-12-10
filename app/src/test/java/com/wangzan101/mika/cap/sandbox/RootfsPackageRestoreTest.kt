@@ -12,7 +12,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-/** 就绪的运行环境补装升级时没装完的包:网络不通留着清单,下载失败继续补装,无法解析的包才放弃。 */
+/** 就绪的运行环境补装升级时没装完的包:网络不通留着清单,下载失败(网络问题)留着重试,其它原因装不上的包放弃。 */
 class RootfsPackageRestoreTest {
     @get:Rule val tmp = TemporaryFolder()
     @get:Rule val texts = ChineseTexts()
@@ -68,7 +68,7 @@ class RootfsPackageRestoreTest {
         var online = false
         val installer = RootfsInstaller(dirs, state, bundle, runApk = { args ->
             commands += args
-            if (args.first() == "update" || online) 0 to "" else 1 to "ERROR: temporary network error"
+            if (args.first() == "update" || online) 0 to "" else 1 to "ERROR: ffmpeg-6.1.1-r8: temporary error (try again later)"
         })
 
         installer.install { _, _ -> }
@@ -83,19 +83,22 @@ class RootfsPackageRestoreTest {
     }
 
     @Test
-    fun afterBatchConflictOnlyTemporarilyFailedPackagesRemain() = runBlocking {
-        ready("ffmpeg\ngone-in-new-alpine\ngit\n")
+    fun onlyNetworkFailuresStayForRetryOtherFailuresAreDropped() = runBlocking {
+        ready("ffmpeg\nclashes\nbad-script\ngit\nvim\n")
         val installer = RootfsInstaller(dirs, state, bundle, runApk = { args ->
             when {
                 args.first() == "update" -> 0 to ""
-                "gone-in-new-alpine" in args -> 1 to "ERROR: unable to select packages:"
-                "git" in args -> 1 to "ERROR: temporary network error"
+                args.size > 3 -> 1 to "ERROR: clashes-1.0-r0: trying to overwrite usr/bin/x owned by ffmpeg-6.1.1-r8."
+                "clashes" in args -> 1 to "ERROR: clashes-1.0-r0: trying to overwrite usr/bin/x owned by ffmpeg-6.1.1-r8."
+                "bad-script" in args -> 1 to "ERROR: bad-script-1.0-r0.post-install: script exited with error 1"
+                "git" in args -> 1 to "ERROR: git-2.45.2-r0: DNS lookup error"
+                "vim" in args -> 1 to "ERROR: vim-9.1-r0: operation timed out"
                 else -> 0 to ""
             }
         })
 
         installer.install { _, _ -> }
-        assertEquals("git\n", pending.readText())
+        assertEquals("git\nvim\n", pending.readText())
     }
 
     @Test

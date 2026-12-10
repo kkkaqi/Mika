@@ -54,10 +54,33 @@ internal val InstallStep.label: String get() = when (this) {
 }
 
 /**
+ * apk 失败输出里表示网络、下载临时出问题的字样(apk-tools 2 的 `apk_error_str`,libfetch 的错误都映射到这些;
+ * 最后几条是 musl `strerror` 直接给出的套接字错误)。出现这些就值得下次再试,其它失败(选不出包、文件冲突、安装脚本出错等)重试也不会好。
+ */
+private val TRANSIENT_APK_ERRORS = listOf(
+    "network connection aborted",
+    "could not connect to server",
+    "network error",
+    "DNS lookup error",
+    "remote server returned error",
+    "operation timed out",
+    "temporary error",
+    "package mentioned in index not found",
+    "Connection reset by peer",
+    "Host is unreachable",
+    "Network unreachable",
+    "Network is down",
+)
+
+/** 这次 apk 失败是不是网络、下载这类下次可能就好的临时问题。 */
+internal fun isTransientApkFailure(output: String): Boolean =
+    TRANSIENT_APK_ERRORS.any { output.contains(it, ignoreCase = true) }
+
+/**
  * 准备运行环境:检查 → 解出自带的根文件系统 → 配置 → 同步技能 → 完成。不联网。
  * 每步完成记进 [SandboxState],下次从记录那一步的下一步开始;失败时状态为 Broken(原因)并抛出。
  * 自带的版本变了(Mika 升级)就重新解包:解到新目录,校验通过后换上,工作区和家目录([SandboxDirs.home])不动;
- * 用户自己 `apk add` 过的包在允许联网时重装;下不到索引(网络不通)就留着清单下次再试,下到了就每个包都有定论。
+ * 用户自己 `apk add` 过的包在允许联网时重装;下不到索引或下载失败(网络问题)就留着清单下次再试,其它原因装不上的包放弃。
  *
  * 参数除 [dirs]、[state]、[bundle] 外是测试用的接缝,默认值即真机行为。
  */
@@ -229,7 +252,11 @@ class RootfsInstaller(
         }
     }
 
-    /** 索引或下载临时失败就留待下次；只有 APK 明确拒绝选包时才逐个隔离无法解析的包。 */
+    /**
+     * 先下索引:下不到算网络不通,整份留着。下到了先一起装(`apk add` 全有或全无);失败是网络、下载这类临时问题就整份留着下次再试,
+     * 否则逐个装:逐个失败也只有临时问题留下,其余(新版 Alpine 里没有了、改名了、文件冲突、安装脚本出错等)记日志放弃,
+     * 不让一个坏包拖住其他包、也不无限重试。
+     */
     private suspend fun restore(apk: suspend (List<String>) -> Pair<Int, String>, packages: List<String>): List<String> {
         val (updated, updateOut) = apk(listOf("update", "-q"))
         if (updated != 0) {
@@ -238,26 +265,22 @@ class RootfsInstaller(
         }
         val (code, out) = apk(listOf("add", "-q") + packages)
         if (code == 0) return emptyList()
-        if (!selectionFailed(out)) {
-            Log.w(TAG, "package installation failed ($code), keeping $packages for later: ${out.takeLast(2000)}")
+        if (isTransientApkFailure(out)) {
+            Log.w(TAG, "package download failed ($code), keeping $packages for later: ${out.takeLast(2000)}")
             return packages
         }
         if (packages.size == 1) {
-            Log.w(TAG, "dropping unresolvable user package $packages: ${out.takeLast(2000)}")
+            Log.w(TAG, "dropping user package $packages ($code): ${out.takeLast(2000)}")
             return emptyList()
         }
         return packages.filter { name ->
-            val (exitCode, output) = apk(listOf("add", "-q", name))
-            if (exitCode == 0) return@filter false
-            val keep = !selectionFailed(output)
-            Log.w(TAG, if (keep) "keeping $name for later: ${output.takeLast(2000)}"
-                else "dropping unresolvable user package $name: ${output.takeLast(2000)}")
+            val (c, o) = apk(listOf("add", "-q", name))
+            if (c == 0) return@filter false
+            val keep = isTransientApkFailure(o)
+            Log.w(TAG, if (keep) "keeping $name for later ($c): ${o.takeLast(2000)}" else "dropping user package $name ($c): ${o.takeLast(2000)}")
             keep
         }
     }
-
-    private fun selectionFailed(output: String): Boolean =
-        output.lineSequence().any { it.trim() == "ERROR: unable to select packages:" }
 
     private fun writePending(packages: List<String>) {
         AtomicFiles.write(pendingPackages, packages.joinToString("\n", postfix = "\n"), durable = true)
