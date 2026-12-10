@@ -8,6 +8,7 @@ import android.util.Log
 import com.wangzan101.mika.settings.NetProxyStore
 import com.wangzan101.mika.core.cap.sandbox.RootfsExtractor
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
+import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -181,7 +182,7 @@ class RootfsInstaller(
             val extra = userPackages(readWorld(dirs.rootfs), readWorld(fresh))
             // 和上次没重装完的合在一起(中途被杀、换上后又从解包重来时,旧的那份已经是新的了)
             val pending = (readPending() + extra).distinct()
-            if (pending.isNotEmpty()) pendingPackages.writeText(pending.joinToString("\n", postfix = "\n"))
+            if (pending.isNotEmpty()) writePending(pending)
             Files.move(dirs.rootfs.toPath(), old.toPath(), StandardCopyOption.ATOMIC_MOVE)
         }
         Files.move(fresh.toPath(), dirs.rootfs.toPath(), StandardCopyOption.ATOMIC_MOVE)
@@ -213,13 +214,14 @@ class RootfsInstaller(
         reinstallUserPackages()
     }
 
-    /** 重装待重装清单里的包;网络不通(或中途出错)时清单留着下次再试,否则这次之后删掉清单。 */
+    /** 重装待重装清单里的包,只把还需要重试的包留给下次。 */
     private suspend fun reinstallUserPackages() {
         val apk = runApk?.takeIf { restoreDue } ?: return
         try {
             val packages = readPending()
-            if (packages.isNotEmpty() && !restore(apk, packages)) return
-            Files.deleteIfExists(pendingPackages.toPath())
+            val remaining = if (packages.isEmpty()) packages else restore(apk, packages)
+            if (remaining.isEmpty()) Files.deleteIfExists(pendingPackages.toPath())
+            else if (remaining != packages) writePending(remaining)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -227,27 +229,38 @@ class RootfsInstaller(
         }
     }
 
-    /**
-     * 先下索引:下不到算网络不通,返回 false(整份留着)。下到了,每个包这次都有定论:先一起装(`apk add` 全有或全无),
-     * 不行再逐个装,逐个也装不上的(新版 Alpine 里没有了、改名了、冲突等)记日志放弃,不让一个坏包拖住其他包、也不无限重试。
-     */
-    private suspend fun restore(apk: suspend (List<String>) -> Pair<Int, String>, packages: List<String>): Boolean {
+    /** 索引或下载临时失败就留待下次；只有 APK 明确拒绝选包时才逐个隔离无法解析的包。 */
+    private suspend fun restore(apk: suspend (List<String>) -> Pair<Int, String>, packages: List<String>): List<String> {
         val (updated, updateOut) = apk(listOf("update", "-q"))
         if (updated != 0) {
             Log.w(TAG, "package index unreachable ($updated), keeping $packages for later: ${updateOut.takeLast(2000)}")
-            return false
+            return packages
         }
         val (code, out) = apk(listOf("add", "-q") + packages)
-        if (code == 0) return true
+        if (code == 0) return emptyList()
+        if (!selectionFailed(out)) {
+            Log.w(TAG, "package installation failed ($code), keeping $packages for later: ${out.takeLast(2000)}")
+            return packages
+        }
         if (packages.size == 1) {
-            Log.w(TAG, "dropping user package $packages ($code): ${out.takeLast(2000)}")
-            return true
+            Log.w(TAG, "dropping unresolvable user package $packages: ${out.takeLast(2000)}")
+            return emptyList()
         }
-        for (p in packages) {
-            val (c, o) = apk(listOf("add", "-q", p))
-            if (c != 0) Log.w(TAG, "dropping user package $p ($c): ${o.takeLast(2000)}")
+        return packages.filter { name ->
+            val (exitCode, output) = apk(listOf("add", "-q", name))
+            if (exitCode == 0) return@filter false
+            val keep = !selectionFailed(output)
+            Log.w(TAG, if (keep) "keeping $name for later: ${output.takeLast(2000)}"
+                else "dropping unresolvable user package $name: ${output.takeLast(2000)}")
+            keep
         }
-        return true
+    }
+
+    private fun selectionFailed(output: String): Boolean =
+        output.lineSequence().any { it.trim() == "ERROR: unable to select packages:" }
+
+    private fun writePending(packages: List<String>) {
+        AtomicFiles.write(pendingPackages, packages.joinToString("\n", postfix = "\n"), durable = true)
     }
 
     private fun readPending(): List<String> = if (pendingPackages.isFile) worldEntries(pendingPackages.readText()) else emptyList()
