@@ -131,7 +131,8 @@ class NetworkCaptureDeviceTest {
     fun waitChecksBeyondTheReadPageLimit() = runBlocking<Unit> {
         js("""
             const filler = document.createElement('nav');
-            filler.textContent = 'navigation text '.repeat(2200);
+            // 约 22 万字,超过原来按 20 万字读整页的上限;目标在最后,只读前 20 万字会白等、误判已消失
+            filler.textContent = 'navigation text '.repeat(14000);
             document.body.prepend(filler);
             const banner = document.createElement('aside');
             banner.id = 'long-page-banner';
