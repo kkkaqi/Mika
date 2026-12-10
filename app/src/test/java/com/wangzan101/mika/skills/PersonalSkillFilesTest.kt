@@ -11,10 +11,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeNoException
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -205,6 +208,41 @@ class PersonalSkillFilesTest {
         // 保留下来的旧版照样恢复得回来,而且是最新的那份
         assertTrue(f.restore(f.revisions("my-trip").first().id))
         assertTrue(files().get("my-trip")!!.markdown.endsWith("v8"))
+    }
+
+    @Test fun failedRestoreKeepsCurrentFilesAndHistory() {
+        val f = files()
+        val path = "scripts/old.py"
+        val current = "current".toByteArray()
+        f.putImported(skill("sample", body = "older"), mapOf(path to "older".toByteArray()))
+        f.putImported(skill("sample", body = "current"), mapOf("scripts/current.py" to current))
+        val revisions = f.revisions("sample")
+        val badFile = File(tmp.root, "skills/archive/${revisions.first().id}/$path").toPath()
+        Files.delete(badFile)
+        try {
+            Files.createSymbolicLink(badFile, badFile.resolveSibling("missing.py"))
+        } catch (e: IOException) {
+            assumeNoException(e)
+        } catch (e: UnsupportedOperationException) {
+            assumeNoException(e)
+        }
+
+        assertFalse(f.restore(revisions.first().id))
+        assertTrue(files().get("sample")!!.markdown.endsWith("current"))
+        assertArrayEquals(current, f.readFile("sample", "scripts/current.py"))
+        assertNull(f.readFile("sample", path))
+        assertEquals(revisions, f.revisions("sample"))
+    }
+
+    @Test fun reopensWithPreviousSkillAfterInterruptedSwap() {
+        val current = skill("sample", body = "current")
+        files().put(current)
+        val stage = File(tmp.root, "skills/restore-staging/sample").apply { mkdirs() }
+        File(stage, "next").mkdirs()
+        Files.move(File(tmp.root, "skills/personal/sample").toPath(), File(stage, "previous").toPath())
+
+        assertEquals(current, files().get("sample"))
+        assertFalse(stage.exists())
     }
 
     @Test fun prunedRevisionsDisappearFromHistoryAndJournal() {

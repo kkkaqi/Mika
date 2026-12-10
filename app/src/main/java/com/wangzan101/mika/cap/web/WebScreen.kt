@@ -181,6 +181,7 @@ class WebScreen(
 
     override suspend fun snapshot(): ScreenSnapshot {
         val tab = currentTab()?.takeIf { !it.crashed } ?: return emptySnapshot(currentTab())
+        attachFirst(tab)
         if (borrowed(tab)) unzoom(tab)
         val id = "w${tab.id}-${nextId()}"
         val snap = read(tab, id, id, fuse = true)
@@ -680,6 +681,23 @@ class WebScreen(
         )
     }
 
+    /**
+     * 这个标签还没连过 DevTools(页面弹出的窗口、内存回收后重新加载的、从浏览器页借来或收下的):先连上、等页面安静,再读、再操作。
+     * 页面在连上之前已按退路加载过时,第一次连上会为换成桌面版(或选定的语言)重新加载一次;不先等完,
+     * 读到的编号、发出的点击就落在正在重新加载的页面上(点击落空)。连不上(这台手机没有 DevTools)立刻返回。
+     */
+    internal suspend fun attachFirst(tab: WebTab) {
+        if (tab.devtools.targetId(tab) != null) return
+        if (tab.devtools.awaitSession(tab) != null && !tab.crashed && !tab.destroyed) settle(tab)
+    }
+
+    /** 本任务此刻的标签;不是任务的网页端口(没有标签池)为 null。 */
+    internal suspend fun tabsNow(): List<TabInfo>? {
+        val p = pool ?: return null
+        val t = taskId ?: return null
+        return withContext(Dispatchers.Main) { p.list(t) }
+    }
+
     override suspend fun tabs(): List<TabInfo> {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         return withContext(Dispatchers.Main) { pool.list(taskId!!) }
@@ -690,10 +708,9 @@ class WebScreen(
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         // 当前页面在用户手上:不切走(切走会把它从接管界面里换下来)
         pool.current(taskId!!)?.takeIf { pool.isLocked(it.id) }?.let { throw WebTabHandedOver(it.id) }
-        return withContext(Dispatchers.Main) {
-            pool.switchTo(taskId!!, tabId) ?: return@withContext null
-            pool.list(taskId).firstOrNull { it.tabId == tabId }
-        }
+        val tab = withContext(Dispatchers.Main) { pool.switchTo(taskId!!, tabId) } ?: return null
+        attachFirst(tab)
+        return withContext(Dispatchers.Main) { pool.list(taskId!!).firstOrNull { it.tabId == tabId } }
     }
 
     /** 只能关本任务的标签。 */

@@ -77,7 +77,8 @@ internal object ScreenReader {
                 clippedBounds = listOf(normalize(rect.left, width), normalize(rect.top, height),
                     normalize(rect.right, width), normalize(rect.bottom, height))
                 val usable = rect.width() >= MIN_SIZE && rect.height() >= MIN_SIZE
-                // 只能长按的(列表里按住才出菜单的一行)也给编号,不然自己没字的行拿不到编号、长按无处下手
+                // 只能长按的(列表里按住才出菜单的一行)也给编号,不然自己没字的行拿不到编号、长按无处下手;
+                // 它没名字也不可点,元素表靠 longClickable 留下它(ScreenJson),窗口树的节点上也标出来
                 val interactive = n.isClickable || n.isLongClickable || editable || n.isScrollable
                 if (usable && (own != null || interactive)) {
                     val label = labelOf(n, own)
@@ -96,6 +97,7 @@ internal object ScreenReader {
                             // 输入框总带上资源 ID:回车前要靠它认出搜索框(名字常常只是推荐词)
                             resourceId = if (label.isEmpty() || editable) readableResourceId(rid) else null,
                             clickable = n.isClickable, editable = editable, scrollable = n.isScrollable,
+                            longClickable = n.isLongClickable,
                             hint = own != null && showingHint(n),
                             focused = n.isFocused,
                             secret = n.isPassword,
@@ -122,6 +124,7 @@ internal object ScreenReader {
                 hintText = n.hintText?.toString()?.takeUnless { it.isBlank() },
                 resourceId = n.viewIdResourceName,
                 clickable = n.isClickable, editable = editable, scrollable = n.isScrollable,
+                longClickable = n.isLongClickable,
                 checkable = n.isCheckable, checked = n.isChecked, selected = n.isSelected,
                 enabled = n.isEnabled, focused = n.isFocused, secret = n.isPassword,
                 wheel = isWheel(n),
