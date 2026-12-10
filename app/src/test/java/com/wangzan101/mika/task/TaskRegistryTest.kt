@@ -180,11 +180,11 @@ class TaskRegistryTest {
     }
 
     @Test fun channelMessageIsExecutedOnlyOnceAndKeepsItsReplyAddress() {
-        val peer = ChannelPeer("wechat", "owner", "thread")
+        val peer = ChannelPeer("slack", "owner", "thread", group = "group", replyReference = "123.1")
         val first = registry.tryStart("thread", "任务", queueInConversation = true,
             channelPeer = peer, channelMessageId = "message-1")
         val duplicate = registry.tryStart("thread", "任务", queueInConversation = true,
-            channelPeer = peer, channelMessageId = "message-1")
+            channelPeer = peer.copy(replyReference = null), channelMessageId = "message-1")
         assertTrue(first is StartResult.Started)
         assertSame(StartResult.DuplicateChannelMessage, duplicate)
         val key = (first as StartResult.Started).run.key

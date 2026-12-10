@@ -245,7 +245,7 @@ class TaskService : Service() {
             ACTION_START_CHANNEL -> {
                 val peer = ChannelPeer(intent.getStringExtra(EXTRA_CHANNEL_ID).orEmpty(),
                     intent.getStringExtra(EXTRA_PEER_ID).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION).orEmpty(),
-                    intent.getStringExtra(EXTRA_PEER_GROUP))
+                    intent.getStringExtra(EXTRA_PEER_GROUP), intent.getStringExtra(EXTRA_PEER_REPLY_REFERENCE))
                 begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), peer.threadId,
                     provenance = RunProvenance(RunOrigin.Channel, Attendance.Reachable),
                     channelPeer = peer, channelMessageId = intent.getStringExtra(EXTRA_CHANNEL_MESSAGE_ID))
@@ -424,6 +424,7 @@ class TaskService : Service() {
         internal const val EXTRA_PEER_ID = "peer_id"
         /** 群里那一轮的群 id(见 ChannelPeer.group);私聊不带。 */
         internal const val EXTRA_PEER_GROUP = "peer_group"
+        internal const val EXTRA_PEER_REPLY_REFERENCE = "peer_reply_reference"
         internal const val EXTRA_TRIGGER_CHANNEL_THREAD = "trigger_channel_thread"
         internal const val EXTRA_CHANNEL_MESSAGE_ID = "channel_message_id"
         internal const val EXTRA_ANSWER = "answer"
@@ -568,6 +569,7 @@ class TaskService : Service() {
                         if (channelPeer != null && !checking) putExtra(EXTRA_CHANNEL_ID, channelPeer.channelId)
                             .putExtra(EXTRA_PEER_ID, channelPeer.peerId).putExtra(EXTRA_TRIGGER_CHANNEL_THREAD, channelPeer.threadId)
                             .putExtra(EXTRA_PEER_GROUP, channelPeer.group)
+                            .putExtra(EXTRA_PEER_REPLY_REFERENCE, channelPeer.replyReference)
                     })
             } catch (e: Exception) {
                 TriggerHandoffWake.release()
@@ -581,7 +583,7 @@ class TaskService : Service() {
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_CHANNEL)
                 .putExtra(EXTRA_GOAL, PageValues.plain(goal)).putExtra(EXTRA_CONVERSATION, peer.threadId)
                 .putExtra(EXTRA_CHANNEL_ID, peer.channelId).putExtra(EXTRA_PEER_ID, peer.peerId).putExtra(EXTRA_PEER_GROUP, peer.group)
-                .putExtra(EXTRA_CHANNEL_MESSAGE_ID, messageId))
+                .putExtra(EXTRA_PEER_REPLY_REFERENCE, peer.replyReference).putExtra(EXTRA_CHANNEL_MESSAGE_ID, messageId))
         }
 
         /** 电脑交来的任务([RemoteTaskHub]):记在 [conversation] 这个对话里,来源记成 MCP。 */

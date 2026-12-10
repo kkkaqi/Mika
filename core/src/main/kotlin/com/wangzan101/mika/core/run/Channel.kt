@@ -9,7 +9,14 @@ import kotlinx.serialization.Serializable
  * 每个人的任务、提问、停止各在各的对话里,别人的消息答不了、停不了、也取消不了另一个人的。私聊时 [group] 为 null。
  */
 @Serializable
-data class ChannelPeer(val channelId: String, val peerId: String, val threadId: String, val group: String? = null)
+data class ChannelPeer(
+    val channelId: String,
+    val peerId: String,
+    val threadId: String,
+    val group: String? = null,
+    /** 群消息触发任务时确定的回复位置:Slack 消息列 ts 或 Discord 原消息 id。 */
+    val replyReference: String? = null,
+)
 
 sealed interface Delivery {
     val id: String

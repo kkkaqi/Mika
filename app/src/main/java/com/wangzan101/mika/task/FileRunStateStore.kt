@@ -71,6 +71,7 @@ class FileRunStateStore(
             r.channelPeer?.let { peer -> put("channelPeer", buildJsonObject {
                 put("channelId", peer.channelId); put("peerId", peer.peerId); put("threadId", peer.threadId)
                 peer.group?.let { put("group", it) }
+                peer.replyReference?.let { put("replyReference", it) }
             }) }
             put("channelMessageId", r.channelMessageId)
             put("userText", r.userText)
@@ -92,7 +93,7 @@ class FileRunStateStore(
         return runCatching {
             ChannelPeer(peer.getValue("channelId").jsonPrimitive.content,
                 peer.getValue("peerId").jsonPrimitive.content, peer.getValue("threadId").jsonPrimitive.content,
-                peer["group"]?.jsonPrimitive?.contentOrNull)
+                peer["group"]?.jsonPrimitive?.contentOrNull, peer["replyReference"]?.jsonPrimitive?.contentOrNull)
         }.getOrNull()
     }
 

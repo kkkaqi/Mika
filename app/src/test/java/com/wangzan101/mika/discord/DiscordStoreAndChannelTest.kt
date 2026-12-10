@@ -326,7 +326,7 @@ class DiscordStoreAndChannelTest {
     }
 
     /** 频道里那一轮的图片结果和文字一样引用 @Mika 的那条;私聊里没有可引用的来源,不带。 */
-    @Test fun guildImageResultsQuoteTheMentionLikeTextDoes() = runTest {
+    @Test fun anotherMentionDoesNotRetargetEarlierTextOrImage() = runTest {
         val server = MockWebServer()
         server.start()
         try {
@@ -341,9 +341,16 @@ class DiscordStoreAndChannelTest {
                 DiscordApi(OkHttpClient(), baseUrl = server.url("/api/v10").toString().trimEnd('/')),
                 store, sent, { 1024L }, { "images failed" },
             )
-            channel.start(ChannelInputSink { })
+            val received = mutableListOf<ChannelInput>()
+            channel.start(ChannelInputSink { received += it })
             channel.handleIncoming(guild("g9", owner, "<@bot1> 画只猫"))
-            val inGuild = groupPeer(DiscordChannel.ID, "owner1", "chan1")
+            val inGuild = received.single().peer
+            channel.handleIncoming(guild("g10", owner, "<@bot1> another task"))
+            assertEquals(inGuild.threadId, received.last().peer.threadId)
+            server.enqueue(MockResponse().setBody("""{"id":"m1","channel_id":"chan1"}"""))
+            assertEquals(SendOutcome.Delivered, channel.send(inGuild, Delivery.Result("result:first", inGuild.threadId, "First result")))
+            val reply = server.takeRequest().body.readUtf8()
+            assertTrue(reply, reply.contains("\"message_id\":\"g9\""))
             val image = Delivery.Image(RunDeliveryIds.result("run-1"), inGuild.threadId, "/workspace/out/cat.png", "cat.png", 3)
             repeat(2) { server.enqueue(MockResponse().setBody("""{"id":"m2","channel_id":"chan1"}""")) }
 
