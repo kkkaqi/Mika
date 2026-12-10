@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.safety.verify
 
+import com.wangzan101.mika.core.model.takeLastWhole
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.screen.observation.InputHints
 import com.wangzan101.mika.core.screen.observation.ObsKind
 import com.wangzan101.mika.core.screen.observation.Observation
@@ -178,7 +180,7 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
         private fun clip(kind: ObsKind, t: String): String = when (kind) {
             ObsKind.Read, ObsKind.Reply, ObsKind.UserSaid, ObsKind.Attachment -> t.take(READ_CHARS)
             ObsKind.Output, ObsKind.Fact ->
-                if (t.length <= OUTPUT_CHARS) t else t.take(OUTPUT_CHARS * 3 / 4) + "\n…(中间省略)…\n" + t.takeLast(OUTPUT_CHARS / 4)
+                if (t.length <= OUTPUT_CHARS) t else t.takeWhole(OUTPUT_CHARS * 3 / 4) + "\n…(中间省略)…\n" + t.takeLastWhole(OUTPUT_CHARS / 4)
         }
     }
 }

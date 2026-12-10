@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.AttachedPage
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.core.miniapp.PageValues
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.core.screen.user.UserScreenMessage
 import java.util.Locale
@@ -180,7 +181,7 @@ class ExportDocumentBuilder(
     private fun clip(text: String?, content: ExportContent): String? {
         val redacted = text?.let { redact(it, content) } ?: return null
         if (redacted.length <= MAX_TOOL_TEXT) return redacted
-        return redacted.take(MAX_TOOL_TEXT) + " …(" + String.format(Locale.ROOT, labels.truncated, redacted.length) + ")"
+        return redacted.takeWhole(MAX_TOOL_TEXT) + " …(" + String.format(Locale.ROOT, labels.truncated, redacted.length) + ")"
     }
 
     private data class ParsedMessage(

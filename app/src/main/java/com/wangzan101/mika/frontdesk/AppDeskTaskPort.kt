@@ -7,6 +7,7 @@ import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.frontdesk.DeskTaskPort
 import com.wangzan101.mika.core.frontdesk.DispatchOutcome
+import com.wangzan101.mika.core.model.takeWhole
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -27,13 +28,6 @@ internal const val CARRIED_FILES = "用户之前在对话里发过的文件,已�
 
 /** 派出去的任务这么久还没在任务服务里登记(服务没起来、被挡下),当成没开始。 */
 const val DESK_START_TIMEOUT_MS = 60_000L
-
-/** 取前 [max] 个 char,不把一个字符(表情等占两个 char 的)切成两半。 */
-internal fun String.takeWhole(max: Int): String {
-    if (length <= max) return this
-    val end = if (max > 0 && this[max - 1].isHighSurrogate() && this[max].isLowSurrogate()) max - 1 else max
-    return substring(0, end)
-}
 
 /** 端口眼里一件在跑或排队的后台任务;产品里包着 [com.wangzan101.mika.task.TaskRun]。 */
 interface DeskRun {

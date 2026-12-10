@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.run.record
 
 import com.wangzan101.mika.core.learn.replay.Anchors
 import com.wangzan101.mika.core.learn.replay.Selector
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.model.usage.TaskCost
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -296,10 +297,10 @@ sealed interface RunEvent {
         /** 运行记录里写的地方:App 是包名,站点是「网站 域名」(和以往的记录同一写法)。 */
         fun placeLabel(p: Place?): String? = p?.let { if (it.kind == com.wangzan101.mika.core.screen.observation.PlaceKind.Site) "网站 ${it.name}" else it.name }
 
-        fun clip(s: String): String = if (s.length <= MAX_FIELD) s else s.take(MAX_FIELD) + "…(已截短)"
+        fun clip(s: String): String = if (s.length <= MAX_FIELD) s else s.takeWhole(MAX_FIELD) + "…(已截短)"
 
         fun clipResult(s: String): String =
-            if (s.length <= MAX_RESULT) s else s.take(MAX_RESULT) + "…(已截短,原长 ${s.length} 字)"
+            if (s.length <= MAX_RESULT) s else s.takeWhole(MAX_RESULT) + "…(已截短,原长 ${s.length} 字)"
     }
 }
 

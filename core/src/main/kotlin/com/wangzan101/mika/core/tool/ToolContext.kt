@@ -11,6 +11,7 @@ import com.wangzan101.mika.core.screen.vision.VisionService
 import com.wangzan101.mika.core.screen.visual.Shots
 import com.wangzan101.mika.core.capability.CapabilityKey
 import com.wangzan101.mika.core.learn.knowledge.BundledScripts
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.trigger.Scheduled
 import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.ScheduleAdmin
@@ -148,4 +149,4 @@ internal class ToolContext(
 }
 
 /** 模型写的申报字段截短到界面原样显示得下。 */
-internal fun capField(s: String): String = s.trim().let { if (it.length <= CONFIRM_FIELD_MAX) it else it.take(CONFIRM_FIELD_MAX - 1) + "…" }
+internal fun capField(s: String): String = s.trim().let { if (it.length <= CONFIRM_FIELD_MAX) it else it.takeWhole(CONFIRM_FIELD_MAX - 1) + "…" }

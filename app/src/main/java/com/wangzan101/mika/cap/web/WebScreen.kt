@@ -782,7 +782,6 @@ class WebScreen(
             val met = n.awaitIdle(timeoutMs - (clock() - start))
             return WaitOutcome(met, clock() - start, url(tab))
         }
-        val want = collapse(value.orEmpty())
         val deadline = start + timeoutMs
         while (true) {
             if (tab.crashed) throw WebTabCrashed(tab.id)
@@ -790,10 +789,7 @@ class WebScreen(
                 WaitKind.URL_CONTAINS -> url(tab).orEmpty().contains(value.orEmpty(), ignoreCase = true)
                 else -> {
                     dialogGuard(tab)
-                    // 读整页:「请稍候」遮罩、提示条常不在主内容区里,只读主内容区会白等或误判已消失
-                    val raw = script(tab).readPage(WAIT_TEXT_CHARS, 0, scroll = false, whole = true)
-                    val text = (runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()?.get("text") as? JsonPrimitive)?.content.orEmpty()
-                    collapse(text).contains(want, ignoreCase = true) == (kind == WaitKind.TEXT_PRESENT)
+                    script(tab).containsText(value.orEmpty()) == (kind == WaitKind.TEXT_PRESENT)
                 }
             }
             if (met || clock() >= deadline) return WaitOutcome(met, clock() - start, url(tab))
@@ -920,7 +916,6 @@ class WebScreen(
         const val BACKGROUND_CRASHED = "the page crashed while loading"
         const val BACKGROUND_DOWNLOAD = "the address is a file download, not a page"
         const val BACKGROUND_DIALOG = "the page opened a JavaScript dialog while loading"
-        const val WAIT_TEXT_CHARS = 200_000
         /** 问页面要下载名是一次脚本往返,通常几十毫秒;页面卡住时不为它拖住动作结果。 */
         const val DOWNLOAD_NAMING_CAP_MS = 1_500L
         const val POLL_MS = 100L

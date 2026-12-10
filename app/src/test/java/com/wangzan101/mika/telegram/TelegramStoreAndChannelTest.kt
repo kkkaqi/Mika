@@ -309,4 +309,33 @@ class TelegramStoreAndChannelTest {
         assertEquals(listOf("777"), store.pending().map { it.peer.peerId })
         second.close()
     }
+
+    @Test
+    fun `a bare group mention with nothing attached is ignored without an unsupported notice`() = runBlocking {
+        store.saveAccount(testAccount)
+        store.setEnabled(true)
+        store.groups.set(ChannelGroupPolicy(allowGroupMentions = true))
+        val received = mutableListOf<ChannelInput.Text>()
+        val notices = mutableListOf<Delivery.Notice>()
+        val api = TelegramApi(OkHttpClient(), baseUrl = server.url("/").toString().trimEnd('/'))
+        val channel = TelegramChannel(store, api, log = {}, reportImageFailure = { _, n -> notices += n })
+        val reg = channel.start(ChannelInputSink { if (it is ChannelInput.Text) received += it })
+        server.enqueue(
+            MockResponse().setBody(
+                """{
+                    "ok": true,
+                    "result": [
+                        {"update_id": 60, "message": {"message_id": 1, "from": {"id": 777, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "@mika_test_bot"}},
+                        {"update_id": 61, "message": {"message_id": 2, "from": {"id": 777, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "@mika_test_bot", "reply_to_message": {"message_id": 9, "from": {"id": 999, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "look at this"}}}
+                    ]
+                }""",
+            ),
+        )
+        channel.pollOnce()
+        // 只 @ 了一下什么也没带:不回「暂不支持」,也不落盘;@ 的同时引用了别人的消息,照常收下引用的内容
+        assertTrue(notices.map { it.text }.toString(), notices.isEmpty())
+        assertEquals(listOf("look at this"), received.map { it.text })
+        assertEquals(62L, store.offset())
+        reg.close()
+    }
 }

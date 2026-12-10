@@ -32,6 +32,7 @@
     String: String,
     lower: uncurry(String.prototype.toLowerCase),
     strSlice: uncurry(String.prototype.slice),
+    strIndexOf: uncurry(String.prototype.indexOf),
     strReplace: uncurry(String.prototype.replace),
     strTrim: uncurry(String.prototype.trim),
     strSplit: uncurry(String.prototype.split),
@@ -669,9 +670,7 @@
     return main ? { el: main, chrome: false } : { el: D.body || D.documentElement, chrome: true };
   }
 
-  // [whole]:读整页可见的字(含导航、页脚、主内容区外的提示条和遮罩),等字出现或消失用;平时只读主内容区
-  function extract(maxChars, offset, whole) {
-    var root = whole ? { el: D.body || D.documentElement, chrome: false } : contentRoot();
+  function visibleText(root) {
     var lines = [];
     var line = '';
     function flush() {
@@ -707,7 +706,23 @@
     }
     walk(root.el);
     flush();
-    var text = I.join(lines, '\n');
+    return I.join(lines, '\n');
+  }
+
+  function fullPageRoot() {
+    return { el: D.body || D.documentElement, chrome: false };
+  }
+
+  // 在分页之前匹配整页可见文字,含主内容区外的提示条和遮罩。
+  function containsText(value) {
+    var root = fullPageRoot();
+    if (!root.el) return null;
+    return I.strIndexOf(I.lower(collapse(visibleText(root))), I.lower(collapse(value))) >= 0;
+  }
+
+  function extract(maxChars, offset, whole) {
+    var root = whole ? fullPageRoot() : contentRoot();
+    var text = visibleText(root);
     var start = Math.max(0, Math.min(offset, text.length));
     var end = Math.min(text.length, start + maxChars);
 
@@ -1252,6 +1267,7 @@
     navStatus: navStatus,
     scrollState: scrollState,
     startRead: startRead,
+    containsText: containsText,
     startDigest: startDigest,
     startLazy: startLazy,
     endLazy: endLazy,

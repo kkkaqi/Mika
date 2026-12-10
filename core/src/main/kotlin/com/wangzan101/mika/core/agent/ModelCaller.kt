@@ -68,6 +68,8 @@ internal class ModelCaller(
     /** 本任务里主模型最初的错误、和每个链上模型先犯的错误(整条链失败时的说法用,MK-1 第 2 批);[reset] 清空。 */
     private var headError: ModelError? = null
     private val trialLog = ArrayList<Pair<Int, ModelError>>()
+    /** 本任务里因限流冷却先跳过、还没回头问的链上下标([ModelRetry.skipCooling]);[reset] 清空。 */
+    private val skippedCooling = ArrayList<Int>()
 
     /** 最近一次主模型调用实际用的模型:切到备援后就是备援;[routed] 按它记账。 */
     var lastMainUsed: ChatModel = model
@@ -98,6 +100,7 @@ internal class ModelCaller(
         chainIndex = 0
         headError = null
         trialLog.clear()
+        skippedCooling.clear()
         lastMainUsed = model
         compressors.values.forEach { it.forget() }
         producers.clear()
@@ -192,6 +195,7 @@ internal class ModelCaller(
      * 问 [using](默认主模型):发出的是给它看的那份历史([viewFor])压缩后的副本。
      * 问主模型时走主模型链:[complete] 放弃(重试耗尽或不可重试)且 [Failover] 说换,就换链上下一个再问;
      * 链用完、或 [Failover] 说不换,原样抛出,失败说法和没有备援时一样。问别的模型照旧单发。
+     * 链上的模型还在限流冷却时先跳过、问后面的,规则和前台 [RetryingChatModel] 共用 [ModelRetry.skipCooling]。
      */
     suspend fun ask(history: List<Message>, specs: List<ToolSpec>, step: Int, using: ChatModel = model, onText: ((String) -> Unit)? = null): ModelReply =
         askRouted(history, specs, step, using, onText).first
@@ -206,6 +210,15 @@ internal class ModelCaller(
         // 后面的步直接由备援起问,主模型的错不在手边,靠这份记录才拼得回整条链的说法。
         while (true) {
             val current = chain[chainIndex]
+            // 和前台同一条规则([ModelRetry.skipCooling]):它还在限流冷却、要等的超过换模型的门槛,
+            // 后面还没问过的里有不用等这么久的,先问后面的;后面的都没答出来再回头问它
+            val untried = (chainIndex + 1 until chain.size).filter { i -> trialLog.none { it.first == i } }
+            if (ModelRetry.skipCooling(current.name, untried.map { chain[it].name })) {
+                skippedCooling += chainIndex
+                emit(RunEvent.State(now(), "model_switch", "${current.name} -> ${chain[untried.first()].name} cooling"))
+                chainIndex = untried.first()
+                continue
+            }
             try {
                 val result = complete(
                     viewFor(history, current), specs, current.asPool(), retry, step, onText,
@@ -216,7 +229,11 @@ internal class ModelCaller(
             } catch (e: ModelError) {
                 if (trialLog.none { it.first == chainIndex }) trialLog += chainIndex to e
                 if (chainIndex == 0 && headError == null) headError = e
-                val next = Failover.nextIndex(e, chainIndex, chainProviderIds, chain.size) ?: throw terminalError(e)
+                val next = Failover.nextIndex(e, chainIndex, chainProviderIds, chain.size)
+                    // 链走到头:回头问因冷却跳过的,这个错误允许换到它才换
+                    ?: skippedCooling.firstOrNull { Failover.nextIndex(e, it - 1, chainProviderIds, it + 1) == it }
+                        ?.also { skippedCooling.remove(it) }
+                    ?: throw terminalError(e)
                 onText?.invoke("")
                 emit(RunEvent.State(now(), "model_switch", "${current.name} -> ${chain[next].name} ${RetryPolicy.label(e)}"))
                 chainIndex = next

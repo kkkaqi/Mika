@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.assembly
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.tool.AgentTool
 
@@ -81,7 +82,7 @@ object DeskToolIndex {
         val sentence = SENTENCE.find(text)?.groupValues?.get(1) ?: text
         val line = sentence.replace(WHITESPACE, " ").trim()
         if (line.length <= MAX_LINE_CHARS) return line
-        val cut = line.take(MAX_LINE_CHARS)
+        val cut = line.takeWhole(MAX_LINE_CHARS)
         return cut.substringBeforeLast(' ', cut).trimEnd() + "…"
     }
 

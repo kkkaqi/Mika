@@ -108,6 +108,32 @@ class ModelCallerChainTest {
         assertEquals(4, main.calls)
     }
 
+    /** 任务主循环和前台同一条规则:主模型在别处撞了限流还在冷却,新任务先问备援、不干等;备援答不出再回头等主模型。 */
+    @Test fun coolingPrimaryIsSkippedForBackupThenRevisited() = runTest {
+        RateLimitGovernor.reset { testScheduler.currentTime }
+        try {
+            RateLimitGovernor.reportRateLimited("main-cooling", 30_000L)
+            val main = Scripted("main-cooling", null)
+            val backup = Scripted("backup-cooling", null)
+            val caller = caller(main, listOf(backup))
+            caller.ask(history, emptyList(), step = 1)
+            assertEquals(0L, testScheduler.currentTime)
+            assertEquals(0, main.calls)
+            assertSame(backup, caller.lastMainUsed)
+
+            // 备援答不出:回头等主模型冷却完再问它
+            caller.reset("")
+            backup.fail = ModelError.QuotaExceeded()
+            caller.ask(history, emptyList(), step = 1)
+            assertEquals(2, backup.calls)
+            assertEquals(1, main.calls)
+            assertSame(main, caller.lastMainUsed)
+            assertEquals(30_000L, testScheduler.currentTime)
+        } finally {
+            RateLimitGovernor.reset()
+        }
+    }
+
     @Test fun chainExhaustionSurfacesPrimaryError() = runTest {
         // 整条链都失败:主消息是主模型最初的错误,备援的错误进记录(MK-1 第 2 批;第 1 批是直接交出主错误)。
         val mainErr = ModelError.Server(500)

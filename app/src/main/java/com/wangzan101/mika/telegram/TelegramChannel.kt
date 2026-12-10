@@ -140,6 +140,9 @@ class TelegramChannel(
                     // 群里只认 @Mika 或回复 Mika 的消息;别的消息不落盘、不回话
                     body = ChannelGroupMentions.extractTelegramGroupText(message.userText(), account.botUsername,
                         isReplyToBot = message.replyToMessage?.from?.id == account.botId) ?: continue
+                    if (ChannelGroupMentions.isBareMention(body,
+                            hasAttachments = directImageOf(message) != null || message.hasNonImageAttachment(),
+                            quotesMessage = message.replyToMessage != null)) continue
                     peer = store.groups.peer(ID, sender.id.toString(), message.chat.id.toString()) ?: continue
                 }
                 else -> continue

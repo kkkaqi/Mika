@@ -108,7 +108,7 @@ class SlackChannel(
     private fun addressed(message: SlackMessage, account: SlackAccount): Pair<ChannelPeer, String>? = when (message.channelType) {
         "im" -> ChannelPeer(ID, message.userId, message.channelId) to message.text.trim()
         SLACK_MENTION -> ChannelGroupMentions.extractUserIdMention(message.text, account.botUserId)
-            ?.takeIf { it.isNotEmpty() || message.files.isNotEmpty() }
+            ?.takeUnless { ChannelGroupMentions.isBareMention(it, hasAttachments = message.files.isNotEmpty(), quotesMessage = false) }
             ?.let { body ->
                 val reply = message.threadTs?.takeIf { it.isNotBlank() } ?: message.ts.takeIf { it.isNotBlank() }
                 store.groups.peer(ID, message.userId, message.channelId)?.copy(replyReference = reply)?.let { it to body }

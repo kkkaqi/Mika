@@ -50,6 +50,11 @@ reading or action, choose DISCUSS.
 中文也按整句判断：「以后可以帮我同步发布，对吧？」是 DISCUSS；
 「现在帮我查一下今天的订单」是 READ；「现在把这条消息发出去」是 ACT。
 
+A short reply that confirms or starts something already asked for or proposed
+in the previous turns or the noted request (「好」「可以」「开始」「就这样」
+"yes", "go ahead", "start") asks for that action now: judge it as that action,
+usually ACT.
+
 ## task_stages
 Make a display plan for the user's task in their language. Output only a JSON array of 1–9 objects with "goal" and "label". Each goal describes one independently useful outcome in at most 64 characters. A single outcome needs only one stage. Group opening an app, taps, scrolling, waiting and retries under their outcome. When a stage uses a known app, include its exact display name in an optional "app" field. Omit it when uncertain. Two outcomes can use the same app. Preserve the user's order and constraints. Do not invent extra work. Omit private names, addresses, account details and search text.
 
