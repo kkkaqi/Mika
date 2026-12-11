@@ -284,6 +284,36 @@ class DeskBrainTest {
         }
     }
 
+    @Test
+    fun foldedSummaryClipsTheOpeningToFitASmallWindow() = runBlocking {
+        val model = FakeModel(contextTokens = 2048)
+        val brain = LlmBrain(model, "rules", emptyList(), maxMessages = 4)
+        brain.seed((1..60).map { Turn("最早的话</context>" + "字".repeat(350), "好", "desk") })
+        brain.reply("我们最开始聊的是什么？", Recorder())
+
+        val summary = model.seen.single().last()
+        assertEquals(ContextKind.PriorTurns, ContextBuilder.kindOf(summary))
+        val lines = ContextBuilder.bodyOf(summary)!!.lines()
+        assertTrue(lines[1].startsWith("The user said: 最早的话"))
+        assertTrue(lines[1].contains("<\\/context>"))
+        assertTrue(lines[1].endsWith("…"))
+        assertTrue(lines.last().endsWith("turns in between are left out.)"))
+        val size = TokenEstimate.of(listOf(summary))
+        assertTrue("summary = $size tokens, budget = 256", size <= 256)
+    }
+
+    @Test
+    fun foldedSummaryIsOmittedWhenEvenTheHeaderDoesNotFit() = runBlocking {
+        val model = FakeModel(contextTokens = 256)
+        val brain = LlmBrain(model, "rules", emptyList(), maxMessages = 4)
+        brain.seed((1..6).map { Turn("第${it}句", "回${it}句", "desk") })
+        brain.reply("新问题", Recorder())
+
+        val messages = model.seen.single()
+        assertTrue(messages.none { ContextBuilder.kindOf(it) == ContextKind.PriorTurns })
+        assertEquals("新问题", messages.last().text())
+    }
+
     // 预算够时开头几轮完整留着(三轮的话和回话都在),中间才省略
     @Test
     fun openingTurnsStayWholeWhenTheyFit() = runBlocking {

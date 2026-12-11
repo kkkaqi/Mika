@@ -88,7 +88,7 @@ class LlmBrain(
 
     /**
      * 历史开头被截掉的话折成的行(见 [trim]):最早的 [FOLDED_HEAD_TURNS] 轮固定留在 [foldedHead],之后的按先后进 [foldedTail];
-     * 放不下时从中间丢(先丢 [foldedTail] 最早的),「我们最开始聊的是什么」聊多久都答得上。[foldedNote] 是它们缓存成的尾注。
+     * 放不下时从中间丢(先丢 [foldedTail] 最早的)。[foldedNote] 是在预算内渲染并缓存的尾注。
      */
     private val foldedHead = mutableListOf<String>()
     private val foldedTail = ArrayDeque<String>()
@@ -104,7 +104,7 @@ class LlmBrain(
     private var foldedLeftOut = false
     private var foldedLeftOutTurns = 0
 
-    /** 折出来的摘要尾注:只在新的一行折进来时重算一次;没折过话时为 null。 */
+    /** 折出来的摘要尾注:只在新的一行折进来时重算一次。 */
     private var foldedNote: Message? = null
 
     /** 摘要外壳和标题的固定成本,口径同 [TokenEstimate.cost](未取整)。 */
@@ -306,7 +306,9 @@ class LlmBrain(
             message.role == Role.Assistant -> REPLIED
             else -> return
         }
-        val line = prefix + if (text.length <= FOLDED_LINE_MAX_CHARS) text else text.takeWhole(FOLDED_LINE_MAX_CHARS) + "…"
+        val excerpt = if (text.length <= FOLDED_LINE_MAX_CHARS) text else text.takeWhole(FOLDED_LINE_MAX_CHARS) + "…"
+        // 按最终会发给模型的转义文字计费。
+        val line = prefix + ContextBuilder.escapeBody(excerpt)
         // 开头几轮收满了(下一轮的用户话来了)就封住:之后的都进中间那段
         if (said && foldedHeadTurns >= FOLDED_HEAD_TURNS) foldedHeadClosed = true
         if (foldedHeadClosed) foldedTail.addLast(line) else {
@@ -354,13 +356,24 @@ class LlmBrain(
         return ceil(foldedFixedCost + leftOut + foldedCost + (lines - 1) * foldedNewlineCost) <= foldedMaxTokens
     }
 
-    /** 把折起来的行排成一条参考尾注:开头几轮、中间省略了几轮、之后留下的(内容已在 [fold] 里按预算收好);没折过话时为 null。 */
+    /** 按预算生成参考尾注；窗口很小时截短开头，连开头和外壳都放不下时省掉尾注。 */
     private fun renderFolded(): Message? {
         if (foldedHead.isEmpty() && foldedTail.isEmpty()) return null
+        val leftOut = if (foldedLeftOut) leftOutLine() else null
+        val head = if (foldedFits()) foldedHead else {
+            // fold 已丢掉其它行，只剩一直保留的第一行。给标题、换行和省略提示先留位置。
+            val first = foldedHead.single()
+            val prefix = if (first.startsWith(SAID)) SAID else REPLIED
+            val omittedCost = leftOut?.let { TokenEstimate.cost(it) + foldedNewlineCost } ?: 0.0
+            val room = foldedMaxTokens - foldedFixedCost - foldedNewlineCost - omittedCost - TokenEstimate.cost(prefix)
+            val excerpt = TokenEstimate.clip(first.removePrefix(prefix), room.toInt())
+            if (excerpt.isEmpty()) return null
+            listOf(prefix + excerpt)
+        }
         val body = buildList {
             add(FOLDED_HEADER)
-            addAll(foldedHead)
-            if (foldedLeftOut) add(leftOutLine())
+            addAll(head)
+            if (leftOut != null) add(leftOut)
             addAll(foldedTail)
         }.joinToString("\n")
         return Message(
