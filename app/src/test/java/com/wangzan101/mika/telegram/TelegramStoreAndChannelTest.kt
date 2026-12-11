@@ -12,8 +12,10 @@ import com.wangzan101.mika.channel.ChannelGroupPolicy
 import com.wangzan101.mika.settings.KeyCipher
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -280,6 +282,74 @@ class TelegramStoreAndChannelTest {
         // 余下两张也跟着第一条记成已处理,更新重发时不会再各起一个任务
         assertTrue(store.hasMessage("tg-777-2"))
         assertTrue(store.hasMessage("tg-777-3"))
+        reg.close()
+    }
+
+    @Test
+    fun `unrelated updates do not split a Telegram album`() = runBlocking {
+        store.saveAccount(testAccount)
+        store.setEnabled(true)
+        val images = RecordingImageFiles()
+        val received = mutableListOf<ChannelInput.Text>()
+        val api = TelegramApi(OkHttpClient(), baseUrl = server.url("/").toString().trimEnd('/'))
+        val channel = TelegramChannel(store, api, log = {}, imageFiles = images)
+        val reg = channel.start(ChannelInputSink {
+            if (it is ChannelInput.Text) {
+                received += it
+                channel.acknowledge(it.messageId)
+            }
+        })
+        val first = albumUpdate(90, 1, "p1", caption = "compare these")
+        val unrelated = """{"update_id":91,"message":{"message_id":3,"from":{"id":789,"is_bot":false},"chat":{"id":789,"type":"private"},"text":"other chat"}}"""
+        val second = albumUpdate(92, 2, "p2")
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val body = kotlinx.serialization.json.Json.parseToJsonElement(request.body.readUtf8())
+                val offset = (body as kotlinx.serialization.json.JsonObject)["offset"]?.toString()?.toLongOrNull() ?: 0L
+                val available = if (server.requestCount == 1) listOf(90L to first, 91L to unrelated)
+                    else listOf(90L to first, 91L to unrelated, 92L to second)
+                return MockResponse().setBody(updatesBody(*available.filter { it.first >= offset }.map { it.second }.toTypedArray()))
+            }
+        }
+
+        channel.pollOnce()
+        if (store.offset() <= 92L) channel.pollOnce()
+
+        assertEquals(listOf(listOf("p1", "p2")), images.batches.map { batch -> batch.map { (it as DownloadTelegramImage).fileId } })
+        assertEquals(1, received.size)
+        reg.close()
+    }
+
+    @Test
+    fun `album on consecutive full and partial pages survives reopening the store`() = runBlocking {
+        store.saveAccount(testAccount)
+        store.setEnabled(true)
+        val images = RecordingImageFiles()
+        val received = mutableListOf<ChannelInput.Text>()
+        val api = TelegramApi(OkHttpClient(), baseUrl = server.url("/").toString().trimEnd('/'))
+        val sink = ChannelInputSink { if (it is ChannelInput.Text) received += it }
+        val firstChannel = TelegramChannel(store, api, log = {}, imageFiles = images)
+        val firstReg = firstChannel.start(sink)
+        val firstPage = listOf(albumUpdate(1, 1, "p1", caption = "both photos")) +
+            (2..100).map { """{"update_id":$it}""" }
+        server.enqueue(MockResponse().setBody(updatesBody(*firstPage.toTypedArray())))
+
+        firstChannel.pollOnce()
+        assertEquals(101L, store.offset())
+        assertTrue(received.isEmpty())
+        firstReg.close()
+
+        val reopened = TelegramStore(tmp.root.resolve("tg"), passThroughCipher)
+        val nextChannel = TelegramChannel(reopened, api, log = {}, imageFiles = images)
+        val reg = nextChannel.start(sink)
+        val nextPage = updatesBody(albumUpdate(101, 2, "p2"))
+        repeat(2) { server.enqueue(MockResponse().setBody(nextPage)) }
+        nextChannel.pollOnce()
+
+        assertEquals(1, received.size)
+        assertTrue(received.single().text.startsWith("both photos"))
+        assertEquals(listOf("p1", "p2"), images.batches.single().map { (it as DownloadTelegramImage).fileId })
+        assertEquals(102L, reopened.offset())
         reg.close()
     }
 

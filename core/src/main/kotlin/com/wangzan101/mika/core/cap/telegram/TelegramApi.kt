@@ -438,6 +438,8 @@ class TelegramApi(
         const val MAX_CAPTION_CHARS = 1024
         const val MAX_DOWNLOAD_BYTES = 20L * 1024 * 1024
         const val DEFAULT_POLL_TIMEOUT_SEC = 30
+        /** Telegram getUpdates 默认和最大分页大小。 */
+        const val MAX_UPDATE_PAGE_SIZE = 100
 
         fun sanitizeToken(raw: String): String {
             val trimmed = raw.trim()

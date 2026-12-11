@@ -2,6 +2,7 @@ package com.wangzan101.mika.telegram
 
 import com.wangzan101.mika.channel.ChannelGroups
 import com.wangzan101.mika.core.cap.telegram.TelegramAccount
+import com.wangzan101.mika.core.cap.telegram.TelegramUpdate
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.settings.KeyCipher
@@ -29,6 +30,7 @@ private data class TelegramState(
     val pending: List<PendingTelegramMessage> = emptyList(),
     val recentSources: List<IndexedTelegramMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
+    val bufferedAlbumUpdates: List<TelegramUpdate> = emptyList(),
 )
 
 @Serializable
@@ -131,10 +133,13 @@ class TelegramStore(
 
     @Synchronized fun offset(): Long = state.offset
 
-    @Synchronized fun saveOffset(value: Long, expectedAccount: TelegramAccount? = null) {
-        if (expectedAccount != null && (account != expectedAccount || !state.enabled)) return
-        if (value <= state.offset) return
-        val next = state.copy(offset = value)
+    @Synchronized internal fun bufferedAlbumUpdates(): List<TelegramUpdate> = state.bufferedAlbumUpdates
+
+    /** 相册跨页时先把已收到的部分和 offset 一起落盘，再向 Telegram 确认这一页。 */
+    @Synchronized internal fun savePoll(offset: Long, albums: List<TelegramUpdate>, expectedAccount: TelegramAccount) {
+        if (account != expectedAccount || !state.enabled) return
+        val next = state.copy(offset = maxOf(state.offset, offset), bufferedAlbumUpdates = albums)
+        if (next == state) return
         saveState(next)
         state = next
     }
