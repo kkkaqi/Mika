@@ -5,6 +5,7 @@ import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.RunPhase
 import com.wangzan101.mika.core.run.RunStore
 import com.wangzan101.mika.core.run.StoredRun
+import com.wangzan101.mika.core.run.neverStartedScheduled
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -57,7 +58,15 @@ class FileRunStateStore(
 
     @Synchronized override fun save(record: StoredRun) {
         // 先写盘再改内存(和送达账本一样):写失败时内存仍和盘上一致
-        val next = LinkedHashMap(records).apply { put(record.id, record) }
+        val next = LinkedHashMap(records)
+        val key = record.triggerWindowKey
+        if (key != null && record.id !in next) {
+            // 恢复后新运行登记时，才在同一次写盘里结束同一时段的旧排队记录。
+            next.replaceAll { _, old ->
+                if (old.triggerWindowKey == key && old.neverStartedScheduled) old.copy(phase = RunPhase.Ended) else old
+            }
+        }
+        next[record.id] = record
         // 未结束的记录不能丢；终态只留最近的，账本才不会随使用无限增长
         val retained = retainRecent(next, maxEnded, listOf(record.id)) { it.phase.isTerminal() }
         file.parentFile?.mkdirs()

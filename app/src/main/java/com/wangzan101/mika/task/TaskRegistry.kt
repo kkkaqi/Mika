@@ -56,7 +56,8 @@ class TaskCenter<R : Any>(
     @Synchronized
     fun tryStart(conversationId: String, goal: String, queueInConversation: Boolean = false,
         channelPeer: ChannelPeer? = null, channelMessageId: String? = null,
-        followUp: QueuedFollowUp? = null, epoch: Long = 0): StartResult<R> {
+        followUp: QueuedFollowUp? = null, epoch: Long = 0,
+        triggerWindowKey: String? = null, triggerCondition: String? = null): StartResult<R> {
         if (channelMessageId != null) {
             val source = channelPeer?.withoutReplyReference()
             if (store.all().any {
@@ -77,7 +78,8 @@ class TaskCenter<R : Any>(
         val sameWorkspaceActive = runs().any { workspaceOf(it) == workspace }
         val run = create(conversationId, goal)
         val record = StoredRun(RunId(keyOf(run)), conversationId, goal, RunPhase.Preparing,
-            channelPeer = channelPeer, channelMessageId = channelMessageId, followUpId = followUp?.id, epoch = epoch)
+            triggerWindowKey = triggerWindowKey, channelPeer = channelPeer, channelMessageId = channelMessageId,
+            userText = triggerCondition, followUpId = followUp?.id, epoch = epoch)
         return if (!sameConversation && !sameWorkspaceActive && running.size < limit().max) {
             store.save(record)
             running += run

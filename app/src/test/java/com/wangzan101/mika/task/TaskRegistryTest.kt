@@ -40,7 +40,12 @@ class TaskRegistryTest {
 
     @Test fun scheduledRunsQueueBehindSameConversationEvenWithFreeParallelSlot() {
         val first = (registry.tryStart("a", "现在的任务") as StartResult.Started).run
-        val scheduled = registry.tryStart("a", "到点的任务", queueInConversation = true) as StartResult.Queued
+        val scheduled = registry.tryStart("a", "到点的任务", queueInConversation = true,
+            triggerWindowKey = "plan:1000", triggerCondition = "天气晴") as StartResult.Queued
+        val stored = registry.store.get(RunId(scheduled.run.key))!!
+        assertEquals(RunPhase.Queued, stored.phase)
+        assertEquals("plan:1000", stored.triggerWindowKey)
+        assertEquals("天气晴", stored.userText)
         assertEquals(listOf(first), registry.running())
         assertEquals(listOf(scheduled.run), registry.queued())
         assertEquals(listOf(scheduled.run), registry.onEnded(first))

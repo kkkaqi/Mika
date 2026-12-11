@@ -4,6 +4,7 @@ import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.RunPhase
 import com.wangzan101.mika.core.run.StoredRun
+import com.wangzan101.mika.core.run.neverStartedScheduled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,6 +12,36 @@ import org.junit.Test
 import java.nio.file.Files
 
 class FileRunStateStoreTest {
+    @Test fun recoveredScheduleReplacesItsQueuedRecordWhenTheNewRunIsSaved() {
+        val dir = Files.createTempDirectory("mika-run-store").toFile()
+        try {
+            val file = dir.resolve("runs.json")
+            val key = "plan:1000"
+            val original = StoredRun(RunId("queued"), "thread", "看天气", RunPhase.Queued, triggerWindowKey = key)
+            val other = original.copy(id = RunId("other"), triggerWindowKey = "plan:2000")
+            val store = FileRunStateStore(file)
+            store.save(original)
+            store.save(other)
+            assertTrue(FileRunStateStore(file).get(original.id)!!.neverStartedScheduled)
+
+            val replacement = original.copy(id = RunId("replacement"), phase = RunPhase.Preparing)
+            val blockedTemp = dir.resolve("runs.json.tmp")
+            assertTrue(blockedTemp.mkdir())
+            assertTrue(runCatching { store.save(replacement) }.isFailure)
+            assertEquals(original, FileRunStateStore(file).get(original.id))
+            assertEquals(original, store.get(original.id))
+            assertTrue(blockedTemp.delete())
+
+            store.save(replacement)
+            val reopened = FileRunStateStore(file)
+            assertEquals(RunPhase.Ended, reopened.get(original.id)?.phase)
+            assertEquals(replacement, reopened.get(replacement.id))
+            assertEquals(listOf(other), reopened.all().filter { it.neverStartedScheduled })
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun failedWriteLeavesMemoryAsOnDisk() {
         val dir = Files.createTempDirectory("mika-run-store").toFile()
         try {

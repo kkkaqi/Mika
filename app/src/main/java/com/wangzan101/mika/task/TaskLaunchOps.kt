@@ -142,7 +142,8 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
     // 定时和电脑交来的任务不丢:这个对话还有任务时排在它后面
     val queueHere = provenance.origin == RunOrigin.Trigger || provenance.origin == RunOrigin.Mcp || provenance.origin == RunOrigin.Channel
     when (val r = center.tryStart(conversationId, newGoal, queueInConversation = queueHere,
-        channelPeer = channelPeer, channelMessageId = channelMessageId, followUp = followUp, epoch = epoch)) {
+        channelPeer = channelPeer, channelMessageId = channelMessageId, followUp = followUp, epoch = epoch,
+        triggerWindowKey = triggerKey, triggerCondition = triggerCondition)) {
         StartResult.DuplicateChannelMessage -> acknowledgeChannel(channelPeer, channelMessageId)
         StartResult.DuplicateFollowUp -> keepForeground()
         StartResult.AlreadyRunningInConversation -> keepForeground()
@@ -158,9 +159,6 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             r.run.miniappScope = miniappScope
             r.run.miniappFeed = miniappFeed
             r.run.feedTitle = feedTitle(miniappScope, newGoal)
-            if (triggerKey != null) center.store.get(com.wangzan101.mika.core.run.RunId(r.run.key))?.let {
-                center.store.save(it.copy(triggerWindowKey = triggerKey, userText = triggerCondition))
-            }
             r.run.mcpExternalId = mcpExternalId
             r.run.workflowAttemptId = workflowAttemptId
             r.run.brief = brief
@@ -193,9 +191,6 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             run.miniappScope = miniappScope
             run.miniappFeed = miniappFeed
             run.feedTitle = feedTitle(miniappScope, newGoal)
-            if (triggerKey != null) center.store.get(com.wangzan101.mika.core.run.RunId(run.key))?.let {
-                center.store.save(it.copy(triggerWindowKey = triggerKey, userText = triggerCondition))
-            }
             run.mcpExternalId = mcpExternalId
             run.workflowAttemptId = workflowAttemptId
             run.brief = brief
