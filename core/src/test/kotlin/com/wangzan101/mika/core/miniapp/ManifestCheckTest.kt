@@ -248,6 +248,43 @@ class ManifestCheckTest {
         assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(scheduled)), files))
     }
 
+    @Test fun feedFillValuesMustConvert() {
+        val bank = ledger.feeds.single()
+        val invalid = bank.copy(fill = mapOf("category" to JsonPrimitive("餐饮")))
+        val categoryIssue = "feeds.bank.fill: category: expected one of 吃饭, 交通, 购物, 其他"
+        assertEquals(listOf(categoryIssue), ManifestCheck.issues(ledger.copy(feeds = listOf(invalid)), files))
+
+        val amount = bank.copy(
+            on = FeedOn(notification = NotificationOn(match = "(支出|消费|扣款)\\D*\\d+(\\.\\d+)?元")),
+            fill = mapOf("amount" to JsonPrimitive("三十五")),
+        )
+        assertEquals(listOf("feeds.bank.fill: amount: expected a number"), ManifestCheck.issues(ledger.copy(feeds = listOf(amount)), files))
+        // 开了 ai 也不会覆盖非空的坏值，只能补空白参数
+        assertEquals(listOf("feeds.bank.fill: amount: expected a number"), ManifestCheck.issues(ledger.copy(feeds = listOf(amount.copy(ai = true))), files))
+        val modelMayFill = amount.copy(ai = true, fill = mapOf("amount" to JsonPrimitive(" ")))
+        assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(modelMayFill)), files))
+        val remove = bank.copy(then = "remove", fill = mapOf("_id" to JsonPrimitive("1")))
+        assertEquals(listOf("feeds.bank.fill: _id: expected an integer row id"), ManifestCheck.issues(ledger.copy(feeds = listOf(remove)), files))
+    }
+
+    @Test fun feedFillValuesThatConvertPass() {
+        val bank = ledger.feeds.single()
+        val valid = bank.copy(fill = bank.fill + ("amount" to JsonPrimitive("35.50")))
+        assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(valid)), files))
+
+        val byRegex = bank.copy(
+            on = FeedOn(notification = NotificationOn(match = "(?<category>\\S+)\\D*(?<amount>\\d+(\\.\\d+)?)元")),
+            fill = emptyMap(),
+        )
+        assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(byRegex)), files))
+        val scheduled = bank.copy(
+            on = FeedOn(schedule = ScheduleOn(everyMinutes = 60)),
+            goal = "看看今天花了多少",
+            fill = mapOf("category" to JsonPrimitive("餐饮")),
+        )
+        assertEquals(emptyList<String>(), ManifestCheck.issues(ledger.copy(feeds = listOf(scheduled)), files))
+    }
+
     @Test fun templatePlaceholdersMustBeDeclaredParams() {
         val bad = ledger.copy(
             actions = ledger.actions + mapOf(

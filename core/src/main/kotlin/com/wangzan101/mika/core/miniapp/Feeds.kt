@@ -204,7 +204,7 @@ object Feeds {
         else -> emptyList()
     }
 
-    private fun present(v: JsonElement?): Boolean = when (v) {
+    internal fun present(v: JsonElement?): Boolean = when (v) {
         null, JsonNull -> false
         is JsonPrimitive -> !v.isString || v.content.isNotBlank()
         else -> true

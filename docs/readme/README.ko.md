@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ ceef788e22ae -->
 
 <div align="center">
 
@@ -10,11 +10,12 @@
 
 앱 조작, 웹 검색, 코드 실행, 이미지와 동영상 생성, 전화 받기와 걸기, 휴대폰 데이터 읽고 쓰기까지 해냅니다. 보이지 않는 백그라운드 화면에서 일하기 때문에, 그동안에도 휴대폰은 평소처럼 쓰면 됩니다.
 
-<a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/APK%20%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="APK 다운로드" /></a> <a href="#3단계로-시작하기"><img src="https://img.shields.io/badge/%EC%8B%9C%EC%9E%91%ED%95%98%EA%B8%B0-↓-555?style=for-the-badge" alt="시작하기" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/%EB%AC%B8%EC%84%9C-%EA%B0%80%EC%9D%B4%EB%93%9C-555?style=for-the-badge" alt="문서" /></a>
+<a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ko.dark.svg" /><img src="../media/readme/download.ko.light.svg" height="102" alt="APK 다운로드" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ko.dark.svg" /><img src="../media/readme/star.ko.light.svg" height="102" alt="Star" /></picture></a>
+
+<sub>Android 10+ · 오픈 소스, 무료 · 서버 없음 · 루팅 불필요</sub><br/>
+<sub><a href="#3단계로-시작하기">시작하기 ↓</a> · <a href="../README.en.md">문서</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&color=2ea043" alt="다운로드" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=%EB%B2%84%EC%A0%84" alt="버전" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-Kotlin%20%EC%9D%BC%EA%B0%84%C2%B7%EC%A3%BC%EA%B0%84%201%EC%9C%84-555" alt="Trendshift" /></a>
-
-<sub>오픈 소스, 무료 · 서버 없음 · 루팅 불필요</sub>
 
 <img src="../media/readme/hero.webp" width="100%" alt="Mika 소개 애니메이션: 먼저 Mika 아이콘과 &quot;휴대폰 속 AI 비서&quot;가 나오고, 이어서 &quot;근처 밀크티 가게 세 곳 비교해서 표로 만들어 줘&quot;라고 말하면, 내가 휴대폰을 계속 보는 동안 Mika가 백그라운드 화면에서 배달 앱을 열어 가게를 하나씩 비교하고 표를 돌려줍니다. 이어서 실제 화면 녹화 세 편: 웹에서 휴대폰 두 대를 비교해 표로 만들기, 샤오훙수에서 본 카페 세 곳을 다중뎬핑에 저장하기, 청구서로 차트 그리기. 마지막으로 할 수 있는 여덟 가지 일" />
 
@@ -212,7 +213,7 @@ flowchart LR
 - **문제 신고**: [Issue 열기](https://github.com/wangzan101/Mika/issues/new/choose). 앱의 Mika 정보 › 의견 보내기에서 진단 정보를 첨부할 수 있습니다
 - **기여하기**: 가장 쉬운 시작은 앱이나 사이트의 사용 지식을 보태는 것입니다(일반 텍스트라 코드를 몰라도 됩니다). 코드 기여도 환영합니다. [기여 가이드](../../.github/CONTRIBUTING.md)를 보세요
 
-<p align="center">⭐ Mika가 시간을 아껴 줬다면 Star를 눌러 주세요. 더 많은 사람이 Mika를 찾는 데 도움이 됩니다.</p>
+<p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.ko.dark.svg" /><img src="../media/readme/star-card.ko.light.svg" width="640" alt="Mika가 시간을 아껴 줬다면 Star를 눌러 주세요. 더 많은 사람이 Mika를 찾는 데 도움이 됩니다." /></picture></a></p>
 
 ## Star History
 

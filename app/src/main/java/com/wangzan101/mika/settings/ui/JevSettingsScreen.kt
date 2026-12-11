@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
+import com.wangzan101.mika.settings.ui.models.KeyPoolSection
 import com.wangzan101.mika.settings.ui.models.choose
 import com.wangzan101.mika.settings.ui.models.edit
 import com.wangzan101.mika.ui.Route
@@ -77,6 +79,9 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
     var keyInput by remember(settings) { mutableStateOf(JevKeyInput.atStart(settings)) }
     val key = keyInput.text
     var preset by remember(settings) { mutableStateOf(JevPreset.of(config)) }
+    // 存着的自己填的几把 Key 和其中被拒绝的,与服务商详情同一套状态(见 [DecisionSettings.rejectedKeys])
+    var savedKeys by remember(settings) { mutableStateOf(settings.explicitKeys()) }
+    val rejectedKeys by settings.rejectedKeys.collectAsState(emptySet())
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     BackHandler(onBack = onBack)
@@ -134,6 +139,7 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
                     try {
                         withContext(Dispatchers.IO) { settings.save(next, apiKey) }
                         config = settings.state.value
+                        savedKeys = settings.explicitKeys()
                         // 存的就是空显式 Key 的 Google 预设:仍处于借用态,继续展示服务商的 Key
                         keyInput = JevKeyInput.afterSave(
                             savedExplicit = apiKey,
@@ -164,7 +170,11 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
                     finally { busy = false }
                 }
             }
-        }, onBack = onBack)
+        }, onBack = onBack,
+        keys = savedKeys,
+        rejectedKeys = rejectedKeys intersect savedKeys.toSet(),
+        onReactivate = settings::reactivateKeys,
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -176,6 +186,10 @@ fun JevSettingsContent(
     aiPlatformUnsupported: Boolean = DecisionConfig.isAiPlatformEndpoint(config.endpoint),
     onConfig: (DecisionConfig) -> Unit, onKey: (String) -> Unit, onPreset: (JevPreset) -> Unit,
     onSave: () -> Unit, onTest: () -> Unit, onBack: () -> Unit,
+    /** 存着的自己填的 Key;有就列出每把的状态(可用/被拒绝),和服务商详情的密钥区同一个组件。 */
+    keys: List<String> = emptyList(),
+    rejectedKeys: Set<String> = emptySet(),
+    onReactivate: () -> Unit = {},
 ) {
     var showKey by remember { mutableStateOf(false) }
     PageScaffold(stringResource(R.string.jev_title), onBack, Modifier.imePadding()) {
@@ -215,6 +229,10 @@ fun JevSettingsContent(
                 Modifier.testTag("jev-invalid"),
                 color = MikaTheme.colors.warn,
             )
+        }
+        if (keys.isNotEmpty()) {
+            KeyPoolSection(keys, showKey, onToggleShow = { showKey = !showKey }, onRemove = null, onAdd = null,
+                rejected = rejectedKeys, onReactivate = onReactivate)
         }
         FooterNote(stringResource(R.string.jev_apply_note))
         MikaButton(stringResource(R.string.save), onSave, Modifier.fillMaxWidth().testTag("jev-save"), enabled = canSave && !busy)

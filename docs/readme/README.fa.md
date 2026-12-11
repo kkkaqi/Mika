@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ ceef788e22ae -->
 
 <div dir="rtl">
 
@@ -12,11 +12,12 @@
 
 با برنامه‌ها کار می‌کند، در وب می‌گردد، کد اجرا می‌کند، تصویر و ویدیو می‌سازد، به تماس‌ها پاسخ می‌دهد و تماس می‌گیرد، و داده‌های گوشی‌تان را می‌خواند و می‌نویسد. روی یک صفحهٔ پس‌زمینهٔ پنهان کار می‌کند، پس شما مثل همیشه از گوشی‌تان استفاده می‌کنید.
 
-<a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Download%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="دانلود APK" /></a> <a href="#شروع-در-سه-گام"><img src="https://img.shields.io/badge/Get%20started-↓-555?style=for-the-badge" alt="شروع" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/Docs-Guide-555?style=for-the-badge" alt="مستندات" /></a>
+<a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.fa.dark.svg" /><img src="../media/readme/download.fa.light.svg" height="102" alt="دانلود APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.fa.dark.svg" /><img src="../media/readme/star.fa.light.svg" height="102" alt="Star" /></picture></a>
+
+<sub>Android 10+ · متن‌باز و رایگان · بدون سرور · بدون روت</sub><br/>
+<sub><a href="#شروع-در-سه-گام">شروع ↓</a> · <a href="../README.en.md">مستندات</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="ستاره‌ها" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="دانلودها" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="نسخه" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: رتبهٔ نخست مخزن‌های Kotlin در روز و هفته" /></a>
-
-<sub>متن‌باز و رایگان · بدون سرور · بدون روت</sub>
 
 <img src="../media/readme/hero.webp" width="100%" alt="انیمیشن معرفی Mika: با لوگوی Mika و جملهٔ «دستیار هوش مصنوعی‌ای که در گوشی شما زندگی می‌کند» شروع می‌شود؛ سپس می‌گویید «سه مغازهٔ چای‌شیر همین نزدیکی را مقایسه کن و یک جدول بساز» و همچنان در گوشی‌تان می‌گردید، در حالی که Mika یک برنامهٔ سفارش غذا را روی صفحهٔ پس‌زمینه‌اش باز می‌کند، مغازه‌ها را یکی‌یکی مقایسه می‌کند و یک جدول تحویل می‌دهد؛ سپس سه ضبط واقعی از صفحه: مقایسهٔ دو گوشی در وب به شکل جدول، ذخیرهٔ سه کافه‌ای که در Xiaohongshu دیده شده در Dianping، و رسم نمودار یک صورت‌حساب؛ و در پایان هشت نوع کاری که از پسش برمی‌آید" />
 
@@ -213,7 +214,7 @@ flowchart LR
 - **گزارش مشکل**: [یک issue باز کنید](https://github.com/wangzan101/Mika/issues/new/choose)؛ گزینهٔ دربارهٔ میکا › ارسال بازخورد در برنامه می‌تواند اطلاعات عیب‌یابی پیوست کند
 - **مشارکت**: ساده‌ترین شروع، افزودن دانش استفاده برای یک برنامه یا وب‌سایت است (متن ساده، بدون نیاز به کد)؛ از مشارکت در کد هم استقبال می‌کنیم، [راهنمای مشارکت](../../.github/CONTRIBUTING.md) را ببینید
 
-<p align="center">⭐ اگر Mika در وقتتان صرفه‌جویی می‌کند، به آن ستاره بدهید — این کمک می‌کند افراد بیشتری پیدایش کنند.</p>
+<p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.fa.dark.svg" /><img src="../media/readme/star-card.fa.light.svg" width="640" alt="اگر Mika در وقتتان صرفه‌جویی می‌کند، به آن ستاره بدهید — این کمک می‌کند افراد بیشتری پیدایش کنند." /></picture></a></p>
 
 ## تاریخچهٔ ستاره‌ها
 

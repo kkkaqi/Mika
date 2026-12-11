@@ -68,6 +68,35 @@ class PhoneDataDeviceTest {
         })
     }
 
+    /**
+     * 读已装应用的权限被收回后照样补上再读到,不把只有 Mika 一项的列表当结果。
+     * 收回运行时权限会杀掉 App 进程,所以「读取应用列表」这类厂商权限要在跑测试前由电脑收回:
+     * `adb shell pm revoke <包名> com.android.permission.GET_INSTALLED_APPS`(系统没有这项权限时跳过这一步);
+     * 「使用情况访问」在测试里先读一次(记下设过了)再关掉,看重试时会不会再设。
+     */
+    @Test fun appListReadsRecoverAfterPermissionsAreRevoked() = runBlocking<Unit> {
+        DeviceSupport.shell()
+        val pm = app.packageManager
+        val pkg = app.packageName
+        val vendor = runCatching { pm.getPermissionInfo(GET_INSTALLED_APPS, 0) }.isSuccess
+        val vendorGranted = app.checkSelfPermission(GET_INSTALLED_APPS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val launcher = pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.activityInfo.packageName }.distinct()
+        Log.i(TAG, "before: vendorPermission=$vendor granted=$vendorGranted installed=${pm.getInstalledApplications(0).size} launcher=${launcher.size}")
+
+        assertTrue(app.phoneData.read("app_usage", args("limit" to 1)).ok())
+        DeviceSupport.sh("appops set --user ${android.os.Process.myUid() / 100_000} $pkg GET_USAGE_STATS ignore")
+
+        for (kind in listOf("app_storage", "apps")) {
+            val r = app.phoneData.read(kind, args("limit" to 500, "type" to "all"))
+            Log.i(TAG, "$kind after revoke -> ${r.toString().take(600)}")
+            assertTrue(r.toString(), r.ok())
+            val others = r["apps"]?.jsonArray.orEmpty().count { it.jsonObject["package"]?.jsonPrimitive?.content != pkg }
+            assertTrue("$kind must list apps other than Mika: $r", others > 0)
+        }
+        if (vendor) assertTrue("vendor app-list permission granted again", app.checkSelfPermission(GET_INSTALLED_APPS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+    }
+
     @Test fun clipboardRoundTrip() = runBlocking<Unit> {
         DeviceSupport.shell()
         val before = app.phoneData.read("clipboard", args())

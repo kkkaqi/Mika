@@ -1,6 +1,8 @@
 package com.wangzan101.mika.core.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SseFramerTest {
@@ -15,6 +17,14 @@ class SseFramerTest {
     @Test fun blankDataEventsAreNotEmitted() {
         val body = "data: a\n\ndata:\n\ndata: \n\ndata:\ndata:\n\nevent: ping\ndata:  \n\ndata: b\n\ndata:"
         assertEquals(listOf("a", "b"), frame(body))
+    }
+
+    /** 停顿看门狗只认带内容的 `data:` 行:空白事件是保活,不算数据。 */
+    @Test fun onlyDataLinesWithContentCarryData() {
+        val content = listOf("data: a", "data:  a", "data:{}", "data: [DONE]", "data:\t{}")
+        val keepAlive = listOf("data:", "data: ", "data:  ", "data:\t", "", " ", ": OPENROUTER PROCESSING", "event: ping", "id: 7", "retry: 100")
+        content.forEach { assertTrue("「$it」带内容", SseFramer.carriesData(it)) }
+        keepAlive.forEach { assertFalse("「$it」不带内容", SseFramer.carriesData(it)) }
     }
 
     @Test fun multiLineDataIsJoinedAndKept() {

@@ -25,6 +25,7 @@ import com.wangzan101.mika.core.trigger.TriggerSnapshot
 import com.wangzan101.mika.core.trigger.TriggerWindow
 import com.wangzan101.mika.core.trigger.TriggerWindowState
 import com.wangzan101.mika.core.trigger.rescheduledTo
+import com.wangzan101.mika.core.trigger.reopenedIfRanAndMoved
 import com.wangzan101.mika.core.trigger.EditedSchedule
 import com.wangzan101.mika.core.trigger.afterCheck
 import com.wangzan101.mika.core.trigger.conditionCheckGoal
@@ -63,7 +64,7 @@ object TriggerRuntime {
     @Synchronized fun edit(context: Context, threadId: String, id: String,
         change: (TriggerDefinition) -> TriggerDefinition): EditedSchedule? {
         val current = store(context).get(id)?.takeIf { it.threadId == threadId } ?: return null
-        val plan = change(current)
+        val plan = change(current).reopenedIfRanAndMoved(current, store(context).windows())
         if (plan.id != id || plan.threadId != threadId) return null
         return EditedSchedule(plan, schedule(context, plan, replaceExisting = true))
     }

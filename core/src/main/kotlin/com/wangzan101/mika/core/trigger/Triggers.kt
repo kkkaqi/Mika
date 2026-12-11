@@ -296,6 +296,13 @@ fun TriggerDefinition.rescheduledTo(nextAtMs: Long, windows: List<TriggerWindow>
     return copy(nextAtMs = nextAtMs, enabled = enabled || slotTaken(windows), calendarTime = times.firstOrNull(), calendarTimes = times)
 }
 
+/**
+ * 模型 edit 改完之后的开关,和 [rescheduledTo] 同一规则:edit 本身不拨开关(开 / 关只走 pause / resume),
+ * 用户暂停的仍暂停;跑完被认领时自动关掉的一次性计划([original] 这次时段已记过账)改了时间就重新打开。
+ */
+fun TriggerDefinition.reopenedIfRanAndMoved(original: TriggerDefinition, windows: List<TriggerWindow>): TriggerDefinition =
+    if (!enabled && nextAtMs != original.nextAtMs && original.slotTaken(windows)) copy(enabled = true) else this
+
 /** 编辑/创建时预览:首个不早于 [afterMs] 的触发也计入,再按计划自身的时区与重复规则递进。 */
 fun upcoming(def: TriggerDefinition, afterMs: Long, count: Int): List<Long> {
     if (count <= 0) return emptyList()

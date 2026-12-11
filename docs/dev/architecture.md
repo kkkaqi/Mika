@@ -441,7 +441,7 @@ REST 和长连接都经 `NetProxy`。
   create 一次性计划的 `at` 已过时不存下(固定间隔的照收,过去的 `at` 等于从现在开始),reschedule 的 `at` 已过时不改,都报 `time_not_future`(手动编辑和外部广播同样拒绝);按当地钟点重复的计划,`at` 只作为最早时间。
   edit 复用 PlanDraft/editedTrigger 校验，缺省字段保留，空字符串/空列表或0用于显式清空；宿主在同一锁内复核对话归属，保留计划ID和执行账本，返回接下来三次时间。
   在对话界面和消息渠道发起的运行里提供。渠道里建的计划记下来源 `channelPeer`(放在 `.conditions` sidecar):到点的办事任务带着它启动,结果、提问发回那个渠道(不回「已收到」);提醒也优先推到那里;那时渠道已解绑或换了主人(`Channel.isAlive` 不认)就退回只在本机。条件检查那一轮不带渠道。
-  恢复认领过(跑过或正在跑)的一次性计划时(`TriggerEngine.setEnabled`)不改,报 `already_ran`(计划页对这种计划也不给开关),要再跑用 reschedule 或 run_now。reschedule 区分两种「关着」:跑完被认领时自动关掉的一次性计划(这次时段已记过账,`slotTaken`)改时间后重新打开;用户暂停的计划改完仍是暂停,要再跑得另外 resume。reschedule 的结果和 edit 一样带 `enabled`。
+  恢复认领过(跑过或正在跑)的一次性计划时(`TriggerEngine.setEnabled`)不改,报 `already_ran`(计划页对这种计划也不给开关),要再跑用 reschedule 或 run_now。改计划和开 / 关分开:开关只由 pause / resume 拨,edit 不认 `enabled`(只给 create 用,建一个暂停的计划)。改时间的两条路对两种「关着」一样:跑完被认领时自动关掉的一次性计划(这次时段已记过账,`slotTaken`)改时间后重新打开(reschedule 用 `rescheduledTo`,edit 由宿主套 `reopenedIfRanAndMoved`);用户暂停的计划改完仍是暂停,要再跑得另外 resume。edit、reschedule 的结果带 `enabled`;改完仍关着时带 `note`,写明是用户暂停的(对话里早先的回复可能还说它开着)、照实告诉用户并先问要不要打开;edit 带了和结果相反的 `enabled` 时也在 `note` 里说开关没动。list 里有关着的计划时同样带一句。
 - **时间规则**(`TriggerDefinition`,`core/trigger/Triggers.kt`):一次性(`at`);固定间隔(`intervalMinutes`,错过多次合并成一次并记下错过几次);按当地时间每天或每周几(`repeatAt` 或多钟点 `repeatTimes` + `repeatZone` + `weekdays`),跨夏令时保持钟点不变。多钟点统一排序去重，预览和推进共用 nextCalendarAt；夏令时跳时让两个钟点落在同一瞬间时只执行一次。
 - **三种做法**:固定提醒(`reminder`)到点直接送达,不调模型;办事任务到点作为无人在场的 Run 执行;带 `condition` 的先用只读的网页和沙箱检查条件,结果结构化为 `ConditionOutcome`(`core/trigger/ConditionOutcome.kt`),检查出错不算「不满足」。
   检查目标由 `conditionCheckGoal`(`core/trigger/ConditionCheck.kt`)生成:条件原文、比较基准、只输出 `{"met","value","evidence"}` 的要求;`value` 是下次拿来比的关键值(去掉格式字符、空白合成一个空格,至多 80 字);基准写进检查目标时按不可信内容套标记(`Untrusted`)。
@@ -654,7 +654,7 @@ REST 和长连接都经 `NetProxy`。
     没设代理时启动不为此加载 WebView。
 - **流式回复的读超时**(`core/model/SseStallWatch.kt`;读循环在 `HttpSupport.stream`):每个模型的读超时(「上下文与压缩」里的「读超时」,留空 120 秒,`ProviderModelFactory.buildModel` 按它派生客户端)是 OkHttp 的套接字读超时,按字节计:多久没有新字节才算超时。
   SSE 允许服务端发注释行(`:` 开头)保活,OpenRouter 的文档写明它在等上游时会发 `: OPENROUTER PROCESSING`,目的就是防止连接超时;这样的流停住时(上游卡住、网关一直替它保活)字节不断,读超时就永远不触发。
-  所以读循环另记最近一行 `data:` 的时刻:之后来的只是保活行(注释、空行、`event:` / `id:` / `retry:`)、且距那一刻已超过两倍读超时,就抛 `SocketTimeoutException`,由同一个 catch 包成 `ModelError.Network`,和套接字读超时同样算一时的故障,照常重试、换备援。
+  所以读循环另记最近一行带内容的 `data:` 的时刻:之后来的只是保活行(注释、空行、`event:` / `id:` / `retry:`、数据为空白的事件——有的网关用空的 `data:` 行保活,分帧层不交出这种事件)、且距那一刻已超过两倍读超时,就抛 `SocketTimeoutException`,由同一个 catch 包成 `ModelError.Network`,和套接字读超时同样算一时的故障,照常重试、换备援。
   取两倍而不是一倍:网关在模型思考期间也会保活,经这类网关用思考久的推理模型不能掐;用户调大读超时,这道上限跟着放大。
   读超时为 0(不设)时没有这道限制;服务端完全静默时仍由套接字读超时在一倍内结束;带 `data:` 的心跳(Anthropic 的 `ping`)算数据,不触发。
   非流式回复(整份 JSON)不经这个读循环。

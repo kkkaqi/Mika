@@ -148,7 +148,7 @@ A provider can have several keys: separate them with commas, semicolons or new l
 Under a role card in **Settings › Models** you can add fallback models for the main model and other roles, in order; they take over when the main model is unavailable.
 
 - Rate limits, server 5xx errors, network errors, an invalid key, exhausted quota, a missing or unavailable model, no tool support or an expired sign-in move on to the next fallback. Content refusals, an over-long context and malformed requests do not; the error is reported as is.
-- Once a task has switched to a fallback, the rest of that task uses it; the next task starts from the main model again.
+- Once a task has switched to a fallback, the rest of that task uses it; the next task starts from the main model again. That start does not always wait for the main model: if it is still cooling down from a rate limit with more than 5 seconds left and a fallback behind it has at most 5 seconds left, the fallback is asked first; if the fallbacks cannot answer, the main model is asked once its cooldown ends.
 - If the whole chain fails, the error says what went wrong with the main model and with each fallback.
 
 ## Model groups

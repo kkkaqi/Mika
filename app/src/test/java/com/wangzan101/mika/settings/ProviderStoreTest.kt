@@ -630,7 +630,7 @@ class ProviderStoreTest {
         val p = s.connect("P", ProviderConfig.Kind.OpenAiCompat, "https://p.test/v1", "k1, k2", emptyList())
         try {
             val pool = s.keyRotation(p.id)!!
-            pool.onKeyRejected("k1", null, 401)
+            pool.keyLedger.rejected("k1", null, 401)
             assertEquals(setOf("k1"), s.rejectedProviderKeys.value[p.id])
 
             s.removeProviderKey(p.id, "k1")

@@ -95,6 +95,59 @@ class PlanEditorTest {
         assertFalse(draft.firstAt.contains('T'))
     }
 
+    @Test fun copyingAnExpiredIntervalWithAnExecutionWindowKeepsItsCadence() {
+        val original = editedTrigger(draft().copy(
+            repeat = PlanRepeat.Interval,
+            firstAt = "2026-11-06 08:30",
+            intervalMinutes = "60",
+            executionWindow = PlanExecutionWindow.Custom,
+            windowStart = "08:00",
+            windowEnd = "18:00",
+            enabled = false,
+        ), null, "plan", "thread", now)
+        val copiedAt = now + 40 * 60_000L
+        val draft = original.toCopyPlanDraft(copiedAt)
+        val copy = editedTrigger(draft, null, "copy", original.threadId, copiedAt)
+
+        assertEquals("2026-11-06 09:30", draft.firstAt)
+        assertEquals(original.nextAtMs + 60 * 60_000L, copy.nextAtMs)
+        assertEquals(original.intervalMs, copy.intervalMs)
+        assertEquals(original.executionWindows, copy.executionWindows)
+        assertEquals(original.executionWindowZone, copy.executionWindowZone)
+        assertFalse(copy.enabled)
+    }
+
+    @Test fun copyingAnExpiredIntervalKeepsTheLaterOccurrenceOfARepeatedClockTime() {
+        val zone = "America/New_York"
+        val original = editedTrigger(draft().copy(
+            repeat = PlanRepeat.Interval,
+            firstAt = "2026-11-01 00:30",
+            intervalMinutes = "60",
+            zone = zone,
+            executionZone = zone,
+            executionWindow = PlanExecutionWindow.Custom,
+            windowStart = "00:00",
+            windowEnd = "08:00",
+            enabled = false,
+        ), null, "plan", "thread", Instant.parse("2026-11-01T04:00:00Z").toEpochMilli())
+        val copiedAt = Instant.parse("2026-11-01T05:40:00Z").toEpochMilli()
+        val expected = Instant.parse("2026-11-01T06:30:00Z").toEpochMilli()
+        val savedAt = copiedAt + 60_000
+        val draft = original.toCopyPlanDraft(copiedAt)
+        val preview = editedTrigger(draft, null, "copy", original.threadId, copiedAt)
+        val saved = editedTrigger(draft, null, "copy", original.threadId, savedAt)
+        val previewedRuns = upcoming(preview, copiedAt, 3)
+
+        assertEquals("2026-11-01 01:30", draft.firstAt)
+        assertEquals(expected, saved.nextAtMs)
+        assertEquals(listOf(expected, expected + 3_600_000, expected + 7_200_000), previewedRuns)
+        assertEquals(previewedRuns, upcoming(saved, savedAt, 3))
+        assertEquals(original.intervalMs, saved.intervalMs)
+        assertEquals(original.executionWindows, saved.executionWindows)
+        assertEquals(original.executionWindowZone, saved.executionWindowZone)
+        assertFalse(saved.enabled)
+    }
+
     @Test fun createsOneShotWithIndependentIdentityAndMatchingPreview() {
         val input = draft().copy(firstAt = "2026-11-07 08:30")
         val plan = editedTrigger(input, null, "new-plan", "new-thread", now)

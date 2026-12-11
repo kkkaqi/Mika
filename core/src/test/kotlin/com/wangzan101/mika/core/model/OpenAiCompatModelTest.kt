@@ -53,7 +53,7 @@ class OpenAiCompatModelTest {
         val m = OpenAiCompatModel(
             server.url("/v1").toString().trimEnd('/'), "sk-static", "m", caps(), OkHttpClient(),
             keySupplier = { keys.removeFirstOrNull() },
-            onKeyRejected = { key, retryMs, status -> rejected += Triple(key, retryMs, status) },
+            keyLedger = { key, retryMs, status -> rejected += Triple(key, retryMs, status) },
         )
         val r = m.complete("sys", user, emptyList())
         assertEquals(listOf(Triple("sk-bad", null, 401)), rejected)
@@ -70,7 +70,7 @@ class OpenAiCompatModelTest {
         val m = OpenAiCompatModel(
             server.url("/v1").toString().trimEnd('/'), null, "m", caps(), OkHttpClient(),
             keySupplier = { keys.removeFirstOrNull() },
-            onKeyRejected = { key, retryMs, status -> rejected += Triple(key, retryMs, status) },
+            keyLedger = { key, retryMs, status -> rejected += Triple(key, retryMs, status) },
         )
         m.complete("sys", user, emptyList())
         assertEquals(listOf(Triple("sk-a", 7_000L, 429)), rejected)

@@ -26,6 +26,9 @@
 
 - 清单里声明了所需权限（READ_SMS、SEND_SMS、通话记录、联系人、位置、媒体、MANAGE_EXTERNAL_STORAGE、PACKAGE_USAGE_STATS、WRITE_SETTINGS、QUERY_ALL_PACKAGES、health.*）。
 - 每次调用前，`ShellBroker.ensure` 让内置助手（无线调试或 Shizuku 的 shell 身份）用 `pm grant` 或 `appops set` 补上缺的权限。授上一次后，之后不再经过助手。
+- 权限操作（appops）设过一次就记下，之后不再经过助手；读写碰到 SecurityException 时不信这个记录，再补一次、再试一次（用户或系统可能把它又关掉了）。
+- 读已装应用（`apps`、`app_storage`）时，列表里只有 Mika 自己不算读到：任何安卓上至少还有系统组件，只看得见自己说明系统不让读应用列表。这时抛 SecurityException，走上面的补授权重试，仍不行报 `permission_missing`。
+- 有的系统另加「读取应用列表」运行时权限（`com.android.permission.GET_INSTALLED_APPS`，努比亚、小米等）：系统里定义了这项权限时，`Apps`、`Usage` 两组把它算进去，由助手 `pm grant` 补上；原版安卓没有这项权限，不算。努比亚安卓 16 上实测：没授权时 `getInstalledApplications` 只返回自己，`queryIntentActivities`（桌面入口）不受影响。
 - 设置 → 手机操作 → 手机数据 → 「一键全部授权」可以一次授完，并显示哪几组没授上。
 - 标准接口写不进去的，改由助手以 shell 身份去做，例如非默认短信 App 写短信库、`settings put`、`svc`、`pm`、`cmd`、`dumpsys notification`。
 - 授不上、助手也不在时，如实返回 `permission_missing` / `shell_unavailable`。模型这时照旧去操作 App 的界面。原有的工具（phone_add_calendar_event、phone_system_command、notices_read、短信验证码登录）一个没动。

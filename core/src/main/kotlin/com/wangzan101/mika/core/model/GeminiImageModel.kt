@@ -31,8 +31,8 @@ class GeminiImageModel(
     /** 每个请求都带的头（见 [ClientHeaders]）；Key 的头由这里自己加。 */
     private val headers: Map<String, String> = emptyMap(),
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
-    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    private val keyLedger: KeyLedger? = null,
 ) : ImageModel {
     override val name: String get() = model
     // 地址末尾带了 /v1beta 的去掉，免得拼成 /v1beta/v1beta/models/…
@@ -43,7 +43,7 @@ class GeminiImageModel(
 
     override suspend fun generate(request: ImageRequest): ImageResponse {
         checkRequest(request)
-        return withKeyRotationOnFailure(::resolveKey, onKeyRejected) { key ->
+        return withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
             val req = Request.Builder().url(endpoint)
                 .withHeaders(headers)
                 .headerOrReject("x-goog-api-key", key.orEmpty())

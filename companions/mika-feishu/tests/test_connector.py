@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from mika_feishu.api import ApiError, MikaApi
-from mika_feishu.bridge import Bridge, normalize
+from mika_feishu.bridge import Bridge, ReplyError, normalize
 from mika_feishu.store import Store
 
 
@@ -49,9 +49,13 @@ class BridgeTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.store = Store(Path(self.tmp.name) / "state.db")
         self.api, self.sent = FakeApi(), []
+        self.failures = 0
         self.bridge = Bridge(self.api, self.store, self.send, ["ou_owner"])
 
     def send(self, *args):
+        if self.failures:
+            self.failures -= 1
+            raise RuntimeError("feishu_send_failed:230001")
         self.sent.append(args)
         return {"bot_" + str(len(self.sent)): int(time.time() * 1000) - 1}
 
@@ -94,6 +98,49 @@ class BridgeTests(unittest.TestCase):
         self.deliver("再试一次", "om_2")
         self.assertEqual(len(self.api.writes), 1)
         self.assertEqual(self.store.session("oc_chat:ou_owner")["uncertain"], 1)
+
+    def test_lost_task_receipt_does_not_block_later_writes(self):
+        # The phone accepted the task; only the "Task submitted" receipt failed to reach Feishu.
+        self.failures = 1
+        self.assertTrue(self.bridge.receive(event()))
+        with self.assertRaises(ReplyError):
+            self.bridge.work_once()
+        session = self.store.session("oc_chat:ou_owner")
+        self.assertEqual(session["task_id"], "task_1")
+        self.assertEqual(session["uncertain"], 0)
+        self.deliver("/status", "om_2")
+        self.assertIn("Running", self.sent[-1][1])
+        self.api.status.update(status="waiting_for_answer", question="Which city?")
+        self.bridge.poll_once()
+        self.deliver("Shanghai", "om_3")
+        self.assertEqual(self.api.writes, [("start", "查询天气", None), ("answer", "Shanghai")])
+
+    def test_lost_status_reply_does_not_block_later_writes(self):
+        self.deliver()
+        self.api.status.update(status="waiting_for_answer", question="Which city?")
+        self.failures = 1
+        self.assertTrue(self.bridge.receive(event("om_2", "/status")))
+        with self.assertRaises(ReplyError):
+            self.bridge.work_once()
+        session = self.store.session("oc_chat:ou_owner")
+        self.assertEqual(session["uncertain"], 0)
+        # The question was never shown, so the poller still has to push it.
+        self.bridge.poll_once()
+        self.assertIn("Which city?", self.sent[-1][1])
+        self.deliver("/answer Shanghai", "om_3")
+        self.assertEqual(self.api.writes[-1], ("answer", "Shanghai"))
+
+    def test_lost_error_reply_still_blocks_future_writes(self):
+        # Control: the phone write really is uncertain, and its notice cannot be delivered either.
+        self.api.error = ApiError("timeout", uncertain=True)
+        self.failures = 1
+        self.assertTrue(self.bridge.receive(event()))
+        with self.assertRaises(ReplyError):
+            self.bridge.work_once()
+        self.deliver("再试一次", "om_2")
+        self.assertEqual(len(self.api.writes), 1)
+        self.assertEqual(self.store.session("oc_chat:ou_owner")["uncertain"], 1)
+        self.assertIn("An operation is uncertain.", self.sent[-1][1])
 
     def test_definite_rejection_does_not_leave_uncertainty(self):
         self.api.error = ApiError("http_400", status=400)
