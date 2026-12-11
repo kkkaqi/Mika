@@ -31,6 +31,7 @@ import com.wangzan101.mika.core.trigger.afterCheck
 import com.wangzan101.mika.core.trigger.conditionCheckGoal
 import com.wangzan101.mika.core.trigger.revertFire
 import com.wangzan101.mika.core.run.PauseFlag
+import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.RunPhase
 import com.wangzan101.mika.core.run.StoredRun
 import com.wangzan101.mika.core.run.neverStartedScheduled
@@ -181,7 +182,7 @@ object TriggerRuntime {
             return
         }
         store.mark(window.key, TriggerWindowState.ActionDispatched)
-        try { TaskService.startTrigger(context, goal, threadId, key, null, null, trigger.preauthorizedCallNumber, trigger.miniappId, trigger.miniappFeed, trigger.channelPeer) }
+        try { startTrigger(context, trigger, key, checking = false, goal = goal, threadId = threadId) }
         catch (e: Exception) { reportStartFailure(context, store, trigger, window.key, e, before = trigger) }
     }
 
@@ -256,7 +257,7 @@ object TriggerRuntime {
             when {
                 trigger?.reminderText != null -> runCatching { deliverReminder(context, store, trigger, window.key) }
                     .onFailure { error -> store.mark(window.key, TriggerWindowState.Unknown, error::class.simpleName) }
-                // 这一次的任务还在排队、一次都没开始执行:重新派发,当它还在排队;不写「结果待确认」,也不提示去核实
+                // 这一次的任务还没登记(只有交接记录)或还在排队、一次都没开始执行:重新派发,当它还在排队;不写「结果待确认」,也不提示去核实
                 trigger != null && neverStartedScheduledRun(runs, window.key) != null ->
                     restartQueued(context, store, trigger, window)
                 else -> {
@@ -270,8 +271,8 @@ object TriggerRuntime {
     }
 
     /**
-     * 这个时段派出去的任务一次都没开始执行(进程在它还排着队时被回收/重启,或排着队时任务服务没了):按原来的时段重新派发,当它还在排队。
-     * 旧记录留到任务服务写下新运行;派不出去、或用户已经「完全退出」时按「未能启动」交代(窗口记 Failed),
+     * 这个时段派出去的任务一次都没开始执行(派出后任务服务还没登记、或它还排着队时进程被回收/重启,或排着队时任务服务没了):按原来的时段重新派发,当它还在排队。
+     * 重派照常先留交接记录([startTrigger]),旧记录由它替下;派不出去、或用户已经「完全退出」时按「未能启动」交代(窗口记 Failed),
      * 不写成「结果待确认」,也不把窗口留在进行中(留着的话 claimDue/claimNow 会一直跳过这个计划)。
      */
     private fun restartQueued(context: Context, store: FileTriggerStore, trigger: TriggerDefinition, window: TriggerWindow) {
@@ -290,12 +291,20 @@ object TriggerRuntime {
         if (window.state == TriggerWindowState.Claimed) runCatching { store.mark(window.key, TriggerWindowState.Dispatched) }
     }
 
-    /** 按计划把 [key] 这一次交给任务服务;[checking] 时条件计划先派只读检查(没有条件的计划两者一样)。到点、立即执行、重启后重派共用。 */
-    private fun startTrigger(context: Context, trigger: TriggerDefinition, key: String, checking: Boolean = true) =
-        TaskService.startTrigger(context, trigger.goal, trigger.threadId, key,
+    /**
+     * 按计划把 [key] 这一次交给任务服务;[checking] 时条件计划先派只读检查(没有条件的计划两者一样)。
+     * 到点、立即执行、重启后重派、条件通过后的动作都经这里:先在运行账本留交接记录([triggerHandoff]),再发给任务服务,
+     * 派发和登记之间进程被杀时,恢复能认出这一次还没开始。
+     */
+    private fun startTrigger(context: Context, trigger: TriggerDefinition, key: String, checking: Boolean = true,
+        goal: String = trigger.goal, threadId: String = trigger.threadId) {
+        (context.applicationContext as MikaApp).runStore.save(
+            triggerHandoff(key, threadId, goal, ConversationStore.shared(context).epoch(threadId)))
+        TaskService.startTrigger(context, goal, threadId, key,
             if (checking) trigger.conditionCheckGoal(ZoneId.systemDefault()) else null,
             if (checking) trigger.conditionGoal else null,
             trigger.preauthorizedCallNumber, trigger.miniappId, trigger.miniappFeed, trigger.channelPeer)
+    }
 
     private fun engine(context: Context, store: FileTriggerStore) = TriggerEngine(store,
         { at -> arm(context, at) }, isIdle = { !((context.applicationContext as MikaApp).taskState.busy.value) },
@@ -388,6 +397,14 @@ object TriggerRuntime {
     private const val PROMPTED = "exact_alarm_prompted"
     private const val KEY_DEVICE_ZONE = "device_timezone"
 }
+
+/**
+ * 派给任务服务之前留下的交接记录:排队、带时段编号,和排着队的定时运行一样算「还没开始」([neverStartedScheduled])。
+ * 任务服务登记新运行时在同一次写入里替下它(见 [com.wangzan101.mika.core.run.RunStore.save]);
+ * 进程在派发和登记之间被杀,恢复时据此按排队重新派发,不当成「结果待确认」。窗口记终态时由 finishQueuedRuns 收尾。
+ */
+internal fun triggerHandoff(key: String, threadId: String, goal: String, epoch: Long): StoredRun =
+    StoredRun(RunId("trigger-handoff:$key"), threadId, goal, RunPhase.Queued, triggerWindowKey = key, epoch = epoch)
 
 /**
  * 这个时段派出去的那次运行是不是还在排队、一次都没开始执行:是的话重启后重新派发,不当成结果不明。

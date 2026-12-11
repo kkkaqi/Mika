@@ -7,6 +7,7 @@ import com.wangzan101.mika.core.run.StoredRun
 import com.wangzan101.mika.core.run.neverStartedScheduled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
@@ -34,7 +35,7 @@ class FileRunStateStoreTest {
 
             store.save(replacement)
             val reopened = FileRunStateStore(file)
-            assertEquals(RunPhase.Ended, reopened.get(original.id)?.phase)
+            assertNull(reopened.get(original.id))
             assertEquals(replacement, reopened.get(replacement.id))
             assertEquals(listOf(other), reopened.all().filter { it.neverStartedScheduled })
         } finally {

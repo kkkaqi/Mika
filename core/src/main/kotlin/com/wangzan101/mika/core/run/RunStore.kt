@@ -29,6 +29,11 @@ data class StoredRun(
 )
 
 interface RunStore {
+    /**
+     * 存一条记录。所有实现都守「接手」约定(写法统一用 [putTakingOver]):新登记的定时运行(账本里还没有这个编号、带 triggerWindowKey)
+     * 在同一次写入里替下同一时段还没开始过的记录([neverStartedScheduled]),即派发前留下的交接记录、重启前排着队的旧运行。
+     * 两件事一起落盘:中途被杀,账本里要么还是旧的那条(恢复时按排队重派),要么已是新运行,不会一条都没有。
+     */
     fun save(record: StoredRun)
     fun get(id: RunId): StoredRun?
     fun all(): List<StoredRun>
@@ -54,9 +59,19 @@ interface RunStore {
 val StoredRun.neverStartedScheduled: Boolean
     get() = phase == RunPhase.Queued && triggerWindowKey != null
 
+/**
+ * [RunStore.save] 的接手约定:[record] 是新登记的定时运行时,先去掉同一时段还没开始过的记录,再放进 [record]。
+ * 被替下的记录什么都没做过、也没有回复,留着只占账本,所以直接去掉。各实现在自己的一次写入里调用它。
+ */
+fun MutableMap<RunId, StoredRun>.putTakingOver(record: StoredRun) {
+    val key = record.triggerWindowKey
+    if (key != null && record.id !in this) values.removeAll { it.triggerWindowKey == key && it.neverStartedScheduled }
+    this[record.id] = record
+}
+
 class MemoryRunStore : RunStore {
     private val records = linkedMapOf<RunId, StoredRun>()
-    @Synchronized override fun save(record: StoredRun) { records[record.id] = record }
+    @Synchronized override fun save(record: StoredRun) { records.putTakingOver(record) }
     @Synchronized override fun get(id: RunId): StoredRun? = records[id]
     @Synchronized override fun all(): List<StoredRun> = records.values.toList()
 }
