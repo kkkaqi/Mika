@@ -74,8 +74,8 @@ class KeyPoolSingleKeyTest {
         assertFalse(handed.any { ',' in it!! || '\n' in it })
 
         // 被拒的密钥记进池里,后面不会再轮到它
-        pool.onKeyRejected("k1", null, 401)
-        pool.onKeyRejected("k2", 60_000L, 429)
+        pool.keyLedger.rejected("k1", null, 401)
+        pool.keyLedger.rejected("k2", 60_000L, 429)
         assertEquals("k3", pool.nextKey())
         assertEquals(1, KeyPoolManager.shared.activeKeyCount(p.id))
     }

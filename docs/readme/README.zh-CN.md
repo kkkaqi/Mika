@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ ceef788e22ae -->
 
 <div align="center">
 
@@ -10,11 +10,12 @@
 
 操作 App、上网、跑代码、生成图片视频、接打电话、读写手机数据都行。它在一块看不见的后台屏上干活，你的手机照常用。
 
-<a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/下载%20APK-安卓%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="下载 APK" /></a> <a href="#三步开始"><img src="https://img.shields.io/badge/三步开始-↓-555?style=for-the-badge" alt="三步开始" /></a> <a href="../README.md"><img src="https://img.shields.io/badge/文档-使用说明-555?style=for-the-badge" alt="文档" /></a>
+<a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.zh-CN.dark.svg" /><img src="../media/readme/download.zh-CN.light.svg" height="102" alt="下载 APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.zh-CN.dark.svg" /><img src="../media/readme/star.zh-CN.light.svg" height="102" alt="Star" /></picture></a>
+
+<sub>安卓 10+ · 开源免费 · 没有服务器 · 不用 Root</sub><br/>
+<sub><a href="#三步开始">三步开始 ↓</a> · <a href="../README.md">文档</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=%E4%B8%8B%E8%BD%BD&color=2ea043" alt="下载量" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=%E7%89%88%E6%9C%AC" alt="版本" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-Kotlin%20日榜%2F周榜第一-555" alt="Trendshift" /></a>
-
-<sub>开源免费 · 没有服务器 · 不用 Root</sub>
 
 <img src="../media/readme/hero.webp" width="100%" alt="Mika 介绍动画：先是 Mika 图标和「住在你手机里的 AI 助手」；接着说一句「比比附近三家奶茶，做成表格」，你照常刷手机，Mika 在后台屏上打开外卖 App 逐家比价，做成表格交回对话；接着是三段真机录屏：上网对比两款手机做成表格、看着小红书去大众点评收藏三家店、给账单画花销图；最后是它能做的八类事" />
 
@@ -210,7 +211,7 @@ flowchart LR
 - **反馈问题**：[提 Issue](https://github.com/wangzan101/Mika/issues/new/choose)，App 里「关于 › 反馈问题」可以附上诊断信息
 - **参与贡献**：门槛最低的是给某个 App 或网站补一份使用知识（纯文本，不用写代码）；也欢迎贡献代码，见[贡献指南](../../.github/CONTRIBUTING.zh-CN.md)
 
-<p align="center">⭐ 如果 Mika 帮你省了时间，点个 Star，让更多人找到它。</p>
+<p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.zh-CN.dark.svg" /><img src="../media/readme/star-card.zh-CN.light.svg" width="640" alt="如果 Mika 帮你省了时间，点个 Star，让更多人找到它。" /></picture></a></p>
 
 ## Star History
 

@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 import java.util.Locale
@@ -58,6 +59,8 @@ data class PlanDraft(
     val windowStart: String = "22:00",
     val windowEnd: String = "02:00",
     val preauthorizedCallNumber: String = "",
+    /** 复制的下一次排期恰好是回拨后重复的钟点时，保留它的偏移。 */
+    val copiedFirstAt: ZonedDateTime? = null,
 )
 
 private val EDIT_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm")
@@ -137,25 +140,34 @@ fun TriggerDefinition.toPlanDraft(): PlanDraft {
 }
 
 fun TriggerDefinition.toCopyPlanDraft(nowMs: Long): PlanDraft {
-    val draft = toPlanDraft()
-    val firstAt = when {
-        draft.repeat == PlanRepeat.Daily || draft.repeat == PlanRepeat.Weekly -> draft.firstAt
-        nextAtMs > nowMs -> copyFirstAt(nextAtMs, draft.zone)
-        intervalMs != null -> copyFirstAt(upcoming(this, nowMs + 1, 1).single(), draft.zone)
-        else -> newPlanDraft(nowMs, ZoneId.of(draft.zone)).firstAt
+    val draft = toPlanDraft().copy(enabled = false)
+    return when {
+        draft.repeat == PlanRepeat.Daily || draft.repeat == PlanRepeat.Weekly -> draft
+        nextAtMs > nowMs -> {
+            val firstAt = roundedCopyFirstAt(nextAtMs, draft.zone)
+            draft.copy(firstAt = formatPlanEditorTime(firstAt.toLocalDateTime()))
+        }
+        intervalMs != null -> {
+            // 首次时间沿原排期递进，执行窗口只在计算实际执行时间时生效。
+            val schedule = copy(executionWindowZone = null, executionWindows = emptyList())
+            val firstAt = roundedCopyFirstAt(upcoming(schedule, nowMs + 1, 1).single(), draft.zone)
+            val local = firstAt.toLocalDateTime()
+            draft.copy(
+                firstAt = formatPlanEditorTime(local),
+                copiedFirstAt = firstAt.takeIf { it.offset != local.atZone(it.zone).offset },
+            )
+        }
+        else -> draft.copy(firstAt = newPlanDraft(nowMs, ZoneId.of(draft.zone)).firstAt)
     }
-    return draft.copy(firstAt = firstAt, enabled = false)
 }
 
 /**
- * 复制时「首次执行」用页面上的当地时间格式;带秒的计划向上取整到下一分钟,
+ * 复制时把带秒的「首次执行」向上取整到下一分钟,
  * 免得截掉秒后落到当前时刻之前,保存时被判成「时间不在将来」。
  */
-private fun copyFirstAt(atMs: Long, zone: String): String {
+private fun roundedCopyFirstAt(atMs: Long, zone: String): ZonedDateTime {
     val time = Instant.ofEpochMilli(atMs).atZone(ZoneId.of(zone))
-    val rounded = if (time.second == 0 && time.nano == 0) atMs
-        else time.withSecond(0).withNano(0).plusMinutes(1).toInstant().toEpochMilli()
-    return formatPlanEditorTime(rounded, zone)
+    return if (time.second == 0 && time.nano == 0) time else time.withSecond(0).withNano(0).plusMinutes(1)
 }
 
 /**
@@ -203,7 +215,10 @@ fun editedTrigger(
                 it.calendarTime == null && zone.id == it.toPlanDraft().zone &&
                     firstAt == formatPlanEditorTime(it.nextAtMs, zone.id)
             }?.nextAtMs
-            nextAt = originalTime ?: try {
+            val copiedTime = draft.copiedFirstAt?.takeIf {
+                draft.repeat == PlanRepeat.Interval && it.zone == zone && firstAt == formatPlanEditorTime(it.toLocalDateTime())
+            }?.toInstant()?.toEpochMilli()
+            nextAt = originalTime ?: copiedTime ?: try {
                 // 模型沿用 ISO 时间以保留秒和偏移；页面继续使用当地 yyyy-MM-dd HH:mm。
                 runCatching { Instant.parse(firstAt).toEpochMilli() }.getOrElse {
                     LocalDateTime.parse(firstAt, EDIT_TIME).atZone(zone).toInstant().toEpochMilli()

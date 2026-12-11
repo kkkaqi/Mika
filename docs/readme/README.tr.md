@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ ceef788e22ae -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -9,11 +9,12 @@
 
 Uygulamaları kullanır, web'de gezinir, kod çalıştırır, görsel ve video üretir, aramaları yanıtlar ve arama yapar, telefonundaki verileri okur ve yazar. İşi gizli bir arka plan ekranında yapar, böylece sen telefonunu her zamanki gibi kullanmaya devam edersin.
 
-<a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Download%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="APK'yı indir" /></a> <a href="#üç-adımda-başla"><img src="https://img.shields.io/badge/Hemen%20başla-↓-555?style=for-the-badge" alt="Hemen başla" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/Belgeler-Rehber-555?style=for-the-badge" alt="Belgeler" /></a>
+<a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.tr.dark.svg" /><img src="../media/readme/download.tr.light.svg" height="102" alt="APK'yı indir" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.tr.dark.svg" /><img src="../media/readme/star.tr.light.svg" height="102" alt="Star" /></picture></a>
+
+<sub>Android 10+ · Açık kaynak ve ücretsiz · Sunucu yok · Root yok</sub><br/>
+<sub><a href="#üç-adımda-başla">Hemen başla ↓</a> · <a href="../README.en.md">Belgeler</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="indirmeler" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="sürüm" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: günün ve haftanın 1 numaralı Kotlin reposu" /></a>
-
-<sub>Açık kaynak ve ücretsiz · Sunucu yok · Root yok</sub>
 
 <img src="../media/readme/hero.webp" width="100%" alt="Mika tanıtım animasyonu: Mika logosu ve &quot;telefonunda yaşayan yapay zekâ asistanı&quot; sözüyle açılır; ardından &quot;yakındaki üç bubble tea dükkânını karşılaştır ve tablo yap&quot; de, sen telefonunda gezinmeye devam ederken Mika arka plan ekranında bir yemek siparişi uygulaması açar, dükkânları tek tek karşılaştırır ve bir tablo teslim eder; ardından üç gerçek ekran kaydı: web'de iki telefonu tablo hâlinde karşılaştırmak, Xiaohongshu'da görülen üç kafeyi Dianping'e kaydetmek ve bir faturanın grafiğini çizmek; son olarak yapabildiği sekiz tür iş" />
 
@@ -208,7 +209,7 @@ flowchart LR
 - **Sorun bildir**: [bir issue aç](https://github.com/wangzan101/Mika/issues/new/choose); uygulamadaki About › Send feedback (Hakkında › Geri bildirim gönder) tanılama bilgisi ekleyebilir
 - **Katkıda bulun**: başlamanın en kolay yolu bir uygulama ya da web sitesi için kullanım bilgisi eklemek (düz metin, kod gerekmez); kod katkıları da memnuniyetle karşılanır, bkz. [katkı rehberi](../../.github/CONTRIBUTING.md)
 
-<p align="center">⭐ Mika sana zaman kazandırıyorsa ona bir yıldız ver; daha fazla insanın onu bulmasına yardımcı olur.</p>
+<p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.tr.dark.svg" /><img src="../media/readme/star-card.tr.light.svg" width="640" alt="Mika sana zaman kazandırıyorsa ona bir yıldız ver; daha fazla insanın onu bulmasına yardımcı olur." /></picture></a></p>
 
 ## Yıldız geçmişi
 

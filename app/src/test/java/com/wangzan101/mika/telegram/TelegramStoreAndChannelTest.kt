@@ -215,6 +215,12 @@ class TelegramStoreAndChannelTest {
         return """{"update_id":$updateId,"message":{"message_id":$messageId,"from":{"id":777,"is_bot":false},"chat":{"id":777,"type":"private"}$captionPart,"media_group_id":"13657445564091206","photo":[{"file_id":"$fileId","width":100,"height":100}]}}"""
     }
 
+    /** 相册里的一条视频(和 [albumUpdate] 同一个 media_group_id);[caption] 是整组的说明时可能挂在它上面。 */
+    private fun videoUpdate(updateId: Long, messageId: Long, caption: String? = null): String {
+        val captionPart = if (caption == null) "" else ",\"caption\":\"$caption\""
+        return """{"update_id":$updateId,"message":{"message_id":$messageId,"from":{"id":777,"is_bot":false},"chat":{"id":777,"type":"private"}$captionPart,"media_group_id":"13657445564091206","video":{"file_id":"v1","width":640,"height":480,"duration":5}}}"""
+    }
+
     private fun updatesBody(vararg updates: String): String =
         "{\"ok\":true,\"result\":[${updates.joinToString(",")}]}"
 
@@ -280,6 +286,41 @@ class TelegramStoreAndChannelTest {
         // 余下两张也跟着第一条记成已处理,更新重发时不会再各起一个任务
         assertTrue(store.hasMessage("tg-777-2"))
         assertTrue(store.hasMessage("tg-777-3"))
+        reg.close()
+    }
+
+    /** 相册里混着视频:照片和说明照常合成一个任务,视频那一条只回一句「暂不支持」,不把整组照片也判成不支持。 */
+    @Test
+    fun `a video among the album photos does not sink the photos`() = runBlocking {
+        store.saveAccount(testAccount)
+        store.setEnabled(true)
+        val images = RecordingImageFiles()
+        val received = mutableListOf<ChannelInput>()
+        val notices = mutableListOf<Delivery.Notice>()
+        val api = TelegramApi(OkHttpClient(), baseUrl = server.url("/").toString().trimEnd('/'))
+        val channel = TelegramChannel(store, api, log = {}, imageFiles = images, reportImageFailure = { _, n -> notices += n })
+        val reg = channel.start(ChannelInputSink { received += it })
+
+        // 相册的说明挂在组里的第一条上,混发时第一条可能正是视频
+        val album = updatesBody(
+            videoUpdate(90, 1, caption = "compare these two"),
+            albumUpdate(91, 2, "p1"),
+            albumUpdate(92, 3, "p2"),
+        )
+        server.enqueue(MockResponse().setBody(album))
+        server.enqueue(MockResponse().setBody(album))
+
+        channel.pollOnce()
+
+        assertEquals(listOf("这类消息暂不支持，请发文字或图片。"), notices.map { it.text })
+        val texts = received.filterIsInstance<ChannelInput.Text>()
+        assertEquals(1, texts.size)
+        assertTrue(texts[0].text, texts[0].text.startsWith("compare these two"))
+        assertEquals(listOf("p1", "p2"), images.batches.single().map { (it as DownloadTelegramImage).fileId })
+        assertEquals(93L, store.offset())
+        // 视频那一条记成已处理;待确认的只剩任务那一条
+        assertTrue(store.hasMessage("tg-777-1"))
+        assertEquals(1, store.pending().size)
         reg.close()
     }
 

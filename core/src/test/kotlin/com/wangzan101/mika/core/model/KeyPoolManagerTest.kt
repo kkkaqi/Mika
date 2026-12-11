@@ -176,6 +176,30 @@ class KeyPoolManagerTest {
         assertEquals(mapOf("provider1" to setOf("key1")), manager.rejected.value)
     }
 
+    /**
+     * 被标成被拒绝的密钥只要用成功一次就回到轮换:池里没有可用密钥时请求落回被标过的那把,用成功了不能还挂着「被拒绝」。
+     * 走的是请求路径真正用的那一套:池现取、轮换入口经 [KeyPoolManager.ledger] 记账。
+     */
+    @Test fun aKeyThatSucceedsIsNoLongerRejected() = kotlinx.coroutines.test.runTest {
+        val manager = KeyPoolManager(defaultCooldownMs = 10_000L)
+        manager.register("provider1", listOf("key1", "key2"))
+        manager.markRejected("provider1", "key1", status = 401)
+        manager.markRejected("provider1", "key2", status = 429)
+        assertNull(manager.getActiveKey("provider1"))
+
+        val next = { manager.getActiveKey("provider1") ?: manager.allKeys("provider1").first() }
+        assertEquals("ok", withKeyRotationOnFailure(next, manager.ledger("provider1")) { "ok" })
+        assertEquals(emptyMap<String, Set<String>>(), manager.rejected.value)
+        assertEquals(setOf("key1"), (1..3).map { manager.getActiveKey("provider1") }.toSet())
+
+        // 冷却中的那把用成功了也立即回来;用成功不影响别的池
+        manager.register("provider2", listOf("other"))
+        manager.markRejected("provider2", "other", status = 403)
+        manager.ledger("provider1").accepted("key2")
+        assertEquals(2, manager.activeKeyCount("provider1"))
+        assertEquals(mapOf("provider2" to setOf("other")), manager.rejected.value)
+    }
+
     /** 移除后重新保存同一把密钥:它重新入池,不再算被拒绝。 */
     @Test fun savingTheKeysAgainClearsARejectedKey() {
         val manager = KeyPoolManager()

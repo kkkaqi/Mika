@@ -46,8 +46,8 @@ class ArkSeedanceModel(
     private val pollMs: Long = 5_000,
     private val timeoutMs: Long = 30 * 60_000,
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
-    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    private val keyLedger: KeyLedger? = null,
 ) : VideoModel {
     override val name: String get() = model
     private val root = baseUrl.trimEnd('/')
@@ -111,7 +111,7 @@ class ArkSeedanceModel(
      * 提交:密钥池里的一把被拒(429/401/403)时记账并换下一把重发;网络断开、提交结果不确定([VideoModelError.Unconfirmed])
      * 不是密钥的事,照旧抛,不让上层当作没提交而重发。
      */
-    private suspend fun submit(request: VideoRequest): Submitted = withKeyRotationOnFailure(::resolveKey, onKeyRejected) { key ->
+    private suspend fun submit(request: VideoRequest): Submitted = withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
         val req = Request.Builder().url("$root/contents/generations/tasks")
             .withHeaders(headers)
             .headerOrReject("Authorization", "Bearer ${key.orEmpty()}")

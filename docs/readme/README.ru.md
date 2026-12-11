@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ ceef788e22ae -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -9,11 +9,12 @@
 
 Он работает с приложениями, ищет в интернете, запускает код, создаёт картинки и видео, принимает и совершает звонки, читает и записывает данные телефона. Всё это происходит на скрытом фоновом экране, так что вы продолжаете пользоваться телефоном как обычно.
 
-<a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="Скачать APK" /></a> <a href="#начните-в-три-шага"><img src="https://img.shields.io/badge/%D0%9D%D0%B0%D1%87%D0%B0%D1%82%D1%8C-↓-555?style=for-the-badge" alt="Начать" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/%D0%94%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D0%B0%D1%86%D0%B8%D1%8F-%D0%A0%D1%83%D0%BA%D0%BE%D0%B2%D0%BE%D0%B4%D1%81%D1%82%D0%B2%D0%BE-555?style=for-the-badge" alt="Документация" /></a>
+<a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ru.dark.svg" /><img src="../media/readme/download.ru.light.svg" height="102" alt="Скачать APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ru.dark.svg" /><img src="../media/readme/star.ru.light.svg" height="102" alt="Star" /></picture></a>
+
+<sub>Android 10+ · Открытый исходный код и бесплатно · Без сервера · Без root</sub><br/>
+<sub><a href="#начните-в-три-шага">Начать ↓</a> · <a href="../README.en.md">Документация</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="загрузки" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="версия" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: №1 среди Kotlin-репозиториев за день и за неделю" /></a>
-
-<sub>Открытый исходный код и бесплатно · Без сервера · Без root</sub>
 
 <img src="../media/readme/hero.webp" width="100%" alt="Вступительная анимация Mika: в начале логотип Mika и фраза &quot;ИИ-помощник, который живёт в вашем телефоне&quot;; затем вы говорите &quot;сравни три чайных с молочным чаем поблизости и сделай таблицу&quot; и продолжаете листать телефон, пока Mika на фоновом экране открывает приложение доставки, сравнивает заведения одно за другим и возвращает таблицу; потом три настоящие записи экрана: сравнение двух телефонов в интернете в виде таблицы, сохранение в Dianping трёх кафе, найденных в Xiaohongshu, и диаграмма по счёту; в конце восемь видов того, что он умеет" />
 
@@ -210,7 +211,7 @@ flowchart LR
 - **Сообщить о проблеме**: [создайте issue](https://github.com/wangzan101/Mika/issues/new/choose); в приложении через О Mika › Отправить отзыв можно приложить диагностику
 - **Участие**: проще всего начать с добавления знаний об использовании какого-нибудь приложения или сайта (обычный текст, код не нужен); вклад в код тоже приветствуется, см. [руководство для участников](../../.github/CONTRIBUTING.md)
 
-<p align="center">⭐ Если Mika экономит вам время, поставьте звезду — так его найдёт больше людей.</p>
+<p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.ru.dark.svg" /><img src="../media/readme/star-card.ru.light.svg" width="640" alt="Если Mika экономит вам время, поставьте звезду — так его найдёт больше людей." /></picture></a></p>
 
 ## Star History
 

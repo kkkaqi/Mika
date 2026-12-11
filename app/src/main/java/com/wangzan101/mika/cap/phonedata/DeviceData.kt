@@ -183,7 +183,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
     suspend fun storage(args: JsonObject): JsonObject {
         val manager = context.getSystemService(StorageStatsManager::class.java)
             ?: return failResult("storage_stats_unavailable", "Android StorageStatsManager is unavailable.")
-        val installed = pm.getInstalledApplications(0)
+        val installed = installedApps()
         return storageReport(installed, args.limit(), { it.packageName }) { info ->
             val stats = manager.queryStatsForPackage(info.storageUuid, info.packageName, UserHandle.getUserHandleForUid(info.uid))
             val appName = runCatching { pm.getApplicationLabel(info).toString() }.getOrNull()?.takeIf(String::isNotBlank) ?: info.packageName
@@ -191,12 +191,16 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         }
     }
 
+    /** 已装应用;只看得到 Mika 自己时抛 SecurityException(见 [requireOtherApps])。 */
+    private fun installedApps(): List<ApplicationInfo> = requireOtherApps(pm.getInstalledApplications(0), context.packageName) { it.packageName }
+
     private fun label(pkg: String) = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
 
     fun apps(args: JsonObject): JsonObject {
         args.s("key")?.let { pkg ->
             val info = runCatching { pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS) }.getOrNull()
-                ?: return failResult("not_found", "No installed package $pkg.")
+                // 查不到可能是看不见别的应用,不是没装:看不见时抛 SecurityException 走补授权
+                ?: run { installedApps(); return failResult("not_found", "No installed package $pkg.") }
             val ai = info.applicationInfo
             return okResult {
                 put("package", pkg); put("app", label(pkg)); put("version", info.versionName)
@@ -209,7 +213,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
             }
         }
         val q = args.s("query")?.lowercase()
-        val all = pm.getInstalledApplications(0)
+        val all = installedApps()
         val items = all.asSequence().map { it to (pm.getApplicationLabel(it).toString()) }
             .filter { (ai, name) -> (q == null || name.lowercase().contains(q) || ai.packageName.contains(q)) && (args.s("type") == "all" || ai.flags and ApplicationInfo.FLAG_SYSTEM == 0 || pm.getLaunchIntentForPackage(ai.packageName) != null) }
             .sortedBy { it.second }.take(args.limit(200)).map { (ai, name) -> buildJsonObject {

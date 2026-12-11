@@ -5,7 +5,7 @@ import okhttp3.OkHttpClient
 /**
  * 建一个视频模型要的连接信息:地址、Key、模型名、请求头都取自用户选的那家服务商。
  * Key 只放在这里交给适配器,不进日志、不进报错文字。
- * [nextKey] 不为 null 时适配器每次请求现取密钥池里的一把;[onKeyRejected] 是这把密钥被上游拒绝(429/401/403)时的记账回调。
+ * [nextKey] 不为 null 时适配器每次请求现取密钥池里的一把;[keyLedger] 是这把密钥被上游拒绝(429/401/403)或用成功时的记账。
  */
 class VideoEndpoint(
     val baseUrl: String,
@@ -14,7 +14,7 @@ class VideoEndpoint(
     val http: OkHttpClient,
     val headers: Map<String, String> = emptyMap(),
     val nextKey: (() -> String?)? = null,
-    val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    val keyLedger: KeyLedger? = null,
 )
 
 /**

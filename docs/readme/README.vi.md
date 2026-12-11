@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ ceef788e22ae -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -9,11 +9,12 @@
 
 Nó điều khiển ứng dụng, duyệt web, chạy code, tạo ảnh và video, nghe và gọi điện thoại, đọc và ghi dữ liệu trên điện thoại. Nó làm việc trên một màn hình nền ẩn, nên bạn vẫn dùng điện thoại như bình thường.
 
-<a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Download%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="Tải APK" /></a> <a href="#bắt-đầu-trong-ba-bước"><img src="https://img.shields.io/badge/Bắt%20đầu-↓-555?style=for-the-badge" alt="Bắt đầu" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/Tài%20liệu-Hướng%20dẫn-555?style=for-the-badge" alt="Tài liệu" /></a>
+<a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.vi.dark.svg" /><img src="../media/readme/download.vi.light.svg" height="102" alt="Tải APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.vi.dark.svg" /><img src="../media/readme/star.vi.light.svg" height="102" alt="Star" /></picture></a>
+
+<sub>Android 10+ · Mã nguồn mở và miễn phí · Không máy chủ · Không cần root</sub><br/>
+<sub><a href="#bắt-đầu-trong-ba-bước">Bắt đầu ↓</a> · <a href="../README.en.md">Tài liệu</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="lượt tải" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="phiên bản" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: #1 kho Kotlin của ngày và của tuần" /></a>
-
-<sub>Mã nguồn mở và miễn phí · Không máy chủ · Không cần root</sub>
 
 <img src="../media/readme/hero.webp" width="100%" alt="Hoạt ảnh giới thiệu Mika: mở đầu bằng logo Mika và câu &quot;trợ lý AI sống trong điện thoại của bạn&quot;; sau đó nói &quot;so sánh ba quán trà sữa gần đây và lập bảng&quot;, bạn vẫn lướt điện thoại trong khi Mika mở một ứng dụng giao đồ ăn trên màn hình nền, so sánh từng quán và trả lại một bảng; tiếp theo là ba đoạn quay màn hình thật: so sánh hai điện thoại trên web thành bảng, lưu ba quán cà phê thấy trên Xiaohongshu vào Dianping, và vẽ biểu đồ một hóa đơn; cuối cùng là tám loại việc nó làm được" />
 
@@ -210,7 +211,7 @@ flowchart LR
 - **Báo lỗi**: [mở một issue](https://github.com/wangzan101/Mika/issues/new/choose); trong ứng dụng, About › Send feedback (Giới thiệu › Gửi phản hồi) có thể đính kèm thông tin chẩn đoán
 - **Đóng góp**: cách dễ nhất để bắt đầu là thêm kiến thức sử dụng cho một ứng dụng hoặc trang web (văn bản thuần, không cần code); đóng góp mã cũng rất được hoan nghênh, xem [hướng dẫn đóng góp](../../.github/CONTRIBUTING.md)
 
-<p align="center">⭐ Nếu Mika giúp bạn tiết kiệm thời gian, hãy cho nó một sao — để nhiều người biết đến nó hơn.</p>
+<p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.vi.dark.svg" /><img src="../media/readme/star-card.vi.light.svg" width="640" alt="Nếu Mika giúp bạn tiết kiệm thời gian, hãy cho nó một sao — để nhiều người biết đến nó hơn." /></picture></a></p>
 
 ## Star History
 

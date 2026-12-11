@@ -1,6 +1,8 @@
 package com.wangzan101.mika.core.miniapp
 
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import java.time.ZoneOffset
 import java.util.regex.PatternSyntaxException
 
 /**
@@ -149,10 +151,20 @@ object ManifestCheck {
         val issue = writeActionIssue(m, f.then)
         if (issue != null) add("$at.then: $issue")
         else m.actions.getValue(f.then).let { then ->
+            val groups = on.notification?.let { Feeds.groupNames(it.match).toSet() }
+            val accepted = if (groups != null) Feeds.acceptedColumns(then, m).toSet() else emptySet()
             then.table?.let { m.tables[it] }?.let { table ->
-                f.fill.keys.forEach { k -> fillIssue(f.then, then, table, k)?.let { add("$at.fill: $it") } }
+                f.fill.forEach { (key, value) ->
+                    val keyIssue = fillIssue(f.then, then, table, key)
+                    if (keyIssue != null) {
+                        add("$at.fill: $keyIssue")
+                    } else if (groups != null && key !in groups && !(f.ai && key in accepted && !Feeds.present(value))) {
+                        // 只查没有其他来源能覆盖的值；命名组是否参与匹配，留给实际通知决定
+                        fillValueIssue(table, key, value)?.let { add("$at.fill: $it") }
+                    }
+                }
             }
-            on.notification?.let { n -> requiredParamIssues(m, f, then, n).forEach { add("$at.fill: $it") } }
+            if (groups != null) requiredParamIssues(m, f, then, accepted, groups).forEach { add("$at.fill: $it") }
         }
         if (f.ai && "ai" !in m.uses) add("$at.ai: needs uses \"ai\"")
     }
@@ -163,9 +175,9 @@ object ManifestCheck {
      * insert 必填且没缺省值的列，update、delete 的 `_id`）哪个来处都没有，每条命中都写不进去、也不留痕迹，存的时候就指出来。
      * 定时、网页条件的由 Mika 去办，参数它自己给，不走这里。
      */
-    private fun requiredParamIssues(m: MiniAppManifest, f: FeedDecl, then: ActionDecl, n: NotificationOn): List<String> {
-        val accepted = Feeds.acceptedColumns(then, m).toSet()
-        val groups = Feeds.groupNames(n.match).toSet()
+    private fun requiredParamIssues(
+        m: MiniAppManifest, f: FeedDecl, then: ActionDecl, accepted: Set<String>, groups: Set<String>,
+    ): List<String> {
         // insert 的必填列动作本身不收时，动作哪里来的参数都写不进，已在 actions.*.params 报过，这里不重复
         return Feeds.requiredParams(then, m)
             .filter { p -> p !in f.fill && (if (p in accepted) p !in groups && !f.ai else then.kind != ActionKind.insert) }
@@ -188,5 +200,21 @@ object ManifestCheck {
         key !in table.columns -> "no column \"$key\""
         then.kind == ActionKind.delete || key !in (then.params ?: table.columns.keys) -> "\"$key\" is not a param of $name"
         else -> null
+    }
+
+    /** 复用写入的列值转换。校验只看能否转换，"now"、"today" 仍按实际写入时间取值。 */
+    private fun fillValueIssue(table: TableDecl, key: String, value: JsonElement): String? {
+        if (key == "_id") {
+            // 改、删的行号参数和普通 ref 列不同，只接收 JSON 整数
+            val id = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toLongOrNull()
+            return if (id == null) "_id: expected an integer row id" else null
+        }
+        val column = table.columns.getValue(key)
+        return try {
+            Values.toDb(key, column, value, 0L, ZoneOffset.UTC).exceptionOrNull()?.let { it.message ?: "$key: bad value" }
+        } catch (_: ArithmeticException) {
+            // 极端的时间或金额在转换到库里的单位时可能溢出
+            "$key: bad value"
+        }
     }
 }

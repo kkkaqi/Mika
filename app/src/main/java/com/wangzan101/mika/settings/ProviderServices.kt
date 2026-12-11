@@ -195,7 +195,7 @@ fun ProviderStore.googleGroundingSearch(session: ModelSession = ModelSession.fre
                 client = http,
                 headers = headers(target.sessionHeader, session),
                 keySupplier = pool?.nextKey,
-                onKeyRejected = pool?.onKeyRejected,
+                keyLedger = pool?.keyLedger,
             )
         }
     }
@@ -215,9 +215,9 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
     val key = pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
     return when (choice.protocol) {
         TtsProtocol.OpenAiSpeech -> OpenAiSpeechModel(p.baseUrl, key, model, capabilities, client, header,
-            keySupplier = pool?.nextKey, onKeyRejected = pool?.onKeyRejected)
+            keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
         TtsProtocol.GeminiTts -> GeminiTtsModel(p.baseUrl, key.orEmpty(), model, capabilities, client, header,
-            keySupplier = pool?.nextKey, onKeyRejected = pool?.onKeyRejected)
+            keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
         TtsProtocol.AndroidSystem -> null
     }
 }
@@ -236,9 +236,9 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
     val key = pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
     return when (choice.protocol) {
         ImageProtocol.OpenAiImages -> OpenAiImagesModel(p.baseUrl, key, choice.model, capabilities, client, header,
-            keySupplier = pool?.nextKey, onKeyRejected = pool?.onKeyRejected)
+            keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
         ImageProtocol.GeminiImage -> GeminiImageModel(p.baseUrl, key.orEmpty(), choice.model, capabilities, client, header,
-            keySupplier = pool?.nextKey, onKeyRejected = pool?.onKeyRejected)
+            keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
     }
 }
 
@@ -255,7 +255,7 @@ fun ProviderStore.videoModel(choice: VideoChoice?): VideoModel? {
         ?.trim()?.takeIf { it.isNotEmpty() && ApiKeyText.isHeaderLegal(it) } ?: return null
     val client = modelHttp.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
     val header = headers(p.sessionHeader, ModelSession.fresh())
-    return ready.target.backend.create(VideoEndpoint(p.baseUrl.trim(), key, ready.model, client, header, pool?.nextKey, pool?.onKeyRejected))
+    return ready.target.backend.create(VideoEndpoint(p.baseUrl.trim(), key, ready.model, client, header, pool?.nextKey, pool?.keyLedger))
 }
 
 /**

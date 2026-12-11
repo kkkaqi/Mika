@@ -17,7 +17,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *   enabling immediate, sub-50ms rotation to the next active key.
  * - Automatically unfreezes keys once their cooldown timer expires.
  * - Distinguishes between temporary rate limits (429) and permanent authentication failures (401/403).
- * - Reports the keys the upstream rejected ([rejected]), and puts them back into the rotation on request ([reactivate]).
+ * - Reports the keys the upstream rejected ([rejected]), and puts them back into the rotation on request ([reactivate])
+ *   or once a request with that key succeeds ([recordSuccess]).
  */
 class KeyPoolManager(
     private val clock: () -> Long = System::currentTimeMillis,
@@ -179,14 +180,25 @@ class KeyPoolManager(
     }
 
     /**
-     * Records a successful response, resetting failure count.
+     * 这把密钥刚用成功了:上游认它,之前被标成被拒绝(401/403)或还在冷却的,恢复成 [KeyStatus.Active] 重新参与轮换。
+     * 池里没有可用密钥时请求会落回被标过的那把,用成功了就不该还挂着「被拒绝」。
      */
     @Synchronized
     fun recordSuccess(providerId: String, key: String) {
         val pool = providerPools[providerId] ?: return
         val entry = pool.keys.firstOrNull { it.key == key } ?: return
+        val wasRejected = entry.status == KeyStatus.Exhausted
+        entry.status = KeyStatus.Active
+        entry.resetAtMillis = 0L
         entry.failureCount = 0
         entry.lastUsedMillis = clock()
+        if (wasRejected) publish()
+    }
+
+    /** 这个池的密钥结果记账:被拒按状态冷却或耗尽,用成功了恢复成可用。所有走密钥池的请求都经它记账。 */
+    fun ledger(providerId: String): KeyLedger = object : KeyLedger {
+        override fun rejected(key: String, retryAfterMs: Long?, status: Int) = markRejected(providerId, key, status, retryAfterMs)
+        override fun accepted(key: String) = recordSuccess(providerId, key)
     }
 
     /**

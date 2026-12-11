@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ ceef788e22ae -->
 
 <div dir="rtl">
 
@@ -12,11 +12,12 @@
 
 يتحكم في التطبيقات، ويتصفح الويب، وينفّذ الشيفرات البرمجية، وينشئ الصور والفيديوهات، ويرد على المكالمات ويجريها، ويقرأ بيانات هاتفك ويكتبها. يعمل على شاشة خلفية مخفية، فتواصل استخدام هاتفك كالمعتاد.
 
-<a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Download%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تنزيل APK" /></a> <a href="#ابدأ-في-ثلاث-خطوات"><img src="https://img.shields.io/badge/Get%20started-↓-555?style=for-the-badge" alt="ابدأ" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/Docs-Guide-555?style=for-the-badge" alt="التوثيق" /></a>
+<a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.ar.dark.svg" /><img src="../media/readme/download.ar.light.svg" height="102" alt="تنزيل APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.ar.dark.svg" /><img src="../media/readme/star.ar.light.svg" height="102" alt="Star" /></picture></a>
+
+<sub>Android 10+ · مفتوح المصدر ومجاني · بلا خادم · بلا root</sub><br/>
+<sub><a href="#ابدأ-في-ثلاث-خطوات">ابدأ ↓</a> · <a href="../README.en.md">التوثيق</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="النجوم" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="مرات التنزيل" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="الإصدار" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: المركز الأول بين مستودعات Kotlin يوميًا وأسبوعيًا" /></a>
-
-<sub>مفتوح المصدر ومجاني · بلا خادم · بلا root</sub>
 
 <img src="../media/readme/hero.webp" width="100%" alt="رسم متحرك تعريفي بـ Mika: يبدأ بشعار Mika وعبارة «مساعد الذكاء الاصطناعي الذي يعيش في هاتفك»؛ ثم تقول «قارن بين ثلاثة محلات شاي بالحليب قريبة وأعدّ جدولًا»، وتواصل تصفح هاتفك بينما يفتح Mika تطبيق توصيل طعام على شاشته الخلفية، ويقارن المحلات واحدًا تلو الآخر ويعيد إليك جدولًا؛ ثم ثلاثة تسجيلات شاشة حقيقية: مقارنة هاتفين على الويب في جدول، وحفظ ثلاثة مقاهٍ ظهرت على Xiaohongshu في Dianping، ورسم مخطط لفاتورة؛ وأخيرًا الأنواع الثمانية من الأشياء التي يستطيع فعلها" />
 
@@ -213,7 +214,7 @@ flowchart LR
 - **الإبلاغ عن مشكلة**: [افتح issue](https://github.com/wangzan101/Mika/issues/new/choose)؛ ويمكن لخيار حول Mika › إرسال ملاحظات في التطبيق إرفاق معلومات التشخيص
 - **المساهمة**: أسهل بداية هي إضافة معرفة باستخدام تطبيق أو موقع (نص عادي، لا حاجة إلى كتابة شيفرة)؛ والمساهمات البرمجية مرحَّب بها أيضًا، راجع [دليل المساهمة](../../.github/CONTRIBUTING.md)
 
-<p align="center">⭐ إن وفّر عليك Mika وقتًا، فامنحه نجمة — فهذا يساعد مزيدًا من الناس على اكتشافه.</p>
+<p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.ar.dark.svg" /><img src="../media/readme/star-card.ar.light.svg" width="640" alt="إن وفّر عليك Mika وقتًا، فامنحه نجمة — فهذا يساعد مزيدًا من الناس على اكتشافه." /></picture></a></p>
 
 ## سجل النجوم
 

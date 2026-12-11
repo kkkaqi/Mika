@@ -68,7 +68,7 @@ internal object ScheduleTask : AgentTool {
         "executionStart" to str("With custom: local window start HH:mm. Windows may cross midnight."),
         "executionEnd" to str("With custom: local window end HH:mm, or 24:00. Must differ from executionStart."),
         "executionZone" to str("With custom: IANA time zone; defaults to the device's zone. DeepSeek off-peak always uses UTC and avoids weekday 01:00-04:00 and 06:00-10:00 peak hours; weekends are all day."),
-        "enabled" to bool("Whether this plan is enabled; omitted on edit preserves its paused/enabled state."),
+        "enabled" to bool("create only: false saves the new plan paused. edit and reschedule never turn a plan on or off; use op=pause/resume for that."),
     ), emptyList())
 
     override fun available(ctx: ToolContext) = ctx.config.scheduleTrigger != null || ctx.config.scheduleAdmin != null
@@ -79,7 +79,8 @@ internal object ScheduleTask : AgentTool {
         if (op != "create") {
             val admin = ctx.config.scheduleAdmin ?: return ToolExecution(okObj { put("ok", false); put("reason", "unavailable") })
             if (op == "list") return ToolExecution(okObj {
-                put("plans", buildJsonArray { admin.list(thread).forEach { plan ->
+                val plans = admin.list(thread)
+                put("plans", buildJsonArray { plans.forEach { plan ->
                     add(buildJsonObject {
                         put("id", plan.id); put("threadId", plan.threadId); put("goal", plan.goal); put("enabled", plan.enabled)
                         put("nextAtMs", plan.nextAtMs); put("nextAt", Instant.ofEpochMilli(plan.nextAtMs).toString())
@@ -106,6 +107,7 @@ internal object ScheduleTask : AgentTool {
                         plan.baselineValue?.let { put("baselineValue", Untrusted.wrap(it)) }
                     })
                 } })
+                if (plans.any { !it.enabled }) put("note", OFF_PLANS_NOTE)
             })
             val id = a.str("triggerId") ?: return ToolExecution(okObj { put("changed", false); put("reason", "missing_trigger_id") })
             if (op == "edit") {
@@ -116,6 +118,8 @@ internal object ScheduleTask : AgentTool {
                 val saved = edited.scheduled
                 return ToolExecution(committed = true, content = okObj {
                     put("changed", true); put("triggerId", id); put("enabled", updated.enabled)
+                    stillOffNote(a.o["enabled"]?.takeIf { it !is JsonNull }?.let { a.bool("enabled", updated.enabled) }, updated.enabled)
+                        ?.let { put("note", it) }
                     put("nextAt", Instant.ofEpochMilli(updated.nextAtMs).toString())
                     put("upcoming", buildJsonArray { upcoming(updated, System.currentTimeMillis(), 3).forEach { add(JsonPrimitive(Instant.ofEpochMilli(it).toString())) } })
                     if (!saved.onTime) { put("exactAlarm", false); put("userNotified", saved.userNotified)
@@ -139,7 +143,10 @@ internal object ScheduleTask : AgentTool {
             return ToolExecution(committed = changed && op != "run_now", content = okObj {
                 put("changed", changed)
                 // 改时间不一定动开关(用户暂停的仍暂停,跑完的一次性计划重新打开):和 edit 一样说清现在开着没有
-                if (changed && op == "reschedule") admin.list(thread).firstOrNull { it.id == id }?.let { put("enabled", it.enabled) }
+                if (changed && op == "reschedule") admin.list(thread).firstOrNull { it.id == id }?.let { plan ->
+                    put("enabled", plan.enabled)
+                    stillOffNote(null, plan.enabled)?.let { put("note", it) }
+                }
                 // 计划在、却没改成:只有恢复认领过(跑过或正在跑)的一次性计划会这样
                 if (!changed) put("reason", if (op == "resume" && admin.list(thread).any { it.id == id }) "already_ran" else "plan_not_found")
             })
@@ -215,6 +222,22 @@ internal object ScheduleTask : AgentTool {
             }
         })
     }
+
+    /**
+     * 改完(edit / reschedule)计划仍关着时给模型的话:对话里先前的回复可能还说它开着(用户是在计划页暂停的),
+     * 光一个 enabled:false 会被当成自己改坏了、接着去 resume。[requested] 是模型在 edit 里带的 enabled(没带为 null),
+     * 和结果不一致时说明 edit 不管开关。开着且没带 enabled 时不说话。
+     */
+    private fun stillOffNote(requested: Boolean?, enabled: Boolean): String? = buildList {
+        if (requested != null && requested != enabled) add("edit does not turn plans on or off, so enabled was not changed; " +
+            "use op=${if (requested) "resume" else "pause"} only if the user asked for exactly that.")
+        if (!enabled) add("This plan is still paused: changing it did not turn it on. The user may have paused it on the plans page, " +
+            "so earlier messages here can still describe it as on. Tell the user it stays paused and will not run until turned on, " +
+            "and ask whether to turn it on; do not call resume unless the user says to.")
+    }.joinToString(" ").ifEmpty { null }
+
+    private const val OFF_PLANS_NOTE = "Plans with enabled=false are off: paused by the user, or one-time plans that already ran. " +
+        "Leave them off when changing them; resume one only if the user asks to turn it on."
 
     private data class ExecutionSpec(
         val mode: PlanExecutionWindow,
@@ -301,7 +324,9 @@ internal object ScheduleTask : AgentTool {
             weekdays = weekdays.toSet(),
             repeat = when { clocks.isNotEmpty() -> if (weekdays.isEmpty()) PlanRepeat.Daily else PlanRepeat.Weekly
                 interval != null -> PlanRepeat.Interval; else -> PlanRepeat.Once },
-            whenIdle = a.bool("whenIdle", original.idleOnly), enabled = a.bool("enabled", original.enabled), notifyWhen = notify,
+            // 开关不归 edit 管:模型常按对话里过时的「已启用」把 enabled 一并带上,用户在计划页暂停的计划就被悄悄打开。
+            // 开 / 关只走 pause / resume;跑完自动关掉的一次性计划改了时间要重新打开,由宿主按执行账本判断(rescheduledTo 同一规则)
+            whenIdle = a.bool("whenIdle", original.idleOnly), enabled = original.enabled, notifyWhen = notify,
             cooldownMinutes = cooldown?.takeIf { it > 0 }?.toString() ?: if (cooldown == null) original.cooldownMs?.let { (it / 60_000).toString() }.orEmpty() else "",
             executionWindow = execution.mode, windowStart = execution.start, windowEnd = execution.end,
             executionZone = execution.zone ?: original.toPlanDraft().executionZone,

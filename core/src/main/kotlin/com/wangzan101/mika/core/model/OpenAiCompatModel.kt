@@ -47,8 +47,8 @@ class OpenAiCompatModel(
     /** 用户选的思考强度(`reasoning_effort`);null 不发。 */
     private val reasoningEffort: String? = null,
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
-    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    private val keyLedger: KeyLedger? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
     private val endpoint = baseUrl.trimEnd('/') + "/chat/completions"
@@ -91,7 +91,7 @@ class OpenAiCompatModel(
     /** 一次非流式请求;回复其实是 SSE 时按流读完再拼。 */
     private suspend fun completeOnce(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
         val single = SingleToolCall.active()
-        val response = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+        val response = requestWithKeyRotation(::resolveKey, keyLedger, ::mapError) { key ->
             withoutRejectedFields(tools, single) { omit -> HttpSupport.execute(http, request(system, messages, tools, stream = false, omit = omit, single = single, key = key)) }
         }
         val (status, retryAfter, text) = response
@@ -108,7 +108,7 @@ class OpenAiCompatModel(
     ): ModelReply {
         var stream = OpenAiStream(onText, ::parseUsage, ::thinking)
         val single = SingleToolCall.active()
-        val response = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+        val response = requestWithKeyRotation(::resolveKey, keyLedger, ::mapError) { key ->
             withoutRejectedFields(tools, single) { omit ->
                 stream = OpenAiStream(onText, ::parseUsage, ::thinking)
                 var raw = HttpSupport.stream(http, request(system, messages, tools, stream = true, omit = omit, single = single, key = key), stream::accept)
