@@ -88,7 +88,7 @@ class LlmBrain(
 
     /**
      * 历史开头被截掉的话折成的行(见 [trim]):最早的 [FOLDED_HEAD_TURNS] 轮固定留在 [foldedHead],之后的按先后进 [foldedTail];
-     * 放不下时从中间丢(先丢 [foldedTail] 最早的)。[foldedNote] 是在预算内渲染并缓存的尾注。
+     * 放不下时从中间丢(先丢 [foldedTail] 最早的),「我们最开始聊的是什么」聊多久都答得上。[foldedNote] 是它们在预算内渲染并缓存的尾注。
      */
     private val foldedHead = mutableListOf<String>()
     private val foldedTail = ArrayDeque<String>()
@@ -104,7 +104,7 @@ class LlmBrain(
     private var foldedLeftOut = false
     private var foldedLeftOutTurns = 0
 
-    /** 折出来的摘要尾注:只在新的一行折进来时重算一次。 */
+    /** 折出来的摘要尾注:只在新的一行折进来时重算一次;没折过话、或窗口小到连外壳和开头都放不下时为 null。 */
     private var foldedNote: Message? = null
 
     /** 摘要外壳和标题的固定成本,口径同 [TokenEstimate.cost](未取整)。 */
