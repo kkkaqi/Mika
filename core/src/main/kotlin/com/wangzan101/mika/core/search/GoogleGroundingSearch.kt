@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.search
 
 import com.wangzan101.mika.core.model.ApiKeyText
+import com.wangzan101.mika.core.model.KeyLedger
 import com.wangzan101.mika.core.model.HttpSupport
 import com.wangzan101.mika.core.model.KeyRejection
 import com.wangzan101.mika.core.model.ModelError
@@ -40,7 +41,7 @@ class GoogleGroundingSearch private constructor(
     private val client: OkHttpClient,
     private val headers: Map<String, String>,
     private val keySupplier: (() -> String?)? = null,
-    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    private val keyLedger: KeyLedger? = null,
 ) : WebSearch {
     private sealed interface HttpOutcome {
         data object TooLarge : HttpOutcome
@@ -99,7 +100,7 @@ class GoogleGroundingSearch private constructor(
         val url = (baseUrl.trim().trimEnd('/').removeSuffix("/v1beta") + "/v1beta/models/$cleanModel:generateContent").toHttpUrlOrNull()
             ?: return ExecuteResult.Failure(WebSearchResult.Failure("invalid_config", "The Gemini search endpoint URL is invalid."))
         // 密钥池里的一把被拒时记账换下一把重发,和对话模型同一套判定与轮换(见 [withKeyRotation]、[keyRejectionOf])
-        return withKeyRotation(::resolveKey, onKeyRejected, { (it as? ExecuteResult.Failure)?.rejection }) { key ->
+        return withKeyRotation(::resolveKey, keyLedger, { (it as? ExecuteResult.Failure)?.rejection }, { it !is ExecuteResult.Failure }) { key ->
             execute(url, payload, cleanModel, key.orEmpty())
         }
     }
@@ -351,7 +352,7 @@ class GoogleGroundingSearch private constructor(
             client: OkHttpClient = NetProxy.shared.client(),
             headers: Map<String, String> = emptyMap(),
             keySupplier: (() -> String?)? = null,
-            onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+            keyLedger: KeyLedger? = null,
         ): GoogleGroundingSearch = GoogleGroundingSearch(
             baseUrl = baseUrl,
             apiKey = apiKey,
@@ -359,7 +360,7 @@ class GoogleGroundingSearch private constructor(
             client = client,
             headers = headers,
             keySupplier = keySupplier,
-            onKeyRejected = onKeyRejected,
+            keyLedger = keyLedger,
         )
     }
 }

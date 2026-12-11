@@ -73,8 +73,8 @@ class ResponsesModel(
     private val serviceTier: OpenAiServiceTier? = null,
     /** 固定 API Key 那条路:每次请求现取密钥池里的一把;null 表示用 [token](订阅登录、账号登录)。 */
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
-    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    private val keyLedger: KeyLedger? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
     private val endpoint = baseUrl.trim().trimEnd('/') + "/responses"
@@ -102,7 +102,7 @@ class ResponsesModel(
             } else {
                 // 固定 Key:先按适配器自己的说法分类(401 是这把密钥被拒,余额不足、模型无权等不算),
                 // 只有真鉴权/真限流才照池里的记账换下一把重发,和别的对话适配器同一套
-                requestWithKeyRotation({ supplier.invoke()?.takeIf { it.isNotBlank() } ?: bearer }, onKeyRejected,
+                requestWithKeyRotation({ supplier.invoke()?.takeIf { it.isNotBlank() } ?: bearer }, keyLedger,
                     { status, retryAfter, text -> httpError(status, retryAfter, text, errorBody(text)) }) { key ->
                     stream = ResponsesStream(onText, ::errorOf)
                     HttpSupport.stream(http, request(key, system, messages, tools, includeReasoning, serial), stream::accept)

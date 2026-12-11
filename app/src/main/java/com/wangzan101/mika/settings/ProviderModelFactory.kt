@@ -325,27 +325,27 @@ private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint
                 baseUrl, apiKey, cfg.model, caps, http, endpoint?.reasoningField, setup.headers,
                 reasoningEffort = setup.reasoningEffort,
                 keySupplier = pool?.nextKey,
-                onKeyRejected = pool?.onKeyRejected,
+                keyLedger = pool?.keyLedger,
             )
         ProviderConfig.Kind.Anthropic -> AnthropicModel(
             baseUrl, apiKey.orEmpty(), cfg.model, caps, http,
             maxTokens = setup.maxOutputTokens,
             headers = setup.headers, reasoningEffort = setup.reasoningEffort, thinkingTypes = setup.thinkingTypes,
             keySupplier = pool?.nextKey,
-            onKeyRejected = pool?.onKeyRejected,
+            keyLedger = pool?.keyLedger,
         )
         ProviderConfig.Kind.Gemini ->
             GeminiModel(
                 baseUrl, apiKey.orEmpty(), cfg.model, caps, http, setup.headers, setup.maxOutputTokens,
                 reasoningEffort = setup.reasoningEffort,
                 keySupplier = pool?.nextKey,
-                onKeyRejected = pool?.onKeyRejected,
+                keyLedger = pool?.keyLedger,
             )
         ProviderConfig.Kind.OpenAiResponses ->
             ResponsesModel(baseUrl, BearerToken.fixed(apiKey), cfg.model, caps, http, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier,
                 keySupplier = pool?.nextKey,
-                onKeyRejected = pool?.onKeyRejected)
+                keyLedger = pool?.keyLedger)
         ProviderConfig.Kind.ChatGpt ->
             ResponsesModel(baseUrl, tokensFor(cfg.providerId), cfg.model, caps, http, chatGptPlan = true, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier)

@@ -126,9 +126,9 @@ class TelegramChannel(
 
         // 满页时后面的相册消息可能被分页挡住。同一页的普通消息照常处理，相册部分留待下一页。
         val pageFull = updates.size >= TelegramApi.MAX_UPDATE_PAGE_SIZE
-        val ready = if (pageFull) updates.filter { it.message?.mediaGroupId == null }
+        val ready = if (pageFull) updates.filterNot { isAlbumUpdate(it) }
             else (buffered + updates).distinctBy { it.updateId }
-        val deferred = if (pageFull) (buffered + updates.filter { isAlbumUpdate(it, account) }).distinctBy { it.updateId }
+        val deferred = if (pageFull) (buffered + updates.filter { isAlbumUpdate(it) }).distinctBy { it.updateId }
             else emptyList()
         val albums = mutableMapOf<Pair<Long, String>, MutableList<TelegramMessage>>()
         for (update in ready) {
@@ -165,7 +165,7 @@ class TelegramChannel(
         var updates = api.getUpdatesCancellable(account.botToken, offset, timeout)
         if (!current(account, input)) return null
         if (updates.size >= TelegramApi.MAX_UPDATE_PAGE_SIZE) return updates
-        if (!hasBufferedAlbum && updates.none { isAlbumUpdate(it, account) }) return updates
+        if (!hasBufferedAlbum && updates.none { isAlbumUpdate(it) }) return updates
         repeat(ALBUM_SETTLE_ROUNDS) {
             delay(ALBUM_SETTLE_MS)
             if (!current(account, input)) return null
@@ -181,19 +181,12 @@ class TelegramChannel(
         return updates
     }
 
-    private fun isAlbumUpdate(update: TelegramUpdate, account: TelegramAccount): Boolean {
-        val message = update.message ?: return false
-        if (message.mediaGroupId == null) return false
-        val sender = message.from?.takeUnless { it.isBot } ?: return false
-        return when (message.chat.type) {
-            "private" -> sender.id == account.ownerUserId
-            "group", "supergroup" -> store.groups.peer(ID, sender.id.toString(), message.chat.id.toString()) != null
-            else -> false
-        }
-    }
+    /** 只看是不是相册;收不收由 [processIncoming] 统一判断,这里不另写一套准入规则。 */
+    private fun isAlbumUpdate(update: TelegramUpdate): Boolean = update.message?.mediaGroupId != null
 
     /**
      * 一条消息,或者一次相册([parts] 是同一次相册的几条):整组只登记一条、只起一个任务。
+ * 组里混着收不了的(视频、文件)时,那几条各自只登记一条提示,照片照常起任务。
      * 返回 false 表示接收状态变了,这一轮不再往下处理(进来的更新不确认,留着下次补收)。
      */
     private suspend fun processIncoming(
@@ -229,17 +222,30 @@ class TelegramChannel(
             else -> return true
         }
 
-        val messageId = "tg-${first.chat.id}-${first.messageId}"
-        if (store.hasMessage(messageId)) return true
-        if (!current(account, input)) return false
-        val alsoHandled = parts.drop(1).map { "tg-${it.chat.id}-${it.messageId}" }
-
         val rawText = composePromptText(body, quotedText)
         val askId = inbox.inputAskId(peer.threadId)
         val directImages = parts.mapNotNull { directImageOf(it) }
+        // 同一组相册可以照片、视频混发。组里有照片时,不带图片又带了别的附件的那几条不参与「收不收得了」的判断
+        // (否则一条视频就让整组照片也被判成不支持),它们各自回一句提示;照片和整组的说明文字(写在哪一条上都有)照常合成一个任务
+        val unsupportedParts = if (directImages.isEmpty()) emptyList() else
+            parts.filter { directImageOf(it) == null && it.hasNonImageAttachment() }
+        val kept = if (unsupportedParts.isEmpty()) parts else
+            parts.filter { directImageOf(it) != null || !it.hasNonImageAttachment() }
+        val lead = kept.first()
+        val messageId = "tg-${lead.chat.id}-${lead.messageId}"
+        if (store.hasMessage(messageId)) return true
+        if (!current(account, input)) return false
+        val alsoHandled = kept.drop(1).map { "tg-${it.chat.id}-${it.messageId}" }
+        for (part in unsupportedParts) {
+            val partId = "tg-${part.chat.id}-${part.messageId}"
+            if (store.hasMessage(partId)) continue
+            store.journal(partId, peer, inbox.unsupportedText(), noticeOnly = true, expectedAccount = account)
+            store.pending().firstOrNull { it.messageId == partId }?.let { dispatchPending(it, account, input) }
+        }
+
         val unsupported = inbox.isUnsupported(rawText,
-            hasImages = directImages.isNotEmpty(), otherAttachments = parts.any { it.hasNonImageAttachment() })
-        val images = if (unsupported) emptyList() else resolveImages(parts, directImages, peer, account)
+            hasImages = directImages.isNotEmpty(), otherAttachments = kept.any { it.hasNonImageAttachment() })
+        val images = if (unsupported) emptyList() else resolveImages(kept, directImages, peer, account)
 
         if (unsupported) {
             store.journal(

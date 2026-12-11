@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6d96cde7318e -->
+<!-- translated-from: README.md @ ceef788e22ae -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -9,11 +9,12 @@
 
 Ele usa apps, navega na web, executa código, cria imagens e vídeos, atende e faz ligações, e lê e grava os dados do seu celular. Ele trabalha numa tela oculta em segundo plano, então você continua usando o celular normalmente.
 
-<a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Baixar%20APK-Android%2010%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="Baixar APK" /></a> <a href="#comece-em-três-passos"><img src="https://img.shields.io/badge/Come%C3%A7ar-↓-555?style=for-the-badge" alt="Começar" /></a> <a href="../README.en.md"><img src="https://img.shields.io/badge/Documenta%C3%A7%C3%A3o-Guia-555?style=for-the-badge" alt="Documentação" /></a>
+<a href="https://github.com/wangzan101/Mika/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/download.pt.dark.svg" /><img src="../media/readme/download.pt.light.svg" height="102" alt="Baixar APK" /></picture></a>&nbsp;<a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star.pt.dark.svg" /><img src="../media/readme/star.pt.light.svg" height="102" alt="Star" /></picture></a>
+
+<sub>Android 10+ · Código aberto e gratuito · Sem servidor · Sem root</sub><br/>
+<sub><a href="#comece-em-três-passos">Começar ↓</a> · <a href="../README.en.md">Documentação</a></sub>
 
 <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=flat&logo=github&label=Star&color=FFD700" alt="Star" /></a> <a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="downloads" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="versão" /></a> <a href="https://trendshift.io/repositories/326940#achievements"><img src="https://img.shields.io/badge/Trendshift-%231%20Kotlin%20daily%20%26%20weekly-555" alt="Trendshift: nº 1 em Kotlin do dia e da semana" /></a>
-
-<sub>Código aberto e gratuito · Sem servidor · Sem root</sub>
 
 <img src="../media/readme/hero.webp" width="100%" alt="Animação de apresentação do Mika: começa com o logo do Mika e a frase &quot;O assistente de IA que mora no seu celular&quot;; depois você diz &quot;compare três casas de chá com leite aqui perto e monte uma tabela&quot; e continua rolando o celular enquanto o Mika abre um app de delivery na tela em segundo plano, compara as lojas uma por uma e entrega uma tabela; em seguida, três gravações de tela reais: comparar dois celulares na web em uma tabela, salvar no Dianping três cafés vistos no Xiaohongshu e fazer um gráfico de uma fatura; por fim, os oito tipos de coisas que ele sabe fazer" />
 
@@ -210,7 +211,7 @@ flowchart LR
 - **Relate um problema**: [abra uma issue](https://github.com/wangzan101/Mika/issues/new/choose); no app, Sobre o Mika › Enviar feedback pode anexar diagnósticos
 - **Contribua**: o jeito mais fácil de começar é adicionar conhecimento de uso para um app ou site (texto simples, sem código); contribuições de código também são bem-vindas, veja o [guia de contribuição](../../.github/CONTRIBUTING.md)
 
-<p align="center">⭐ Se o Mika economiza seu tempo, dê uma estrela — isso ajuda mais gente a encontrá-lo.</p>
+<p align="center"><a href="https://github.com/wangzan101/Mika"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/readme/star-card.pt.dark.svg" /><img src="../media/readme/star-card.pt.light.svg" width="640" alt="Se o Mika economiza seu tempo, dê uma estrela — isso ajuda mais gente a encontrá-lo." /></picture></a></p>
 
 ## Star History
 

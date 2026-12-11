@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.core.model.KeyLedger
 import com.wangzan101.mika.core.model.KeyPoolManager
 import kotlinx.coroutines.flow.StateFlow
 
@@ -38,21 +39,22 @@ fun ProviderStore.activeApiKey(providerId: String): String? {
 
 /**
  * 每次请求现取一把密钥交给池轮换:池里有可用密钥给池里那把,全在冷却/耗尽时落回第一把如实报错。
- * 上游拒了这把(见 [com.wangzan101.mika.core.model.keyRejectionOf])时按状态记账(429 冷却、401/403 耗尽)。没存 Key 时为 null。
+ * 上游拒了这把(见 [com.wangzan101.mika.core.model.keyRejectionOf])时按状态记账(429 冷却、401/403 耗尽),
+ * 用成功了把它恢复成可用(落回被标过的那把也算)。没存 Key 时为 null。
  * 对话模型和不走对话的能力(图片、朗读、视频、决策、搜索接地)都经这里取密钥,免得把逗号/换行连起来的整串当成一把发出去。
  */
 fun ProviderStore.keyRotation(providerId: String): ProviderKeyRotation? {
     if (providerKey(providerId) == null) return null
     return ProviderKeyRotation(
         nextKey = { activeApiKey(providerId) },
-        onKeyRejected = { key, retryAfterMs, status -> KeyPoolManager.shared.markRejected(providerId, key, status, retryAfterMs) },
+        keyLedger = KeyPoolManager.shared.ledger(providerId),
     )
 }
 
-/** 一次请求按密钥池轮换用的两样:现取下一把密钥,和这把被拒时的记账。 */
+/** 一次请求按密钥池轮换用的两样:现取下一把密钥,和每把用下来的记账(被拒冷却/耗尽,用成功了恢复可用)。 */
 class ProviderKeyRotation(
     val nextKey: () -> String?,
-    val onKeyRejected: (key: String, retryAfterMs: Long?, status: Int) -> Unit,
+    val keyLedger: KeyLedger,
 )
 
 /** 这个模型配置所属服务商的 Key。动态优先从 KeyPool 中返回健康的活跃密钥。 */

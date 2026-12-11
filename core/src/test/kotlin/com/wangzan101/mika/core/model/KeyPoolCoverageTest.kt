@@ -26,14 +26,18 @@ class KeyPoolCoverageTest {
         ),
     )
 
-    /** 记下每次被拒的密钥和状态;池按被拒的密钥返回下一把,和 [KeyPoolManager] 同一套记账。 */
+    /** 记下每次被拒的密钥和状态、用成功的密钥;池按被拒的密钥返回下一把,和 [KeyPoolManager] 同一套记账。 */
     private class Pool(vararg poolKeys: String) {
         val keys = poolKeys.toMutableList()
         val rejected = mutableListOf<Pair<String, Int>>()
+        val accepted = mutableListOf<String>()
         val next = { keys.firstOrNull() }
-        val reject: (String, Long?, Int) -> Unit = { key, _, status ->
-            rejected += key to status
-            keys.remove(key)
+        val reject = object : KeyLedger {
+            override fun rejected(key: String, retryAfterMs: Long?, status: Int) {
+                this@Pool.rejected += key to status
+                keys.remove(key)
+            }
+            override fun accepted(key: String) { this@Pool.accepted += key }
         }
     }
 
@@ -46,10 +50,11 @@ class KeyPoolCoverageTest {
                 .setBody("""{"content":[{"type":"text","text":"ok"}],"stop_reason":"end_turn"}"""))
             val pool = Pool("k1", "k2", "k3")
             val model = AnthropicModel(server.url("/").toString(), "", "m", caps, OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             assertEquals(listOf(Part.Text("ok")), model.complete("s", emptyList(), emptyList()).parts)
             assertEquals(listOf("k1" to 401, "k2" to 429), pool.rejected)
+            assertEquals(listOf("k3"), pool.accepted)
             assertEquals(listOf("k1", "k2", "k3"), (1..3).map { server.takeRequest().getHeader("x-api-key") })
         } finally { server.shutdown() }
     }
@@ -70,13 +75,14 @@ class KeyPoolCoverageTest {
             val pool = Pool("k1", "k2")
             val chunks = mutableListOf<String>()
             val model = AnthropicModel(server.url("/").toString(), "", "m", caps, OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             val reply = model.completeStreaming("s", emptyList(), emptyList(), chunks::add)
 
             assertEquals(listOf(Part.Text("ok")), reply.parts)
             assertEquals("ok", chunks.last())
             assertEquals(listOf("k1" to 403), pool.rejected)
+            assertEquals(listOf("k2"), pool.accepted)
             assertEquals(listOf("k1", "k2"), (1..2).map { server.takeRequest().getHeader("x-api-key") })
         } finally { server.shutdown() }
     }
@@ -91,10 +97,11 @@ class KeyPoolCoverageTest {
             ))
             val pool = Pool("k1", "k2")
             val model = ResponsesModel(server.url("/v1").toString(), BearerToken.fixed(null), "m", caps, OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             assertEquals(listOf(Part.Text("ok")), model.complete("s", emptyList(), emptyList()).parts)
             assertEquals(listOf("k1" to 401), pool.rejected)
+            assertEquals(listOf("k2"), pool.accepted)
             assertEquals(
                 listOf("Bearer k1", "Bearer k2"),
                 (1..2).map { server.takeRequest().getHeader("Authorization") },
@@ -125,10 +132,11 @@ class KeyPoolCoverageTest {
                 .setBody("""{"data":[{"b64_json":"$png"}]}"""))
             val pool = Pool("k1", "k2")
             val model = OpenAiImagesModel(server.url("/v1").toString(), null, "m", ImageCapabilities(supportsEdit = false),
-                OkHttpClient(), keySupplier = pool.next, onKeyRejected = pool.reject)
+                OkHttpClient(), keySupplier = pool.next, keyLedger = pool.reject)
 
             assertEquals(1, model.generate(ImageRequest("a cat")).images.size)
             assertEquals(listOf("k1" to 429), pool.rejected)
+            assertEquals(listOf("k2"), pool.accepted)
             assertEquals(
                 listOf("Bearer k1", "Bearer k2"),
                 (1..2).map { server.takeRequest().getHeader("Authorization") },
@@ -145,7 +153,7 @@ class KeyPoolCoverageTest {
             ))
             val pool = Pool("k1", "k2")
             val model = GeminiImageModel(image.url("/").toString(), "", "m", ImageCapabilities(supportsEdit = false),
-                OkHttpClient(), keySupplier = pool.next, onKeyRejected = pool.reject)
+                OkHttpClient(), keySupplier = pool.next, keyLedger = pool.reject)
 
             assertEquals(1, model.generate(ImageRequest("a cat")).images.size)
             // 403 和 401 在适配器里都归 ModelError.Auth,池对两者一样标耗尽;这里只认「换的是这把、换成了」
@@ -163,11 +171,12 @@ class KeyPoolCoverageTest {
             ))
             val pool = Pool("k1", "k2")
             val model = GeminiTtsModel(tts.url("/").toString(), "", "m", TtsCapabilities(), OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             model.synthesize(TtsRequest("hi", "Kore"))
 
             assertEquals(listOf("k1" to 429), pool.rejected)
+            assertEquals(listOf("k2"), pool.accepted)
             assertEquals(listOf("k1", "k2"), (1..2).map { tts.takeRequest().getHeader("x-goog-api-key") })
         } finally { tts.shutdown() }
     }
@@ -180,11 +189,12 @@ class KeyPoolCoverageTest {
                 .setBody(Buffer().write(wrapPcm16Wav(byteArrayOf(1, 2, 3, 4), 24_000))))
             val pool = Pool("k1", "k2")
             val model = OpenAiSpeechModel(server.url("/v1").toString(), null, "tts-1", TtsCapabilities(voices = setOf("alloy")),
-                OkHttpClient(), keySupplier = pool.next, onKeyRejected = pool.reject)
+                OkHttpClient(), keySupplier = pool.next, keyLedger = pool.reject)
 
             model.synthesize(TtsRequest("hi", "alloy"))
 
             assertEquals(listOf("k1" to 401), pool.rejected)
+            assertEquals(listOf("k2"), pool.accepted)
             assertEquals(
                 listOf("Bearer k1", "Bearer k2"),
                 (1..2).map { server.takeRequest().getHeader("Authorization") },
@@ -201,7 +211,7 @@ class KeyPoolCoverageTest {
             val pool = Pool("k1", "k2")
             val model = OpenAiSpeechModel(server.url("/v1").toString(), null, "tts-1",
                 TtsCapabilities(voices = setOf("alloy"), formats = setOf("wav", "pcm")), OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             val error = runCatching {
                 model.streamAudio(TtsRequest("hi", "alloy", format = "pcm")).toList()
@@ -219,7 +229,7 @@ class KeyPoolCoverageTest {
             server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
             val pool = Pool("only")
             val model = AnthropicModel(server.url("/").toString(), "", "m", caps, OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             val error = runCatching { model.complete("s", emptyList(), emptyList()) }.exceptionOrNull()
 
@@ -249,7 +259,7 @@ class KeyPoolCoverageTest {
             server.enqueue(MockResponse().setResponseCode(500).setBody("{}"))
             val pool = Pool("k1", "k2")
             val model = AnthropicModel(server.url("/").toString(), "", "m", caps, OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             val error = runCatching { model.complete("s", emptyList(), emptyList()) }.exceptionOrNull()
 
@@ -269,12 +279,13 @@ class KeyPoolCoverageTest {
             val pool = Pool("k1", "k2")
             val model = ArkSeedanceModel(server.url("/api/v3").toString().trimEnd('/'), "", "m",
                 ArkSeedance.COMMON, OkHttpClient(), pollMs = 1, timeoutMs = 5_000,
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             val out = model.generate(VideoRequest("a cat", 5, "16:9", "720p"))
 
             assertEquals("http://cdn/v.mp4", out.url)
             assertEquals(listOf("k1" to 429), pool.rejected)
+            assertEquals(listOf("k2"), pool.accepted)
             assertEquals(
                 listOf("Bearer k1", "Bearer k2", "Bearer k2"),
                 (1..3).map { server.takeRequest().getHeader("Authorization") },
@@ -293,13 +304,14 @@ class KeyPoolCoverageTest {
             val pool = Pool("k1", "k2")
             val model = OpenAiVideosModel(server.url("/v1").toString().trimEnd('/'), "", "sora-2",
                 OpenAiVideos.capabilities("sora-2"), OkHttpClient(), pollMs = 1, timeoutMs = 5_000,
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             val out = model.generate(VideoRequest("a cat", 5, "16:9", "720p"))
 
             assertEquals("video_1", out.jobId)
             assertEquals("mp4", out.bytes?.decodeToString())
             assertEquals(listOf("k1" to 429), pool.rejected)
+            assertEquals(listOf("k2"), pool.accepted)
             assertEquals(
                 listOf("Bearer k1", "Bearer k2", "Bearer k2", "Bearer k2"),
                 (1..4).map { server.takeRequest().getHeader("Authorization") },
@@ -316,7 +328,7 @@ class KeyPoolCoverageTest {
             val pool = Pool("k1", "k2")
             val model = OpenAiVideosModel(server.url("/v1").toString().trimEnd('/'), "", "sora-2",
                 OpenAiVideos.capabilities("sora-2"), OkHttpClient(), pollMs = 1, timeoutMs = 5_000,
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             val error = runCatching { model.generate(VideoRequest("a cat", 5, "16:9", "720p")) }.exceptionOrNull()
 
@@ -350,7 +362,7 @@ class KeyPoolCoverageTest {
             server.enqueue(rejected())
             val pool = Pool("k1", "k2")
             val model = OpenAiVideos.create(VideoEndpoint(server.url("/v1").toString().trimEnd('/'), "", "sora-2", OkHttpClient(),
-                nextKey = pool.next, onKeyRejected = pool.reject))
+                nextKey = pool.next, keyLedger = pool.reject))
 
             val error = runCatching { model.generate(VideoRequest("a cat", 5, "16:9", "720p")) }.exceptionOrNull()
 
@@ -408,7 +420,7 @@ class KeyPoolCoverageTest {
             var turn = 0
             val rejected = mutableListOf<Pair<String, Int>>()
             val model = AnthropicModel(server.url("/").toString(), "", "claude-x", caps, OkHttpClient(),
-                keySupplier = { keys[turn++ % keys.size] }, onKeyRejected = { key, _, status -> rejected += key to status })
+                keySupplier = { keys[turn++ % keys.size] }, keyLedger = { key, _, status -> rejected += key to status })
 
             assertEquals(listOf(Part.Text("ok")), model.complete("s", emptyList(), emptyList()).parts)
             assertTrue("不该记账:$rejected", rejected.isEmpty())
@@ -429,7 +441,7 @@ class KeyPoolCoverageTest {
             var turn = 0
             val rejected = mutableListOf<Pair<String, Int>>()
             val model = GeminiModel(server.url("/").toString(), "", "gemini-x", caps, OkHttpClient(),
-                keySupplier = { keys[turn++ % keys.size] }, onKeyRejected = { key, _, status -> rejected += key to status })
+                keySupplier = { keys[turn++ % keys.size] }, keyLedger = { key, _, status -> rejected += key to status })
 
             val error = runCatching { model.complete("s", emptyList(), emptyList()) }.exceptionOrNull()
 
@@ -452,10 +464,11 @@ class KeyPoolCoverageTest {
             ))
             val pool = Pool("k1", "k2")
             val model = ResponsesModel(server.url("/v1").toString(), BearerToken.fixed(null), "m", caps, OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             assertEquals(listOf(Part.Text("ok")), model.complete("s", emptyList(), emptyList()).parts)
             assertEquals(listOf("k1" to 429), pool.rejected)
+            assertEquals(listOf("k2"), pool.accepted)
             assertEquals(2, server.requestCount)
         } finally { server.shutdown() }
     }
@@ -474,7 +487,7 @@ class KeyPoolCoverageTest {
             }
             val pool = Pool("k1", "k2")
             val model = GeminiModel(server.url("/").toString(), "", "gemini-x", caps, OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             val error = runCatching { model.complete("s", emptyList(), emptyList()) }.exceptionOrNull()
 
@@ -495,7 +508,7 @@ class KeyPoolCoverageTest {
                 .setBody("""{"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}]}"""))
             val pool = Pool("bad", "good")
             val model = GeminiModel(server.url("/").toString(), "", "gemini-x", caps, OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             assertEquals(listOf(Part.Text("ok")), model.complete("s", emptyList(), emptyList()).parts)
             // 记账带上游原样的 400:池按 429 之外的状态同样把坏密钥标耗尽
@@ -513,7 +526,7 @@ class KeyPoolCoverageTest {
             ))
             val pool = Pool("k1", "k2")
             val model = GeminiModel(server.url("/").toString(), "", "gemini-x", caps, OkHttpClient(),
-                keySupplier = pool.next, onKeyRejected = pool.reject)
+                keySupplier = pool.next, keyLedger = pool.reject)
 
             val error = runCatching { model.complete("s", emptyList(), emptyList()) }.exceptionOrNull()
 
@@ -539,7 +552,7 @@ class KeyPoolCoverageTest {
                 """{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"$png"}}]}}]}""",
             ))
             GeminiImageModel(image.url("/").toString(), "", "m", ImageCapabilities(supportsEdit = false),
-                OkHttpClient(), keySupplier = pool.next, onKeyRejected = pool.reject)
+                OkHttpClient(), keySupplier = pool.next, keyLedger = pool.reject)
                 .generate(ImageRequest("a cat"))
 
             val ttsPool = Pool("bad", "good")
@@ -548,7 +561,7 @@ class KeyPoolCoverageTest {
                 """{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"audio/L16;rate=24000","data":"aGVsbG8="}}]}}]}""",
             ))
             GeminiTtsModel(tts.url("/").toString(), "", "m", TtsCapabilities(), OkHttpClient(),
-                keySupplier = ttsPool.next, onKeyRejected = ttsPool.reject)
+                keySupplier = ttsPool.next, keyLedger = ttsPool.reject)
                 .synthesize(TtsRequest("hi", "Kore"))
 
             // 失败式轮换把 Auth 报成 401(池按它标耗尽),坏的那把换掉、好的一把成功

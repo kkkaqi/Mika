@@ -3,6 +3,7 @@ package com.wangzan101.mika.ui
 import com.wangzan101.mika.core.model.decision.DecisionChoice
 import com.wangzan101.mika.core.model.decision.DecisionConfig
 import com.wangzan101.mika.core.model.decision.DecisionModel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
@@ -132,7 +133,7 @@ class JevSettingsTest {
 
             // 运行时按池轮换:两个请求各用池里不同的一把
             val keys = ArrayDeque(listOf("AIza-1", "AIza-2"))
-            val rotation = ProviderKeyRotation(nextKey = { keys.removeFirstOrNull() }, onKeyRejected = { _, _, _ -> })
+            val rotation = ProviderKeyRotation(nextKey = { keys.removeFirstOrNull() }, keyLedger = { _, _, _ -> })
             val runtime = DecisionSettings(
                 tmp.root, AesGcmKeyCipher { aes },
                 geminiKeyRotation = { rotation },
@@ -148,6 +149,33 @@ class JevSettingsTest {
             }
             val sent = (1..2).map { server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("x-goog-api-key") }
             assertEquals(listOf("AIza-1", "AIza-2"), sent)
+        }
+    }
+
+    /**
+     * 自己填的几把 Key(两种协议都一样)按池轮换,和服务商的池同一套状态:被拒的那把报给设置页,
+     * 「重新启用」放回;用成功的那把不算被拒绝。
+     */
+    @Test fun explicitKeysShareThePoolStateAndCanBeEnabledAgain() = runBlocking {
+        MockWebServer().use { server ->
+            val s = DecisionSettings(tmp.root, AesGcmKeyCipher { aes })
+            val cfg = DecisionConfig(enabled = true, endpoint = server.url("/v1/systemone").toString(), model = "jev-1.14.0")
+            s.save(cfg, "jev-bad,jev-good")
+            assertEquals(listOf("jev-bad", "jev-good"), s.explicitKeys())
+
+            server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
+            server.enqueue(MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(
+                """{"answers":{"choice":{"type":"choice","choice":"greeting","probabilities":{"greeting":0.9,"other":0.1}}}}""",
+            ))
+            val choice = s.createModel()!!.choose(JsonPrimitive("Hello!"), "Classify", mapOf("greeting" to "g", "other" to "o"), null)
+            assertEquals("greeting", choice.choice)
+            assertEquals(listOf("Bearer jev-bad", "Bearer jev-good"), (1..2).map {
+                server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("Authorization")
+            })
+            assertEquals(setOf("jev-bad"), s.rejectedKeys.first())
+
+            s.reactivateKeys()
+            assertEquals(emptySet<String>(), s.rejectedKeys.first())
         }
     }
 }

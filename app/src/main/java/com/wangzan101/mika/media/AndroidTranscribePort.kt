@@ -92,7 +92,7 @@ class AndroidTranscribePort(
         // 服务商存着多把 Key 时只发池里的一把,被拒(429/401/403)记账换下一把;
         // 不能把逗号/换行连起来的整串当成一把发出去
         val pool = store.keyRotation(provider.id)
-        val text = withKeyRotationOnFailure(pool?.nextKey ?: { store.providerKeys(provider.id).firstOrNull() }, pool?.onKeyRejected) { key ->
+        val text = withKeyRotationOnFailure(pool?.nextKey ?: { store.providerKeys(provider.id).firstOrNull() }, pool?.keyLedger) { key ->
             transcriber.transcribe(
                 provider, key, choice.model, choice.method, bytes, language,
                 mimeOf(path.substringAfterLast('.', "")), path.substringAfterLast('/'),

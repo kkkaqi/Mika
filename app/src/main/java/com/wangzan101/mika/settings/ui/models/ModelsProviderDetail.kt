@@ -103,14 +103,16 @@ class ProviderDetailActions(
 )
 
 /**
- * 服务商详情里的密钥区:标题按池里 Key 的数量说话,每把 Key 一行(多把时可单独移除),末尾常驻「添加」。
- * [keys] 是这家服务商池里的 Key 原文,[showKeys] 为真时才明文显示。
+ * 密钥池的密钥区:标题按池里 Key 的数量说话,每把 Key 一行(多把时可单独移除),末尾常驻「添加」。
+ * [keys] 是池里的 Key 原文,[showKeys] 为真时才明文显示。
  * [rejected] 是其中被上游拒绝过(401/403)、这次运行里不再参与轮换的 Key:行尾标「被拒绝」,标题行给「重新启用」。
+ * 服务商详情和决策模型设置页(自己填的几把 Key)共用它;[onRemove]、[onAdd] 为 null 时只看状态,不能在这里增删
+ * (决策模型的 Key 在上面的输入框里改)。
  */
 @Composable
 internal fun KeyPoolSection(
     keys: List<String>, showKeys: Boolean,
-    onToggleShow: () -> Unit, onRemove: (String) -> Unit, onAdd: () -> Unit,
+    onToggleShow: () -> Unit, onRemove: ((String) -> Unit)?, onAdd: (() -> Unit)?,
     rejected: Set<String> = emptySet(), onReactivate: () -> Unit = {},
 ) {
     val c = MikaTheme.colors
@@ -157,7 +159,7 @@ internal fun KeyPoolSection(
                 ListRow(null, stringResource(R.string.model_key_number, i + 1), subtitle = displayKey, first = i == 0) {
                     if (k in rejected) RowValue(stringResource(R.string.model_key_rejected), ValueTone.Bad)
                     else RowValue(stringResource(R.string.model_key_active), ValueTone.Ok)
-                    if (keys.size > 1) {
+                    if (keys.size > 1 && onRemove != null) {
                         Text(
                             stringResource(R.string.model_key_remove),
                             color = c.bad,
@@ -171,7 +173,7 @@ internal fun KeyPoolSection(
                 }
             }
         }
-        ListRow(
+        if (onAdd != null) ListRow(
             icon = MikaIcons.Plus,
             title = stringResource(R.string.model_key_add),
             subtitle = stringResource(if (keys.isEmpty()) R.string.model_key_add_first_hint else R.string.model_key_add_another_hint),

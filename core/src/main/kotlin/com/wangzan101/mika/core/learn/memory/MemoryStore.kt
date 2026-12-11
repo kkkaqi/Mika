@@ -119,14 +119,20 @@ class MemoryStore(
     }
 
     /**
-     * 令牌未知、过期或已用过 → false。更新的撤销只在条目仍是这次改后的样子时才做(之后又被改过/忘掉 → false),
-     * 免得把后来的改动一并抹掉。落盘失败时抛出,令牌保留可重试。
+     * 令牌未知、过期或已用过 → false。撤销只在条目仍是这次改后的样子时才做(之后又被改过/忘掉 → false),
+     * 免得把后来的改动一并抹掉;新增的撤销也一样,条目在新增之后被改过就不整条删掉。落盘失败时抛出,令牌保留可重试。
      */
     fun undo(token: String): Boolean = synchronized(lock) {
         val change = undos[token] ?: return false
         val cur = _items.value
         val next = when (change) {
-            is Change.Added -> cur.filter { it.id != change.item.id }
+            is Change.Added -> {
+                // 新增之后又被改过(批准后又被模型改成待批准、用户在设置里改了内容)就不删:删了会把这些改动
+                // 连同原来批准过的做法一起抹掉;只看和 [Change.Updated] 同样的字段
+                val now = cur.find { it.id == change.item.id }
+                if (now != null && (now.content != change.item.content || now.keywords != change.item.keywords || now.source != change.item.source)) return false
+                cur.filter { it.id != change.item.id }
+            }
             is Change.Updated -> {
                 // 只看这次改动的字段;之后的使用计数、置顶不算「又被改过」,恢复时也保留
                 val now = cur.find { it.id == change.item.id }
@@ -169,6 +175,7 @@ class MemoryStore(
      * 对一条待批准的做法点「不要」(结果卡片和设置页「待确认」共用)。条目已经不是待批准的(在别处批准过):不动它,
      * 撤销令牌还有效也不撤。[token] 是当初那次新增或修改的撤销令牌:还有效(没重启过)就撤销它;
      * 失效后(令牌只在内存里)按条目有没有旧内容处理:改的是已有条目就恢复原来那份并保持生效([revertPending]),全新的一条才删掉。
+     * 令牌那一次变更之后条目又被改过时(新增的做法批准后又被改成待批准),[undo] 不撤,同样按有没有旧内容处理,和重启过后一样。
      */
     fun rejectPending(id: String, token: String?): Boolean = synchronized(lock) {
         if (_items.value.none { it.id == id && it.status == MemoryStatus.pending }) return false

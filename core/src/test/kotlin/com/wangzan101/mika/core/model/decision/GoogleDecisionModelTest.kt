@@ -341,7 +341,7 @@ class GoogleDecisionModelTest {
         val decision = GoogleDecisionModel(
             server.url("/v1beta/decisions").toString(), key, DecisionConfig.GOOGLE_MODEL, client,
             keySupplier = { if (seen++ == 0) "AIza-bad" else "AIza-good" },
-            onKeyRejected = { bad, _, status -> rejected += bad to status },
+            keyLedger = { bad, _, status -> rejected += bad to status },
         )
         enqueue(
             """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}""",
@@ -365,7 +365,7 @@ class GoogleDecisionModelTest {
         return GoogleDecisionModel(
             server.url("/v1beta/decisions").toString(), key, DecisionConfig.GOOGLE_MODEL, client,
             keySupplier = { if (seen++ == 0) "AIza-first" else "AIza-second" },
-            onKeyRejected = { bad, _, status -> rejected += bad to status },
+            keyLedger = { bad, _, status -> rejected += bad to status },
         )
     }
 
