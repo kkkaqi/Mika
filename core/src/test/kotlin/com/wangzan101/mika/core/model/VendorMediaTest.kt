@@ -76,6 +76,24 @@ class VendorMediaTest {
         return m.generate(request)
     }
 
+    @Test fun unsupportedVideoOptionsNeverSubmitABillableJob() = runBlocking {
+        val req = VideoRequest("a cat", 8, "16:9", "1080p")
+        val hailuo = MiniMaxHailuo.create(endpoint("/v1", "MiniMax-Hailuo-2.3"))
+        val cog = ZhipuCogVideo.create(endpoint("/api/paas/v4", "cogvideox-3"))
+        // A request escaping validation should fail immediately instead of waiting for a job.
+        server.enqueue(json(400, "{}"))
+        for ((model, input) in listOf(
+            hailuo to req,
+            hailuo to req.copy(durationSec = 10),
+            hailuo to req.copy(durationSec = 6, resolution = "720p"),
+            cog to req,
+        )) {
+            val failure = runCatching { model.generate(input) }.exceptionOrNull()
+            assertTrue("unexpected result: $failure", failure is VideoModelError.Unsupported)
+        }
+        assertEquals(0, server.requestCount)
+    }
+
     @Test fun videoBackendsSubmitPollAndReturnTheLink() = runBlocking {
         val req = VideoRequest("a cat", 5, "16:9", "720p")
         // 百炼万相:异步头、任务号在 output 里
@@ -93,8 +111,13 @@ class VendorMediaTest {
         server.enqueue(json(body = """{"task_id":"m1","base_resp":{"status_code":0}}"""))
         server.enqueue(json(body = """{"status":"Success","file_id":"42","base_resp":{"status_code":0}}"""))
         server.enqueue(json(body = """{"file":{"download_url":"https://v/2.mp4"},"base_resp":{"status_code":0}}"""))
-        assertEquals("https://v/2.mp4", MiniMaxHailuo.run("/v1", "MiniMax-Hailuo-2.3", req.copy(durationSec = 6)).url)
-        repeat(2) { server.takeRequest() }
+        val video = MiniMaxHailuo.run("/v1", "MiniMax-Hailuo-2.3", req.copy(durationSec = 10, resolution = "768p"))
+        assertEquals("https://v/2.mp4", video.url)
+        assertEquals(10_000L, video.durationMs)
+        val payload = sent().second
+        assertEquals("10", payload["duration"].toString())
+        assertEquals("\"768P\"", payload["resolution"].toString())
+        server.takeRequest()
         assertEquals("/v1/files/retrieve?file_id=42", server.takeRequest().path)
 
         // 智谱
