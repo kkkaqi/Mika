@@ -50,13 +50,6 @@ internal class MediaGroup(
     val onDelete: (() -> Unit)? = null,
 )
 
-internal sealed interface MediaTest {
-    data object Idle : MediaTest
-    data object Running : MediaTest
-    data object Ok : MediaTest
-    data class Failed(val reason: String) : MediaTest
-}
-
 /** 按钮上的字:没试时的、正在试时的。 */
 internal class MediaTryCopy(val idle: String, val running: String, val deleteService: String)
 
