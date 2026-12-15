@@ -1,6 +1,11 @@
 package com.wangzan101.mika.backup
 
 import com.wangzan101.mika.settings.KeyCipher
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.io.ByteArrayInputStream
@@ -33,6 +38,12 @@ object BackupPrefs {
             override fun matches(key: String): Boolean = key == this.key
         }
 
+        /** MediaServiceKeys stores a JSON object with one ciphertext per service. */
+        data class ServiceKeys(val key: String) : EncryptedPrefKey {
+            override val alias = BackupEngine.PROVIDER_KEYS_ALIAS
+            override fun matches(key: String): Boolean = key == this.key
+        }
+
         data class Prefix(val prefix: String, override val alias: String) : EncryptedPrefKey {
             override fun matches(key: String): Boolean = key.startsWith(prefix)
         }
@@ -41,6 +52,8 @@ object BackupPrefs {
     /** prefs file name -> encrypted string keys in it. */
     val encryptedKeys: Map<String, List<EncryptedPrefKey>> = mapOf(
         "feature_flags.xml" to listOf(
+            EncryptedPrefKey.ServiceKeys("image_service_keys"),
+            EncryptedPrefKey.ServiceKeys("video_service_keys"),
             EncryptedPrefKey.Exact("speech_doubao_credentials_encrypted", "mika-speech-keys"),
             EncryptedPrefKey.Prefix("speech_bailian_key_encrypted_", "mika-speech-keys"),
         ),
@@ -77,8 +90,8 @@ object BackupPrefs {
         ),
     )
 
-    private fun aliasFor(fileName: String, key: String): String? =
-        encryptedKeys[fileName]?.firstOrNull { it.matches(key) }?.alias
+    private fun entryFor(fileName: String, key: String): EncryptedPrefKey? =
+        encryptedKeys[fileName]?.firstOrNull { it.matches(key) }
 
     /**
      * Export: decrypt every encrypted string value in [xml] (a SharedPreferences file).
@@ -94,9 +107,20 @@ object BackupPrefs {
         val transformed = mutableMapOf<String, String>()
         val skipped = mutableListOf<String>()
         val out = transform(xml) { key, value ->
-            val alias = aliasFor(fileName, key) ?: return@transform value
+            val entry = entryFor(fileName, key) ?: return@transform value
+            val alias = entry.alias
             val plain = runCatching {
-                String(cipherFor(alias).decrypt(Base64.getDecoder().decode(value)), Charsets.UTF_8)
+                val cipher = cipherFor(alias)
+                fun decrypt(encoded: String) = String(cipher.decrypt(Base64.getDecoder().decode(encoded)), Charsets.UTF_8)
+                if (entry is EncryptedPrefKey.ServiceKeys) {
+                    val services = Json.decodeFromString<JsonObject>(value)
+                    buildJsonObject {
+                        for ((id, encoded) in services) {
+                            val secret = runCatching { decrypt((encoded as JsonPrimitive).content) }.getOrNull()
+                            if (secret == null) skipped += "$key.$id" else put(id, secret)
+                        }
+                    }.toString()
+                } else decrypt(value)
             }.getOrNull()
             if (plain == null) {
                 skipped += key
@@ -120,7 +144,12 @@ object BackupPrefs {
         cipherFor: (String) -> KeyCipher,
     ): ByteArray = transform(xml) { key, value ->
         val alias = aliases[key] ?: return@transform value
-        Base64.getEncoder().encodeToString(cipherFor(alias).encrypt(value.toByteArray(Charsets.UTF_8)))
+        val cipher = cipherFor(alias)
+        fun encrypt(secret: String) = Base64.getEncoder().encodeToString(cipher.encrypt(secret.toByteArray(Charsets.UTF_8)))
+        if (entryFor(fileName, key) is EncryptedPrefKey.ServiceKeys) {
+            val services = Json.decodeFromString<Map<String, String>>(value)
+            buildJsonObject { for ((id, secret) in services) put(id, encrypt(secret)) }.toString()
+        } else encrypt(value)
     }
 
     internal fun validateXml(xml: ByteArray) {
