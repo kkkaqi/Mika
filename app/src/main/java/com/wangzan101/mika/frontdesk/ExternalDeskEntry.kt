@@ -62,6 +62,7 @@ class ExternalDeskEntry(
 ) : ExternalDesk {
     private val conversations: ConversationStore get() = app.conversations
     private val latest = LatestConversations(File(app.filesDir, "external-desk/latest.json"))
+    private val pending = PendingDeskReplies(conversations)
 
     /** 每个 AI 的一次调用攥多久:按它实际在多久时放弃学的,记在文件里。 */
     private val holds = ClientHolds(File(app.filesDir, "external-desk/holds.json"))
@@ -77,7 +78,7 @@ class ExternalDeskEntry(
     ): ExternalDesk.Reply {
         if (text.isBlank() && attachments.isEmpty()) throw ExternalDesk.Refused(tr(R.string.external_nothing_to_send))
         val (id, note) = withContext(Dispatchers.IO) { pick(caller, conversation, new) }
-        val before = withContext(Dispatchers.IO) { snapshot(id) }
+        val (epoch, before) = withContext(Dispatchers.IO) { conversations.epoch(id) to snapshot(id) }
         val line = app.deskTurns.line(id)
         val brain = if (attachments.isEmpty()) {
             textDeskBrain(app, id, conversations.runMainChoice(id), via = caller.label)
@@ -103,6 +104,7 @@ class ExternalDeskEntry(
                 }
             }
         }
+        pending.track(id, epoch, job)
         val done = withTimeoutOrNull(waitMs) { job.join() } != null
         val after = withContext(Dispatchers.IO) { snapshot(id) }
         val delta = DeskFeed.since(after.rows, after.views, before.cursor)
@@ -110,7 +112,7 @@ class ExternalDeskEntry(
     }
 
     override suspend fun read(caller: ExternalDesk.Caller, conversation: String, cursor: String?, waitMs: Long): ExternalDesk.Reply {
-        if (!withContext(Dispatchers.IO) { conversations.exists(conversation) }) throw ExternalDesk.Refused(tr(R.string.external_conversation_gone))
+        if (!withContext(Dispatchers.IO) { pending.available(conversation) }) throw ExternalDesk.Refused(tr(R.string.external_conversation_gone))
         val since = DeskFeed.Cursor.decode(cursor)
         val desk = withContext(Dispatchers.IO) { app.desks.desk(conversation) }
         val deadline = System.currentTimeMillis() + waitMs
@@ -151,12 +153,12 @@ class ExternalDeskEntry(
     /** 对方要接哪段对话;第二个是要原样转给用户的一句(之前那段已被删除)。 */
     private fun pick(caller: ExternalDesk.Caller, asked: String?, new: Boolean): Pair<String, String?> {
         if (asked != null) {
-            if (conversations.exists(asked) && conversations.deskParent(asked) == null) return asked to null
+            if (pending.available(asked) && conversations.deskParent(asked) == null) return asked to null
             return fresh(caller) to tr(R.string.external_conversation_replaced)
         }
         if (new) return fresh(caller) to null
         val last = latest.of(caller.key) ?: return fresh(caller) to null
-        if (conversations.exists(last)) return last to null
+        if (pending.available(last)) return last to null
         return fresh(caller) to tr(R.string.external_conversation_replaced)
     }
 
