@@ -37,7 +37,6 @@
     <string name="model_reasoning_note">提高思考強度有助於處理複雜任務，但可能需要更多等待時間並增加用量。「預設」由服務提供者決定。</string>
     <string name="model_reasoning_unknown">服務提供者未列出可用的等級。不支援的選擇可能導致任務失敗；如果發生這種情況，請改回「預設」。</string>
     <string name="model_reasoning_unavailable">服務提供者已不再列出已儲存的等級，請改回「預設」或選擇其他等級。</string>
-    <string name="model_reasoning_inherit">思考強度也會跟隨主要模型。若要單獨設定，請為此用途選擇特定模型。</string>
     <string name="model_reasoning_default">預設</string>
     <string name="model_reasoning_none">無</string>
     <string name="model_reasoning_minimal">極低</string>
@@ -130,16 +129,6 @@
     <string name="terminal_task_running">Mika 也在這個工作區裡工作，兩邊同時改可能互相影響。</string>
     <string name="terminal_copy_all">複製全部</string>
     <string name="terminal_copied">已複製</string>
-    <string name="personal_replay_title">手機畫面</string>
-    <string name="personal_replay_close">關閉</string>
-    <string name="personal_replay_live_screen">即時手機畫面</string>
-    <string name="personal_replay_recorded_screen">錄製的任務畫面</string>
-    <string name="personal_replay_loading">正在載入畫面…</string>
-    <string name="personal_replay_empty">還沒有可播放的畫面。</string>
-    <string name="personal_replay_live">即時</string>
-    <string name="personal_replay_pause">暫停</string>
-    <string name="personal_replay_play">播放</string>
-    <string name="personal_replay_return_live">回到即時</string>
     <string name="drawer_projects">專案</string>
     <string name="drawer_new_project">新增專案</string>
     <string name="drawer_project_new_title">新增專案</string>

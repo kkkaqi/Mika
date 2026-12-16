@@ -45,10 +45,6 @@
     <string name="chat_waiting_for_you">Đang chờ bạn</string>
     <string name="chat_paused">Đã tạm dừng</string>
     <string name="chat_queued">Đã xếp hàng</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="other">%1$d bước trước</item>
-    </plurals>
-    <string name="chat_background_note">Đang chạy trong nền — cứ tiếp tục dùng điện thoại. Nhấn vào khung nhỏ để phóng to.</string>
     <string name="chat_placeholder_busy">Thêm hoặc thay đổi chi tiết…</string>
     <string name="chat_placeholder_answer">Trả lời câu hỏi của Mika</string>
     <string name="chat_placeholder_more">Nói thêm điều gì đó…</string>
@@ -58,19 +54,11 @@
     <string name="chat_menu">Menu</string>
     <string name="personal_history_title">Trợ lý cá nhân</string>
     <string name="chat_new">Trò chuyện mới</string>
-    <string name="chat_expand_steps">Hiện các bước</string>
     <string name="chat_view_process">Xem quá trình thực hiện</string>
     <string name="chat_unlock_body">Điện thoại của bạn đang khóa. Mika sẽ tiếp tục khi bạn mở khóa.</string>
-    <string name="chat_input_body">%1$s\nNhấn vào một tùy chọn hoặc nhập bên dưới. %2$s</string>
     <string name="chat_refuse">Từ chối</string>
     <string name="chat_allow_once">Cho phép lần này</string>
     <string name="chat_continue">Tiếp tục</string>
-    <string name="chat_not_done">Chưa hoàn thành</string>
-    <string name="chat_stopped">Đã dừng.</string>
-    <string name="chat_resume_checkpoint">Tiếp tục từ điểm kiểm tra</string>
-    <string name="chat_restart_task">Bắt đầu lại</string>
-    <string name="chat_resume_request">Tiếp tục từ điểm kiểm tra: %1$s</string>
-    <string name="chat_restart_request">Bắt đầu lại từ đầu: %1$s</string>
     <string name="chat_open">Mở</string>
     <string name="chat_stop">Dừng</string>
     <string name="chat_send">Gửi</string>
@@ -173,9 +161,6 @@
     <string name="step_declined_not_requested">Không ghi: tin nhắn này không yêu cầu Mika ghi nhớ</string>
     <string name="step_number">Bước %1$d</string>
     <string name="source_label">Nguồn</string>
-    <plurals name="screenshots">
-        <item quantity="other">%1$d ảnh chụp màn hình</item>
-    </plurals>
     <string name="attach_add">Thêm tệp đính kèm</string>
     <string name="attach_blocked_running">Không thêm được tệp đính kèm khi tác vụ đang chạy — chuyển sang chế độ xếp hàng để đính kèm trước</string>
     <string name="attach_camera">Máy ảnh</string>
@@ -281,7 +266,6 @@
     <string name="chat_example_schedule_title">Đặt nhắc nhở hằng ngày</string>
     <string name="chat_example_pdf">Tóm tắt PDF bạn gửi thành một bản tóm tắt ngắn.</string>
     <string name="chat_example_schedule">Mỗi sáng lúc 8 giờ, nhắc tôi kiểm tra thời tiết.</string>
-    <string name="chat_empty_value">Chỉ cần một câu, Mika lo trọn việc cho bạn</string>
     <string name="saved_task_save">Lưu thành tác vụ</string>
     <string name="task_field_add">Chỗ trống điền mỗi lần</string>
     <string name="task_field_hint">Ví dụ "thành phố": mỗi lần dùng tác vụ này sẽ hỏi bạn điền gì trước.</string>
@@ -308,11 +292,7 @@
     <string name="chat_idea_email">Email mới nhất của tôi nói gì?</string>
     <string name="chat_idea_screenshot">Tìm ảnh chụp màn hình gần nhất</string>
     <string name="chat_idea_meeting">Thêm cuộc họp lúc 3 giờ chiều mai</string>
-    <string name="chat_example_github_star_blurb">Ủng hộ dự án mã nguồn mở Mika</string>
-    <string name="chat_example_follow_blurb">Theo dõi tác giả và cùng trò chuyện</string>
-    <string name="chat_example_group_summary_blurb">Tóm tắt tin chưa đọc hôm nay trong một dòng</string>
     <string name="chat_example_share_title">Chia sẻ Mika với bạn bè</string>
-    <string name="chat_example_share_blurb">Giới thiệu cho người bạn cần đến nó</string>
     <string name="chat_example_share">Chia sẻ liên kết dự án Mika https://github.com/wangzan101/mika với một người bạn và nói rằng nó có thể thao tác điện thoại giúp họ.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Phát</string>
@@ -331,4 +311,8 @@
     <string name="drawer_nav_drag_hint">Nhấn giữ để sắp xếp</string>
     <string name="drawer_update">Cập nhật</string>
     <string name="plus_no_attach">Điện thoại này không gửi được ảnh và tệp: môi trường chạy Mika dùng cho tệp chỉ hỗ trợ điện thoại ARM 64 bit.</string>
+    <string name="chat_source_mcp">Từ máy tính</string>
+    <string name="chat_source_via">qua %1$s</string>
+    <string name="chat_source_channel">Từ kênh nhắn tin</string>
+    <string name="chat_source_trigger">Tác vụ đã lên lịch</string>
 </resources>

@@ -21,11 +21,6 @@
     <string name="chat_waiting_for_you">در انتظار شما</string>
     <string name="chat_paused">متوقف موقت</string>
     <string name="chat_queued">در صف</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="one">%1$d مرحلهٔ قبلی</item>
-        <item quantity="other">%1$d مرحلهٔ قبلی</item>
-    </plurals>
-    <string name="chat_background_note">در پس‌زمینه اجرا می‌شود؛ می‌توانید به استفاده از گوشی ادامه دهید. برای بزرگ کردن نمای کوچک روی آن بزنید.</string>
     <string name="chat_placeholder_busy">جزئیات را اضافه یا تغییر دهید…</string>
     <string name="chat_placeholder_answer">به پرسش میکا پاسخ دهید</string>
     <string name="chat_placeholder_more">چیز دیگری بنویسید…</string>
@@ -35,19 +30,11 @@
     <string name="chat_menu">منو</string>
     <string name="personal_history_title">دستیار شخصی</string>
     <string name="chat_new">گفتگوی جدید</string>
-    <string name="chat_expand_steps">نمایش مراحل</string>
     <string name="chat_view_process">مشاهدهٔ روند کار</string>
     <string name="chat_unlock_body">گوشی شما قفل است. پس از باز کردن قفل، میکا ادامه می‌دهد.</string>
-    <string name="chat_input_body">%1$s\nیک گزینه را انتخاب کنید یا در زیر بنویسید. %2$s</string>
     <string name="chat_refuse">رد کردن</string>
     <string name="chat_allow_once">فقط این بار اجازه بده</string>
     <string name="chat_continue">ادامه</string>
-    <string name="chat_not_done">ناتمام</string>
-    <string name="chat_stopped">متوقف شد.</string>
-    <string name="chat_resume_checkpoint">ادامه از نقطهٔ توقف</string>
-    <string name="chat_restart_task">شروع دوباره</string>
-    <string name="chat_resume_request">از نقطهٔ توقف ادامه بده: %1$s</string>
-    <string name="chat_restart_request">از ابتدا دوباره شروع کن: %1$s</string>
     <string name="chat_open">باز کردن</string>
     <string name="chat_stop">توقف</string>
     <string name="chat_send">ارسال</string>
@@ -153,10 +140,6 @@
     <string name="step_declined_not_requested">نوشته نشد: در این پیام خواسته نشده بود به خاطر سپرده شود</string>
     <string name="step_number">مرحلهٔ %1$d</string>
     <string name="source_label">منبع</string>
-    <plurals name="screenshots">
-        <item quantity="one">%1$d عکس صفحه</item>
-        <item quantity="other">%1$d عکس صفحه</item>
-    </plurals>
     <string name="attach_add">افزودن پیوست</string>
     <string name="attach_blocked_running">هنگام اجرای کار نمی‌توان پیوست اضافه کرد — ابتدا به حالت صف بروید</string>
     <string name="attach_camera">دوربین</string>
@@ -296,7 +279,6 @@
     <string name="chat_example_schedule_title">تنظیم یادآور روزانه</string>
     <string name="chat_example_pdf">PDFای که میفرستم را در یک خلاصه کوتاه جمعبندی کن</string>
     <string name="chat_example_schedule">هر روز صبح ساعت ۸ یادم بینداز هوا را چک کنم</string>
-    <string name="chat_empty_value">یک جمله بگو، Mika کار را تمام می‌کند</string>
     <string name="saved_task_save">ذخیره به‌عنوان کار</string>
     <string name="task_field_add">جای خالی برای پر کردن هر بار</string>
     <string name="task_field_hint">مثلاً «شهر»: هر بار که از این کار استفاده کنید، اول می‌پرسد چه چیزی بنویسید.</string>
@@ -325,11 +307,7 @@
     <string name="chat_idea_screenshot">آخرین اسکرین‌شاتم را پیدا کن</string>
     <string name="chat_idea_meeting">فردا ساعت ۳ بعدازظهر یک جلسه اضافه کن</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">از پروژهٔ متن‌باز Mika حمایت کن</string>
-    <string name="chat_example_follow_blurb">سازنده را دنبال کن و به گفت‌وگو بپیوند</string>
-    <string name="chat_example_group_summary_blurb">خلاصهٔ پیام‌های خوانده‌نشدهٔ امروز در یک خط</string>
     <string name="chat_example_share_title">Mika را با یک دوست به اشتراک بگذار</string>
-    <string name="chat_example_share_blurb">به کسی که لازمش دارد معرفی کن</string>
     <string name="chat_example_share">لینک پروژه Mika https://github.com/wangzan101/mika را با یک دوست به اشتراک بگذار و بگو که می‌تواند گوشی را برایش کار کند.</string>
     <string name="chat_video">ویدیو</string>
     <string name="chat_video_play">پخش</string>
@@ -348,4 +326,8 @@
     <string name="drawer_nav_drag_hint">برای مرتب‌سازی نگه دارید</string>
     <string name="drawer_update">به‌روزرسانی</string>
     <string name="plus_no_attach">این گوشی نمی‌تواند عکس و فایل بفرستد: محیط اجرایی که Mika برای فایل‌ها به کار می‌برد فقط گوشی‌های ARM ۶۴ بیتی را پشتیبانی می‌کند.</string>
+    <string name="chat_source_mcp">از رایانه</string>
+    <string name="chat_source_via">از طریق %1$s</string>
+    <string name="chat_source_channel">از کانال پیام‌رسان</string>
+    <string name="chat_source_trigger">کار زمان‌بندی‌شده</string>
 </resources>

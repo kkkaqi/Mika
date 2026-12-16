@@ -15,7 +15,6 @@
     <string name="vendor_added">افزوده شد</string>
     <string name="vendor_separate">%1$s جداگانه راه‌اندازی می‌شود</string>
     <string name="vendor_signin">ورود با حساب</string>
-    <string name="vendor_signin_sub">کلید API لازم نیست</string>
     <string name="vendor_local">مدل‌های محلی</string>
     <string name="vendor_custom">نشانی سفارشی</string>
     <string name="vendor_custom_sub">واسط یا سرور خودتان: نشانی و کلید</string>

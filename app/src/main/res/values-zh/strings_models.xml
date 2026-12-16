@@ -38,10 +38,8 @@
     <string name="models_list_failed">列模型失败</string>
     <string name="models_url">地址</string>
     <string name="models_key_saved">已保存</string>
-    <string name="models_key_none">没有填</string>
     <string name="models_change">更换</string>
     <string name="models_change_key">更换 API Key</string>
-    <string name="models_new_key_hint">粘贴新的 Key</string>
     <string name="save">保存</string>
     <string name="models_models">模型</string>
     <string name="models_models_note">点按一个模型，选择它的用途。</string>
@@ -182,7 +180,6 @@
 
     <!-- 设置 › 模型:语音转文字这个用途和它的选择页 -->
     <string name="role_speech">语音转文字</string>
-    <string name="role_speech_what">按住说话时用</string>
     <string name="speech_hint">按住说话时，用哪个把你说的话转成文字。</string>
     <string name="speech_system">手机自带</string>
     <string name="speech_system_offline">可离线</string>
@@ -231,7 +228,6 @@
     <string name="tool_share_audio">分享音频到 App</string>
     <string name="tool_audio_transcribe">转写音频</string>
     <string name="role_image">图片模型</string>
-    <string name="role_image_what">让 Mika 生成能用的图片</string>
     <string name="image_hint">选一个能出图的模型，Mika 就能在对话里生成图片。图片留在当前对话的工作区里。</string>
     <string name="image_none">不使用</string>
     <string name="image_none_sub">Mika 不生成图片</string>

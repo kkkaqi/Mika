@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings.ui
 
+import com.wangzan101.mika.cap.phone.setup.PhoneSetupCopy
 import com.wangzan101.mika.R
 import androidx.compose.ui.res.stringResource
 import com.wangzan101.mika.ui.components.keepsKeyboard

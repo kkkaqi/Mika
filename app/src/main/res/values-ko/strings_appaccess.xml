@@ -6,7 +6,6 @@
     <string name="appaccess_reset">앱 접근 초기화</string>
     <string name="appaccess_search">앱 검색</string>
     <string name="appaccess_blocked">차단됨</string>
-    <string name="appaccess_allowed">허용됨</string>
     <string name="appaccess_revoke_share">%1$s 화면 공유 취소</string>
 
 

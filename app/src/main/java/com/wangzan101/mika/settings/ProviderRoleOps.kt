@@ -103,9 +103,6 @@ fun ProviderStore.setFallback(role: ModelRole, slot: Int, configId: String?): Bo
     }
 }
 
-/** 保持旧方法签名完全兼容 */
-fun ProviderStore.setMainFallback(slot: Int, configId: String?): Boolean = synchronized(this) { setFallback(ModelRole.Main, slot, configId) }
-
 /**
  * 备援链里第 [from] 位挪到第 [to] 位,其余按原来的先后排;越界为 null,原地不动返回原链。
  * 纯函数,[ProviderStore.moveFallback]、语音备援链(`VoiceFallbacks.moved`)和界面的上移/下移都按它算。

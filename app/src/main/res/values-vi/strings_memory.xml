@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">OK</string>
-    <string name="no_thanks">Không, cảm ơn</string>
     <string name="undo">Hoàn tác</string>
     <string name="take_a_look">Xem thử</string>
     <string name="restore">Khôi phục</string>
     <string name="memory_about_you">Về bạn</string>
     <string name="memory_preferences">Tùy chọn ưu tiên</string>
     <string name="memory_procedures">Cách làm</string>
-    <string name="memory_fact">Sự kiện</string>
     <string name="search">Tìm kiếm</string>
     <string name="memory_unreadable">Bộ nhớ trước đây không đọc được; nó đã được để sang một bên và Mika bắt đầu lại từ đầu.</string>
     <string name="memory_memory">Bộ nhớ</string>

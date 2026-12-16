@@ -45,10 +45,6 @@
     <string name="chat_waiting_for_you">내 차례를 기다리는 중</string>
     <string name="chat_paused">일시 중지됨</string>
     <string name="chat_queued">대기 중</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="other">이전 %1$d단계</item>
-    </plurals>
-    <string name="chat_background_note">백그라운드에서 실행 중이에요. 휴대전화를 계속 쓰세요. 작은 화면을 누르면 확대돼요.</string>
     <string name="chat_placeholder_busy">내용 추가 또는 변경…</string>
     <string name="chat_placeholder_answer">Mika의 질문에 답하기</string>
     <string name="chat_placeholder_more">더 말하기…</string>
@@ -58,19 +54,11 @@
     <string name="chat_menu">메뉴</string>
     <string name="personal_history_title">개인 비서</string>
     <string name="chat_new">새 채팅</string>
-    <string name="chat_expand_steps">단계 보기</string>
     <string name="chat_view_process">진행 과정 보기</string>
     <string name="chat_unlock_body">휴대전화가 잠겨 있어요. 잠금을 해제하면 Mika가 이어서 진행해요.</string>
-    <string name="chat_input_body">%1$s\n옵션을 누르거나 아래에 입력하세요. %2$s</string>
     <string name="chat_refuse">거부</string>
     <string name="chat_allow_once">이번만 허용</string>
     <string name="chat_continue">계속</string>
-    <string name="chat_not_done">끝내지 못했어요</string>
-    <string name="chat_stopped">중지됨.</string>
-    <string name="chat_resume_checkpoint">중단한 곳에서 계속</string>
-    <string name="chat_restart_task">처음부터 다시 시작</string>
-    <string name="chat_resume_request">중단한 곳에서 계속: %1$s</string>
-    <string name="chat_restart_request">처음부터 다시 시작: %1$s</string>
     <string name="chat_open">열기</string>
     <string name="chat_stop">중지</string>
     <string name="chat_send">보내기</string>
@@ -173,9 +161,6 @@
     <string name="step_declined_not_requested">이 메시지에서 기억하라고 하지 않아 기록하지 않았습니다</string>
     <string name="step_number">%1$d단계</string>
     <string name="source_label">출처</string>
-    <plurals name="screenshots">
-        <item quantity="other">스크린샷 %1$d장</item>
-    </plurals>
     <string name="attach_add">첨부 추가</string>
     <string name="attach_blocked_running">작업 실행 중에는 첨부 파일을 추가할 수 없습니다. 먼저 대기 모드로 전환하세요</string>
     <string name="attach_camera">카메라</string>
@@ -281,7 +266,6 @@
     <string name="chat_example_schedule_title">매일 알림 설정</string>
     <string name="chat_example_pdf">보내드린 PDF를 짧은 요약으로 정리해 줘</string>
     <string name="chat_example_schedule">매일 아침 8시에 오늘 날씨 확인하라고 알림해 줘</string>
-    <string name="chat_empty_value">한마디면 Mika가 해결해 드려요</string>
     <string name="saved_task_save">작업으로 저장</string>
     <string name="task_field_add">매번 채울 빈칸</string>
     <string name="task_field_hint">예: "도시" — 이 작업을 쓸 때마다 먼저 무엇을 채울지 물어봐요.</string>
@@ -310,11 +294,7 @@
     <string name="chat_idea_screenshot">가장 최근 스크린샷 찾아 줘</string>
     <string name="chat_idea_meeting">내일 오후 3시에 회의 일정 추가해 줘</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">오픈 소스 Mika 프로젝트 응원하기</string>
-    <string name="chat_example_follow_blurb">개발자를 팔로우하고 대화에 참여하기</string>
-    <string name="chat_example_group_summary_blurb">오늘 읽지 않은 메시지를 한 줄로</string>
     <string name="chat_example_share_title">친구에게 Mika 공유</string>
-    <string name="chat_example_share_blurb">필요한 친구에게 추천하기</string>
     <string name="chat_example_share">Mika 프로젝트 링크 https://github.com/wangzan101/mika를 친구에게 공유하고, 휴대폰을 대신 조작해 준다고 알려 줘</string>
     <string name="chat_video">동영상</string>
     <string name="chat_video_play">재생</string>
@@ -333,4 +313,8 @@
     <string name="drawer_nav_drag_hint">길게 눌러 순서 변경</string>
     <string name="drawer_update">업데이트</string>
     <string name="plus_no_attach">이 휴대폰에서는 사진과 파일을 보낼 수 없습니다(Mika가 파일을 처리하는 런타임은 64비트 ARM 휴대폰만 지원).</string>
+    <string name="chat_source_mcp">컴퓨터에서</string>
+    <string name="chat_source_via">%1$s 경유</string>
+    <string name="chat_source_channel">채널에서</string>
+    <string name="chat_source_trigger">예약 작업</string>
 </resources>

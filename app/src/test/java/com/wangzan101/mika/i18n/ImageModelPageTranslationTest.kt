@@ -13,7 +13,7 @@ import java.util.Locale
 class ImageModelPageTranslationTest {
     /** 图片模型页要翻的条目(和视频页共用的「能用 / 没成功」、「添加服务商」副标题也在里面)。 */
     private val names = setOf(
-        "role_image", "role_image_what", "image_hint", "image_none", "image_none_sub", "image_service_delete",
+        "role_image", "image_hint", "image_none", "image_none_sub", "image_service_delete",
         "image_try", "image_trying", "image_test_failed", "image_none_connected",
         "media_test_ok", "media_test_failed", "media_add_provider_sub",
         "tool_image_generate", "tool_image_edit", "tool_image_save", "tool_share_image",

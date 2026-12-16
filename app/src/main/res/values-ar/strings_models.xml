@@ -43,10 +43,8 @@
     <string name="models_list_failed">تعذّر سرد النماذج</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">محفوظ</string>
-    <string name="models_key_none">لم يُدخَل</string>
     <string name="models_change">تغيير</string>
     <string name="models_change_key">تغيير مفتاح API</string>
-    <string name="models_new_key_hint">الصق المفتاح الجديد</string>
     <string name="save">حفظ</string>
     <string name="models_models">النماذج</string>
     <string name="models_models_note">انقر على نموذج لاختيار دوره.</string>
@@ -200,7 +198,6 @@
 
     <!-- Settings > Models: speech-to-text usage and its picker page -->
     <string name="role_speech">تحويل الكلام إلى نص</string>
-    <string name="role_speech_what">يُستخدم أثناء الضغط المطوّل للتحدث</string>
     <string name="speech_hint">اختر ما يحوّل كلامك إلى نص عند الضغط مطوّلًا للتحدث.</string>
     <string name="speech_system">مدمج في الهاتف</string>
     <string name="speech_system_offline">يعمل دون اتصال بالإنترنت</string>
@@ -255,7 +252,6 @@
     <string name="tool_share_audio">مشاركة الصوت مع تطبيق</string>
     <string name="tool_audio_transcribe">تفريغ الصوت</string>
     <string name="role_image">نموذج الصور</string>
-    <string name="role_image_what">ينشئ صورًا يمكن لـ Mika استخدامها</string>
     <string name="image_hint">اختر نموذجًا يمكنه إنشاء الصور، وسيتمكن Mika من إنشائها في المحادثة. تبقى الصور في مساحة عمل تلك المحادثة.</string>
     <string name="image_none">عدم الاستخدام</string>
     <string name="image_none_sub">لن ينشئ Mika صورًا</string>

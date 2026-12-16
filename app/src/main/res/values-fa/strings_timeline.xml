@@ -22,7 +22,6 @@
     <string name="guard_stop">محافظ متوقف کرد</string>
     <string name="guard_warn">هشدار محافظ</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">تکرار یک اقدام</string>
     <string name="guard_no_progress">صفحه تغییر نمی‌کند</string>
     <string name="guard_failures">اقدام‌ها پی‌درپی ناموفق‌اند</string>
     <string name="err_ref_expired">صفحه تغییر کرد؛ باید دوباره بررسی شود</string>

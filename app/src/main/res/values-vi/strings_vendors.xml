@@ -15,7 +15,6 @@
     <string name="vendor_added">Đã thêm</string>
     <string name="vendor_separate">%1$s cần thiết lập riêng</string>
     <string name="vendor_signin">Đăng nhập bằng tài khoản</string>
-    <string name="vendor_signin_sub">Không cần API key</string>
     <string name="vendor_local">Mô hình cục bộ</string>
     <string name="vendor_custom">Điểm cuối tùy chỉnh</string>
     <string name="vendor_custom_sub">Trung chuyển hoặc tự lưu trữ: nhập địa chỉ và key</string>

@@ -198,7 +198,7 @@ adb shell dumpsys package com.android.settings | grep -iE 'wireless.?debug|AdbWi
 - **A. 配对无线调试（推荐，一次设置）**：在手机上配对；保留相关授权、无线调试和网络条件满足时，可以在重启后自动恢复，不需要电脑。
 - **B. 用 USB 启动**：插线运行一次，不用配对；到下次重启前，助手停了或 Mika 更新后，Mika 会自己把它重新启动；每次手机重启后需要再连电脑运行（除非 A 已能自动恢复）。
 
-手机上已经装好并运行着 Shizuku 时，还有一条路：请用户在 设置 › 手机操作 点「内置助手」，在「其他启动方式」里的「Shizuku」一行给 Mika 授权（「优先用 Shizuku 启动」默认开着，Shizuku 就绪时就用它）。这样不用配对、不用电脑，Wi-Fi 或移动数据下都能用；Mika 不会自己启动 Shizuku，手机重启后要用户再启动 Shizuku。用户没提 Shizuku 时不用主动推荐。
+手机上已经装好并运行着 Shizuku 时，还有一条路：请用户在 设置 › 手机操作 的「连接方式」里点「Shizuku」一行给 Mika 授权（装好并授权后，Shizuku 就绪时 Mika 就用它）。这样不用配对、不用电脑，Wi-Fi 或移动数据下都能用；Mika 不会自己启动 Shizuku，手机重启后要用户再启动 Shizuku。用户没提 Shizuku 时不用主动推荐。
 
 也可以先用 B 启动，再配置 A 方便恢复。这里是 Mika 为启动手机助手而配对，不会自动把电脑配到无线 ADB，也不会开启电脑访问；电脑接入见第 10 步。
 
@@ -348,7 +348,7 @@ ADB 操作始终沿用第 1 步选定的手机：CLI / Skill 命令传同一个 
 
 - 拔插数据线之后（或者 adb 重启过），要再运行一次 `adb forward tcp:8765 tcp:8765`。令牌不变。
 - 重启手机后 USB 方式会关掉，要再运行一次第 1 条命令；这时令牌会换新的，MCP 配置里的令牌也要换上。
-- 关掉：`adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`，或者在 Mika 的 设置 › 连接电脑 的「允许电脑」里关，或者点通知上的「关闭」。关掉后旧令牌立即作废。
+- 关掉：`adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`，或者在 Mika 的 设置 › 让 AI 用 Mika › 其他连接方式 里关掉「经 USB 连接」，或者点通知上的「关闭」。关掉后旧令牌立即作废。
 
 ## 常见问题
 

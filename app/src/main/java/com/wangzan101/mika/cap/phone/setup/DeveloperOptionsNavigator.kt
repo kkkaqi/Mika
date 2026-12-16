@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.setup
 
+import com.wangzan101.mika.device.SystemPackages
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -35,7 +36,7 @@ internal object DeveloperOptionsNavigator {
     )
     private val developerTitles = setOf("Developer options", "开发者选项", "开发人员选项", "開發人員選項", "開發者選項")
     private val usbDebuggingTitles = setOf("USB debugging", "USB 调试", "USB 偵錯", "USB 除錯", "USB 調試")
-    private val systemPromptPackages = setOf("android", "com.android.systemui")
+    private val systemPromptPackages = setOf("android", SystemPackages.SYSTEM_UI)
     private val modalIds = setOf("alertTitle", "button1", "button2", "password_entry", "pinEntry", "lockPattern", "lockPatternView", "lock_password")
 
     /** Package-pin the given intent to the system Settings app. Keep the wizard's manual fallback when resolution fails. */

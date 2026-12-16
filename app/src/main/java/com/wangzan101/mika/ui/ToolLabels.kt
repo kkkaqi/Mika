@@ -89,7 +89,7 @@ class ToolLabels(tools: () -> ToolIndex = ::knownTools, legacy: () -> LegacyName
             Verb.JobStatus to R.string.tool_job_status,
             Verb.JobOutput to R.string.tool_job_output,
             Verb.JobStop to R.string.tool_job_stop,
-            Verb.ShareFile to R.string.tool_export_file,
+            Verb.ShareFile to R.string.tool_hand_over_file,
             Verb.ListFolderFiles to R.string.tool_list_folder_files,
             Verb.PhoneDataRead to R.string.tool_phone_data_read,
             Verb.PhoneDataWrite to R.string.tool_phone_data_write,

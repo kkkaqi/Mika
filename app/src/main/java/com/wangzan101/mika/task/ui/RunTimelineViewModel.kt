@@ -1,11 +1,12 @@
 package com.wangzan101.mika.task.ui
 
+import com.wangzan101.mika.core.safety.guard.GuardCode
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunMetrics
 import com.wangzan101.mika.core.model.takeWhole
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -98,7 +99,7 @@ sealed interface TimelineUi {
 
 /** 一次运行的只读时间线。[load] 读盘,要在后台线程调。 */
 class RunTimelineViewModel(
-    private val store: RunStore, val runId: String,
+    private val store: RunRecordStore, val runId: String,
     private val toolLabels: ToolLabels = ToolLabels(),
     private val resolveMemory: (List<String>) -> List<String> = { emptyList() },
     /**
@@ -301,7 +302,7 @@ class RunTimelineViewModel(
 
         private fun guardTags(json: String): List<Tag> = guardObjects(json).mapNotNull { o ->
             val severity = (o["severity"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-            val what = (o["code"] as? JsonPrimitive)?.contentOrNull?.let { GUARD_LABELS[it] }
+            val what = GuardCode.of((o["code"] as? JsonPrimitive)?.contentOrNull)?.let { GUARD_LABELS[it] }
             val head = if (severity == "stop") tr(R.string.guard_stop) else tr(R.string.guard_warn)
             Tag(if (what == null) head else tr(R.string.guard_with_what, head, what), if (severity == "stop") TagTone.Bad else TagTone.Warn)
         }
@@ -341,9 +342,8 @@ class RunTimelineViewModel(
         }
 
         private val GUARD_LABELS get() = mapOf(
-            "repeating_action" to tr(R.string.guard_repeating),
-            "no_progress" to tr(R.string.guard_no_progress),
-            "too_many_failures" to tr(R.string.guard_failures),
+            GuardCode.NoProgress to tr(R.string.guard_no_progress),
+            GuardCode.TooManyFailures to tr(R.string.guard_failures),
         )
 
         private val ERROR_LABELS get() = mapOf(

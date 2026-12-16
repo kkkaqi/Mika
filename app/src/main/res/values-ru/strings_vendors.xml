@@ -15,7 +15,6 @@
     <string name="vendor_added">Добавлен</string>
     <string name="vendor_separate">%1$s подключается отдельно</string>
     <string name="vendor_signin">Войти через аккаунт</string>
-    <string name="vendor_signin_sub">Ключ API не нужен</string>
     <string name="vendor_local">Локальные модели</string>
     <string name="vendor_custom">Свой адрес</string>
     <string name="vendor_custom_sub">Прокси или свой сервер: адрес и ключ</string>

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.i18n.tr
 import android.app.ActivityManager
@@ -12,7 +13,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
-import android.util.Log
 import com.wangzan101.mika.core.action.ConfirmChoice
 import com.wangzan101.mika.R
 import com.wangzan101.mika.chat.ConversationStore
@@ -273,7 +273,7 @@ class TaskService : Service() {
         }
         taskState._busy.value = false // 收尾被取消时也不能一直挡着新任务
         runCatching { TriggerRuntime.recoverAfterServiceStop(this) }
-            .onFailure { Log.w(TAG, "could not recover trigger windows after service stop", it) }
+            .onFailure { MikaLog.w(TAG, "could not recover trigger windows after service stop", it) }
         super.onDestroy()
     }
 

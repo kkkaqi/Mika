@@ -104,7 +104,7 @@ internal fun ApiKeyField(f: AddForm, setApiKey: (String) -> Unit, topHairline: B
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(top = if (!f.urlEditable) 0.dp else 0.dp, bottom = 2.dp)
+            .padding(bottom = 2.dp)
     ) {
         if (topHairline) Hairline(start = 0.dp)
         Row(

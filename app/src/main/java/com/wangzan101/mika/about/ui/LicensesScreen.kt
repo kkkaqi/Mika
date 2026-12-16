@@ -87,6 +87,8 @@ object Licenses {
             "FunAudioLLM (Alibaba Group Tongyi Lab). https://github.com/FunAudioLLM/SenseVoice")),
         Entry("Dolphin Base(离线识别语音包)", "Apache-2.0", tr(R.string.licenses_note_voice_pack, "Copyright 2025 DataoceanAI. https://github.com/DataoceanAI/Dolphin")),
         Entry("Whisper(离线识别语音包)", "MIT", tr(R.string.licenses_note_voice_pack, "Copyright (c) 2022 OpenAI. https://github.com/openai/whisper")),
+        Entry("Tailscale(tsnet)及其 Go 依赖", "BSD-3-Clause", tr(R.string.licenses_note_tailscale,
+            "v1.106.4. Copyright (c) 2020 Tailscale Inc & contributors. https://github.com/tailscale/tailscale")),
         Entry("models.dev", "MIT", tr(R.string.licenses_note_models_dev, "Copyright (c) 2025 models.dev. https://models.dev")),
     )
 }

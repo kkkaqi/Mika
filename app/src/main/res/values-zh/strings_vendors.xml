@@ -15,7 +15,6 @@
     <string name="vendor_added">已接</string>
     <string name="vendor_separate">%1$s要单独接一次</string>
     <string name="vendor_signin">用账号登录</string>
-    <string name="vendor_signin_sub">不用填 Key</string>
     <string name="vendor_local">本地模型</string>
     <string name="vendor_custom">自定义接口</string>
     <string name="vendor_custom_sub">中转、自建：填地址和 Key</string>

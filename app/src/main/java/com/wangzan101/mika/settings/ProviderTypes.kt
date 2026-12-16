@@ -159,8 +159,7 @@ internal val MODEL_READ_TIMEOUT_SECONDS = 1..(Int.MAX_VALUE / 1_000)
 /** 模型请求的全局默认读超时(秒);单个模型没配读超时时用它。 */
 internal const val DEFAULT_MODEL_READ_TIMEOUT_SECONDS = 120
 
-/** 各用途备援链最长几位。支持多达 8 层瀑布级联（Waterfall Cascade）。 */
-internal const val MAX_MAIN_FALLBACKS = 8
+/** 各用途备援链最长几位。 */
 internal const val MAX_FALLBACKS = 8
 
 /**

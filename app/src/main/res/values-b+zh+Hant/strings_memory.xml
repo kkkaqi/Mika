@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">好</string>
-    <string name="no_thanks">不要</string>
     <string name="undo">撤銷</string>
     <string name="take_a_look">看看</string>
     <string name="restore">恢復</string>
     <string name="memory_about_you">關於你</string>
     <string name="memory_preferences">偏好</string>
     <string name="memory_procedures">做法</string>
-    <string name="memory_fact">事實</string>
     <string name="search">搜尋</string>
     <string name="memory_unreadable">之前的記憶讀不出來，已另存，現在從空開始。</string>
     <string name="memory_memory">記憶</string>

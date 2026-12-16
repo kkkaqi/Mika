@@ -43,12 +43,15 @@ class AppDeskTaskPortTest {
 
     private data class Start(val words: String, val conversationId: String, val brief: String?)
 
-    private inner class Rig(scope: TestScope, limit: Int = 2, timeoutMs: Long = 60_000) {
+    private inner class Rig(
+        scope: TestScope, limit: Int = 2, timeoutMs: Long = 60_000,
+        carryResult: (String, String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
+    ) {
         val store = ConversationStore(tmp.newFolder())
         val runs = MutableStateFlow<List<DeskRun>>(emptyList())
         val starts = mutableListOf<Start>()
         val port = AppDeskTaskPort(store, runs, { runs.value }, { w, c, b -> starts += Start(w, c, b) }, { limit },
-            scope.backgroundScope, { "没开始" }, { "中断了" }, timeoutMs)
+            scope.backgroundScope, { "没开始" }, { "中断了" }, timeoutMs, carryResult = carryResult)
     }
 
     // 收尾后补写的交代:等写好了才从子会话里那次运行的一轮读出来;停下的取交代,没办成的取原因后面补的进度
@@ -122,19 +125,23 @@ class AppDeskTaskPortTest {
         assertNull(store.projectId(elsewhere))
     }
 
-    @Test fun noteIsCappedAtThisLayer() = runTest {
+    // 前台补的说明原样交给后台,不截
+    @Test fun noteIsPassedWhole() = runTest {
         val rig = Rig(this)
-        rig.port.dispatch("查天气", "说".repeat(DESK_NOTE_MAX_CHARS + 50), "p")
-        assertEquals(DESK_NOTE_MAX_CHARS, rig.starts.single().brief!!.length)
+        val note = "说".repeat(5_000)
+        rig.port.dispatch("查天气", note, "p")
+        assertEquals(note, rig.starts.single().brief)
     }
 
-    // 截断不切开一个字符的两半(表情等占两个 char)。
-    @Test fun noteCapKeepsSurrogatePairsWhole() = runTest {
-        val rig = Rig(this)
-        rig.port.dispatch("查天气", "a" + "\uD83D\uDE00".repeat(DESK_NOTE_MAX_CHARS), "p")
+    // 接着上一件的结果派单:上一件交给用户的文件放进新任务,另起一段列出来
+    @Test fun resultFilesOfTheEarlierTaskAreCarriedIntoTheNewOne() = runTest {
+        val carried = mutableListOf<Pair<String, String>>()
+        val rig = Rig(this, carryResult = { source, child -> carried += source to child; listOf("/workspace/inbox/对比.md" to 8_400L) })
+        val out = rig.port.dispatch("挑一趟最便宜的", "", "p", resultOf = "t1") as DispatchOutcome.Started
+        assertEquals(listOf("t1" to out.taskId), carried)
         val brief = rig.starts.single().brief!!
-        assertEquals(DESK_NOTE_MAX_CHARS - 1, brief.length)
-        assertFalse(brief.last().isHighSurrogate())
+        assertTrue(brief, brief.startsWith(CARRIED_RESULT_FILES))
+        assertTrue(brief, "/workspace/inbox/对比.md" in brief)
     }
 
     @Test fun queuedWhenParallelLimitReached() = runTest {

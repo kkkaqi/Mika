@@ -59,11 +59,8 @@ object ModelsCopy {
     val KIND: String get() = tr(R.string.model_kind)
     val BASE_URL: String get() = tr(R.string.models_url)
     const val API_KEY = "API Key"
-    val KEY_SAVED: String get() = tr(R.string.models_key_saved)
-    val KEY_NONE: String get() = tr(R.string.models_key_none)
     val CHANGE: String get() = tr(R.string.models_change)
     val CHANGE_KEY: String get() = tr(R.string.models_change_key)
-    val NEW_KEY_HINT: String get() = tr(R.string.models_new_key_hint)
     val SAVE: String get() = tr(R.string.save)
     val MODELS: String get() = tr(R.string.models_models)
     val MODELS_NOTE: String get() = tr(R.string.models_models_note)
@@ -322,8 +319,7 @@ object ModelsCopy {
         ModelRole.Light -> tr(R.string.role_light_hint)
     }
 
-    /** 第四个用途「语音转文字」不在 [ModelRole] 里(它不是对话模型),卡片的名字、图标、右边两行在这里。 */
-    val SPEECH_LABEL: String get() = "${tr(R.string.role_speech)} · ${tr(R.string.role_speech_what)}"
+    /** 第四个用途「语音转文字」不在 [ModelRole] 里(它不是对话模型),卡片的图标、右边两行在这里。 */
     val SPEECH_ICON: ImageVector get() = MikaIcons.Mic
 
     fun speechLine(ui: ModelSetupUi): RoleLine {
@@ -359,8 +355,7 @@ object ModelsCopy {
         return RoleLine(UNSET, tr(R.string.role_voice_what), unset = true)
     }
 
-    /** 图片模型的入口说明和图标。 */
-    val IMAGE_LABEL: String get() = "${tr(R.string.role_image)} · ${tr(R.string.role_image_what)}"
+    /** 图片模型入口的图标。 */
     val IMAGE_ICON: ImageVector get() = MikaIcons.Photo
 
     /** 图片、视频模型一行右边的值:用的模型名;没选「未设置」。 */

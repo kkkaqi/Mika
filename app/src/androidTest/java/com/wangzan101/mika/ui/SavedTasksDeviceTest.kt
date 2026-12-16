@@ -49,15 +49,15 @@ class SavedTasksDeviceTest {
     private val started = mutableListOf<String>()
     private val actions = object : TaskActions {
         override fun start(goal: String, conversationId: String) { started += goal }
-        override fun cancel() {}
-        override fun resume() {}
-        override fun takeOver() {}
-        override fun handBack() {}
-        override fun finishedMyself() {}
-        override fun skip() {}
-        override fun answer(text: String) {}
-        override fun approve(key: Int) {}
-        override fun decline(key: Int) {}
+        override fun cancelIn(conversationId: String) {}
+        override fun resumeIn(conversationId: String) {}
+        override fun takeOverIn(conversationId: String) {}
+        override fun handBackIn(conversationId: String) {}
+        override fun finishedMyselfIn(conversationId: String) {}
+        override fun skipIn(conversationId: String) {}
+        override fun answerIn(conversationId: String, text: String) {}
+        override fun approveIn(conversationId: String, key: Int) {}
+        override fun declineIn(conversationId: String, key: Int) {}
     }
 
     @After fun cleanUp() { scope.cancel(); directory.deleteRecursively() }

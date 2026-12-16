@@ -11,7 +11,6 @@
     <string name="settings_model">模型</string>
     <string name="settings_not_set">未设置</string>
     <string name="settings_phone_ops">手机操作</string>
-    <string name="settings_saved_data">保存的数据</string>
     <string name="settings_advanced">高级</string>
     <string name="settings_sandbox">运行环境</string>
     <string name="settings_developer">开发者选项</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">已就绪</string>
     <string name="sandbox_preparing">准备中</string>
     <string name="sandbox_not_prepared">未准备</string>
-    <string name="settings_status">状态</string>
     <string name="settings_a11y">无障碍服务</string>
     <string name="settings_pace">操作节奏</string>
     <string name="settings_pace_all_apps">所有 App</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">跟随全局</string>
     <string name="settings_pace_follow_global_now">跟随全局（%1$s）</string>
     <string name="capsule_settings_title">悬浮胶囊</string>
-    <string name="capsule_settings_sub">用别的 App 时，在屏幕上看任务进展</string>
     <string name="capsule_settings_background">有的手机会关掉后台的 App；胶囊不见了的话，请在系统设置里允许 Mika 后台运行、自启动。</string>
     <string name="capsule_mode_off">关闭</string>
     <string name="capsule_mode_tasks">有任务时显示</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">有任务在跑或等你时出现，做完几秒后消失</string>
     <string name="capsule_mode_always_detail">没有任务时也留一颗 Mika 图标</string>
     <string name="capsule_idle_opacity">静置不透明度</string>
-    <string name="capsule_idle_opacity_detail">几秒没碰后的显示程度；需要你处理时始终完整显示</string>
     <string name="capsule_card_size">卡片大小</string>
-    <string name="capsule_card_size_detail">展开的胶囊卡片与文字整体缩放；收起的一颗不变</string>
     <string name="capsule_card_size_small">小</string>
     <string name="capsule_card_size_normal">标准</string>
     <string name="capsule_card_size_large">大</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">青色</string>
     <string name="accent_graphite">石墨</string>
     <string name="skin_group">背景图片</string>
-    <string name="skin_pick">从相册选一张</string>
     <string name="skin_clear">换回纯色背景</string>
     <string name="skin_failed">这张图片读不出来</string>
     <string name="skin_change">换一张</string>

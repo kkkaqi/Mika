@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">OK</string>
-    <string name="no_thanks">いいえ</string>
     <string name="undo">元に戻す</string>
     <string name="take_a_look">見てみる</string>
     <string name="restore">復元</string>
     <string name="memory_about_you">あなたについて</string>
     <string name="memory_preferences">好み</string>
     <string name="memory_procedures">やり方</string>
-    <string name="memory_fact">事実</string>
     <string name="search">検索</string>
     <string name="memory_unreadable">以前のメモリを読み取れなかったため、脇に置いて、Mika は新しく始めます。</string>
     <string name="memory_memory">メモリ</string>

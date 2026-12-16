@@ -34,7 +34,7 @@
     <string name="tool_job_status">Ver comando em segundo plano</string>
     <string name="tool_job_output">Ler saída em segundo plano</string>
     <string name="tool_job_stop">Parar comando em segundo plano</string>
-    <string name="tool_export_file">Exportar arquivo</string>
+    <string name="tool_hand_over_file">Entregar arquivo</string>
     <string name="tool_open_page">Abrir página da web</string>
     <string name="tool_switch_tab">Trocar de aba</string>
     <string name="tool_switch_version">Trocar a versão da página</string>

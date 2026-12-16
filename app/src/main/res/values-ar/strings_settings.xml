@@ -11,7 +11,6 @@
     <string name="settings_model">النموذج</string>
     <string name="settings_not_set">غير مُعدّ</string>
     <string name="settings_phone_ops">التحكم بالهاتف</string>
-    <string name="settings_saved_data">البيانات المحفوظة</string>
     <string name="settings_advanced">متقدم</string>
     <string name="settings_sandbox">بيئة التشغيل</string>
     <string name="settings_developer">خيارات المطوّر</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">جاهز</string>
     <string name="sandbox_preparing">جارٍ التحضير</string>
     <string name="sandbox_not_prepared">غير مُعدّ</string>
-    <string name="settings_status">الحالة</string>
     <string name="settings_a11y">خدمة تسهيل الاستخدام</string>
     <string name="settings_pace">سرعة التشغيل</string>
     <string name="settings_pace_all_apps">كل التطبيقات</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">الإيقاع العام</string>
     <string name="settings_pace_follow_global_now">الإيقاع العام (%1$s)</string>
     <string name="capsule_settings_title">الكبسولة العائمة</string>
-    <string name="capsule_settings_sub">اعرض تقدم المهمة على الشاشة أثناء استخدام تطبيقات أخرى</string>
     <string name="capsule_settings_background">تغلق بعض الهواتف التطبيقات في الخلفية. إذا اختفت الكبسولة، اسمح لـ Mika بالعمل في الخلفية والبدء تلقائيًا من إعدادات النظام في هاتفك.</string>
     <string name="capsule_mode_off">إيقاف</string>
     <string name="capsule_mode_tasks">أثناء المهام</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">تظهر أثناء تنفيذ المهمة أو انتظارها لك، ثم تختفي بعد بضع ثوانٍ</string>
     <string name="capsule_mode_always_detail">تُبقي أيقونة Mika على الشاشة حتى عند عدم وجود مهام</string>
     <string name="capsule_idle_opacity">عتامة الكبسولة عند السكون</string>
-    <string name="capsule_idle_opacity_detail">بعد ثوانٍ من دون لمسها؛ يبقى كل ما يحتاج إلى انتباهك ظاهرًا بالكامل</string>
     <string name="capsule_card_size">حجم البطاقة</string>
-    <string name="capsule_card_size_detail">تتمدد البطاقة الموسّعة ونصّها معًا؛ الكبسولة المطوية لا تتغير</string>
     <string name="capsule_card_size_small">صغير</string>
     <string name="capsule_card_size_normal">عادي</string>
     <string name="capsule_card_size_large">كبير</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">أزرق مخضر</string>
     <string name="accent_graphite">رمادي داكن</string>
     <string name="skin_group">صورة الخلفية</string>
-    <string name="skin_pick">اختيار من الصور</string>
     <string name="skin_clear">استخدام الخلفية العادية</string>
     <string name="skin_failed">تعذّرت قراءة هذه الصورة</string>
     <string name="skin_change">اختيار صورة أخرى</string>

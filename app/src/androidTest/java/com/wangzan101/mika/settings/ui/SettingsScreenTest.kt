@@ -27,7 +27,6 @@ import com.wangzan101.mika.capsule.CapsuleMode
 import com.wangzan101.mika.core.agent.SpeedFlags
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
-import com.wangzan101.mika.core.device.shell.ShellTransport
 import com.wangzan101.mika.core.device.shell.ShizukuPlatformState
 import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.Problem

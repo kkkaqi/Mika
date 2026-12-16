@@ -288,9 +288,3 @@ internal fun CallAudioScreen(
         }
     }
 }
-
-/** The route shown on the audio row. */
-@Composable
-internal fun callAudioSummary(config: CallConfig): String = stringResource(
-    if (config.audioMode == CallAudioMode.DIRECT) R.string.calls_audio_direct else R.string.calls_audio_redirect,
-)

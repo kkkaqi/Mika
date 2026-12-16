@@ -40,10 +40,6 @@ class FailoverTest {
         assertNull(Failover.nextIndex(ModelError.GroupUnavailable("g"), 1, 2))
     }
 
-    @Test fun taskBudgetNeverSwitches() {
-        assertNull(Failover.nextIndex(ModelError.TaskBudgetExceeded(100, 100), 0, 3))
-    }
-
     @Test fun nonModelFailuresDoNotSwitch() {
         assertNull(Failover.nextIndex(ModelError.ContentRefused(), 0, 3))
         assertNull(Failover.nextIndex(ModelError.BadResponse("x"), 0, 3))

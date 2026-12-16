@@ -10,7 +10,6 @@
     <string name="payment_address">Địa chỉ: %1$s</string>
     <string name="state_on">Bật</string>
     <string name="state_off">Tắt</string>
-    <string name="state_not_running">Không chạy</string>
     <string name="stop_summarizing">Đang tổng kết những gì đã làm…</string>
     <string name="channel_progress">Tiến trình tác vụ</string>
     <string name="channel_computer">Kết nối máy tính</string>

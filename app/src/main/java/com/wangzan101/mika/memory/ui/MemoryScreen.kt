@@ -42,7 +42,6 @@ import com.wangzan101.mika.ui.components.EmptyNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
-import com.wangzan101.mika.ui.components.MikaSwitch
 import com.wangzan101.mika.ui.components.SearchField
 import com.wangzan101.mika.ui.components.SegmentedControl
 import com.wangzan101.mika.ui.components.SheetAction
@@ -208,11 +207,6 @@ internal fun MemoryMessage(vm: MemoryViewModel, message: String?) {
     message?.let { m ->
         MikaNoticeDialog(m, onDismiss = vm::dismissMessage)
     }
-}
-
-@Composable
-private fun SwitchRow(title: String, subtitle: String, on: Boolean, first: Boolean = false, onChange: (Boolean) -> Unit) {
-    ListRow(null, title, subtitle, first = first) { MikaSwitch(on, onChange) }
 }
 
 @Composable

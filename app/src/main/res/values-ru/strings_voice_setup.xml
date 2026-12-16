@@ -5,7 +5,6 @@
     <string name="voice_hub_tts">Читать ответы вслух</string>
     <string name="voice_hub_realtime">Голосовой звонок</string>
     <string name="voice_hub_services">Голосовые сервисы</string>
-    <string name="voice_hub_services_sub">Доступно: %1$d</string>
     <string name="voice_hub_footer">Выберите, кто выполняет каждую задачу. Голосовые аккаунты добавляются в разделе «Провайдеры».</string>
     <string name="voice_hub_setup">Настроить</string>
     <string name="voice_hub_off">Выключено</string>

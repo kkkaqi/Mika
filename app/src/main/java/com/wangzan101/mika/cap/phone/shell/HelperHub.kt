@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.shell
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -192,7 +193,7 @@ class HelperHub internal constructor(
         val shell = IMikaShell.Stub.asInterface(binder) ?: return null
         val ids = runCatching { shell.identity() }.getOrNull()
         if (ids == null || ids.size < 2 || (ids[0] != HelperHandoff.SHELL_UID && ids[0] != 0)) {
-            Log.w(TAG, "shizuku helper identity rejected: ${ids?.contentToString()}")
+            MikaLog.w(TAG, "shizuku helper identity rejected: ${ids?.contentToString()}")
             return null
         }
         try {
@@ -235,7 +236,7 @@ class HelperHub internal constructor(
 
     private fun reject(callingUid: Int, why: HelperHandoff.Reject): Bundle {
         handoffDiagnostics.reject(why, callingUid)
-        Log.w(TAG, "helper handoff rejected: ${handoffDiagnostics.lastRejection}")
+        MikaLog.w(TAG, "helper handoff rejected: ${handoffDiagnostics.lastRejection}")
         return Bundle().apply {
             putBoolean(HelperHandoff.KEY_ACCEPTED, false)
             putString(HelperHandoff.KEY_REASON, why.name)

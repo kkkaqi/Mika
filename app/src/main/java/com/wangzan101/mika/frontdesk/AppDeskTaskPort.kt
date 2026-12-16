@@ -8,7 +8,6 @@ import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.frontdesk.DeskTaskPort
 import com.wangzan101.mika.core.frontdesk.DispatchOutcome
-import com.wangzan101.mika.core.model.takeWhole
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,11 +22,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 前台补给后台的说明最长这么多字,超出截断(说明只是补充,不该比用户原话还长出一大截)。 */
-const val DESK_NOTE_MAX_CHARS = 1_000
-
 /** 带进子会话的前台附件,在说明里列在这一行下面。 */
 internal const val CARRIED_FILES = "用户之前在对话里发过的文件,已放进工作区:"
+
+/** 接着上一件的结果派单时,上一件交给用户的文件(文档等)放进新任务工作区的那一行。 */
+internal const val CARRIED_RESULT_FILES = "上一件任务交给用户的文件,已放进工作区:"
 
 /** 派出去的任务这么久还没在任务服务里登记(服务没起来、被挡下),当成没开始。 */
 const val DESK_START_TIMEOUT_MS = 60_000L
@@ -72,6 +71,10 @@ class AppDeskTaskPort(
     private val startTimeoutMs: Long = DESK_START_TIMEOUT_MS,
     /** 把前台会话工作区里用户发过的文件复制进子会话,返回放好的 (沙箱路径, 字节数)。 */
     private val carryFiles: (parent: String, child: String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
+    /** 把任务 resultOf 交给用户的文件复制进子会话,返回放好的 (沙箱路径, 字节数)。 */
+    private val carryResult: (resultOf: String, child: String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
+    /** 任务交给用户的文件(文字文档带全文)。 */
+    private val documentsOf: (taskId: String) -> List<com.wangzan101.mika.core.frontdesk.DeskDocument> = { emptyList() },
     /** 前台会话所属的项目(已绑定或草稿里选定的);子会话跟着它进同一个项目、用同一个共享工作区。 */
     private val projectOf: (conversation: String) -> String? = conversations::projectId,
     /** 收尾后还在补写交代的会话(见 [com.wangzan101.mika.task.TaskCenterState.closing])。 */
@@ -96,11 +99,14 @@ class AppDeskTaskPort(
     }
 
     /** 前台会话里用户早先发过的文件一并放进子会话,在说明后面列出来,后台任务能直接打开。 */
-    override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome {
+    override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome {
         val child = openChild(parentConversation)
         val files = runCatching { carryFiles(parentConversation, child) }.getOrDefault(emptyList())
-        return startIn(child, words, note, files)
+        val results = resultOf?.let { runCatching { carryResult(it, child) }.getOrDefault(emptyList()) }.orEmpty()
+        return startIn(child, words, note, files, results)
     }
+
+    override fun documents(taskId: String) = runCatching { documentsOf(taskId) }.getOrDefault(emptyList())
 
     /** 文件放进子会话的工作区期间不占这把锁(复制可能要一会儿),放好了才按此刻的并行情况开始或排队。 */
     override suspend fun dispatchWithFiles(parentConversation: String, prepare: suspend (child: String) -> String?): DispatchOutcome {
@@ -133,13 +139,17 @@ class AppDeskTaskPort(
 
     /** 在子会话 [child] 里开始(或排上队)这件活;没交给任务服务时删掉子会话。 */
     @Synchronized
-    private fun startIn(child: String, words: String, note: String, files: List<Pair<String, Long>> = emptyList()): DispatchOutcome {
+    private fun startIn(
+        child: String, words: String, note: String,
+        files: List<Pair<String, Long>> = emptyList(), results: List<Pair<String, Long>> = emptyList(),
+    ): DispatchOutcome {
         val outcome = predict(child)
         val entry = Followed(MutableStateFlow(TaskState.Idle), (outcome as? DispatchOutcome.Queued)?.position)
         followed[child] = entry
         try {
             val carried = if (files.isEmpty()) "" else AttachmentLines.composeBytes(CARRIED_FILES, files)
-            start(words, child, listOf(note.trim().takeWhole(DESK_NOTE_MAX_CHARS), carried).filter { it.isNotBlank() }.joinToString("\n\n").ifBlank { null })
+            val fromResult = if (results.isEmpty()) "" else AttachmentLines.composeBytes(CARRIED_RESULT_FILES, results)
+            start(words, child, listOf(note.trim(), carried, fromResult).filter { it.isNotBlank() }.joinToString("\n\n").ifBlank { null })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

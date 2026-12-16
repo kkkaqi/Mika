@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">OK</string>
-    <string name="no_thanks">No thanks</string>
     <string name="undo">Undo</string>
     <string name="take_a_look">Take a look</string>
     <string name="restore">Restore</string>
     <string name="memory_about_you">About you</string>
     <string name="memory_preferences">Preferences</string>
     <string name="memory_procedures">How-tos</string>
-    <string name="memory_fact">Facts</string>
     <string name="search">Search</string>
     <string name="memory_unreadable">Earlier memory couldn’t be read; it was set aside and Mika starts fresh.</string>
     <string name="memory_memory">Memory</string>

@@ -11,7 +11,6 @@
     <string name="settings_model">モデル</string>
     <string name="settings_not_set">未設定</string>
     <string name="settings_phone_ops">スマホの操作</string>
-    <string name="settings_saved_data">保存したデータ</string>
     <string name="settings_advanced">詳細設定</string>
     <string name="settings_sandbox">ランタイム</string>
     <string name="settings_developer">開発者向けオプション</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">準備完了</string>
     <string name="sandbox_preparing">準備中</string>
     <string name="sandbox_not_prepared">未設定</string>
-    <string name="settings_status">状態</string>
     <string name="settings_a11y">ユーザー補助サービス</string>
     <string name="settings_pace">操作のペース</string>
     <string name="settings_pace_all_apps">すべてのアプリ</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">全体設定に従う</string>
     <string name="settings_pace_follow_global_now">全体設定に従う（%1$s）</string>
     <string name="capsule_settings_title">フローティングカプセル</string>
-    <string name="capsule_settings_sub">ほかのアプリを使っている間も、画面上でタスクの進行状況を確認できます</string>
     <string name="capsule_settings_background">スマホによっては、バックグラウンドのアプリが終了されます。カプセルが消える場合は、スマホのシステム設定で、Mika のバックグラウンド実行と自動起動を許可してください。</string>
     <string name="capsule_mode_off">オフ</string>
     <string name="capsule_mode_tasks">タスク中</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">タスクの実行中や対応待ちの間だけ表示し、終わって数秒後に消えます</string>
     <string name="capsule_mode_always_detail">タスクがないときも、Mika のアイコンを画面に表示し続けます</string>
     <string name="capsule_idle_opacity">待機時の不透明度</string>
-    <string name="capsule_idle_opacity_detail">数秒間操作しないときの表示の濃さ。対応が必要な状態は常に完全不透明で表示します</string>
     <string name="capsule_card_size">カードサイズ</string>
-    <string name="capsule_card_size_detail">展開したカードと文字をまとめて拡大・縮小します。しまったカプセルは変わりません</string>
     <string name="capsule_card_size_small">小</string>
     <string name="capsule_card_size_normal">標準</string>
     <string name="capsule_card_size_large">大</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">ティール</string>
     <string name="accent_graphite">グラファイト</string>
     <string name="skin_group">背景画像</string>
-    <string name="skin_pick">写真から選ぶ</string>
     <string name="skin_clear">無地の背景に戻す</string>
     <string name="skin_failed">この画像を読み込めませんでした</string>
     <string name="skin_change">別の画像を選ぶ</string>

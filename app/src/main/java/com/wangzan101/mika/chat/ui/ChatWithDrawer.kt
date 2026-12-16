@@ -99,6 +99,8 @@ fun ChatWithDrawer(
     onBrowser: () -> Unit = {},
     onTeach: () -> Unit = {},
     onCalls: () -> Unit = {},
+    onConnectAi: () -> Unit = {},
+    onChannels: () -> Unit = {},
     onSettings: () -> Unit,
     onAbout: () -> Unit = {},
     /** 有新版:侧栏顶部设置左边出「更新」按钮。 */
@@ -451,6 +453,8 @@ fun ChatWithDrawer(
                     onBrowser = { leave(onBrowser) },
                     onTeach = { leave(onTeach) },
                     onCalls = { leave(onCalls) },
+                    onConnectAi = { leave(onConnectAi) },
+                    onChannels = { leave(onChannels) },
                     query = query,
                     onQueryChange = { query = it },
                     search = searchView,

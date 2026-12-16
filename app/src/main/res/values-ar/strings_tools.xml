@@ -34,7 +34,7 @@
     <string name="tool_job_status">التحقق من أمر الخلفية</string>
     <string name="tool_job_output">قراءة مخرجات الخلفية</string>
     <string name="tool_job_stop">إيقاف أمر الخلفية</string>
-    <string name="tool_export_file">تصدير ملف</string>
+    <string name="tool_hand_over_file">تسليم ملف</string>
     <string name="tool_open_page">فتح صفحة ويب</string>
     <string name="tool_switch_tab">تبديل علامة التبويب</string>
     <string name="tool_switch_version">تبديل إصدار الصفحة</string>

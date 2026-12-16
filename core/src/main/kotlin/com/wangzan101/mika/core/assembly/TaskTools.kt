@@ -116,7 +116,7 @@ fun toolDispatcher(
     onSandboxPreparing: () -> Unit = {},
     /** 开始跑技能脚本时;不给就按 [onSandboxCommand] 报。 */
     onSandboxScript: ((String) -> Unit)? = null,
-    /** 这个任务里沙箱命令累计最多跑多久(设置 › 干活时的档位);默认 [SANDBOX_BUDGET_MS]。 */
+    /** 这个任务里沙箱命令累计最多跑多久;默认 [SANDBOX_BUDGET_MS]。 */
     sandboxBudgetMs: Long = SANDBOX_BUDGET_MS,
     /** 发给主模型的图统一编码用;为空时原样发。 */
     imageOps: ImageOps? = vision?.ops,

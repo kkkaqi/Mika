@@ -10,7 +10,6 @@
     <string name="payment_address">住所: %1$s</string>
     <string name="state_on">オン</string>
     <string name="state_off">オフ</string>
-    <string name="state_not_running">停止中</string>
     <string name="stop_summarizing">ここまでの内容をまとめています…</string>
     <string name="channel_progress">タスクの進行状況</string>
     <string name="channel_computer">パソコン接続</string>

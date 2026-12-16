@@ -11,7 +11,6 @@
     <string name="payment_address">Address: %1$s</string>
     <string name="state_on">On</string>
     <string name="state_off">Off</string>
-    <string name="state_not_running">Not running</string>
     <string name="stop_summarizing">Wrapping up what was done…</string>
     <string name="channel_progress">Task progress</string>
     <string name="channel_computer">Computer connection</string>

@@ -10,7 +10,6 @@
     <string name="payment_address">地址：%1$s</string>
     <string name="state_on">已開啟</string>
     <string name="state_off">未開啟</string>
-    <string name="state_not_running">未執行</string>
     <string name="stop_summarizing">正在整理已做的事…</string>
     <string name="channel_progress">任務進度</string>
     <string name="channel_computer">電腦連線</string>

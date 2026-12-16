@@ -45,12 +45,6 @@
     <string name="chat_waiting_for_you">Aguardando você</string>
     <string name="chat_paused">Pausado</string>
     <string name="chat_queued">Na fila</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="one">%1$d passo anterior</item>
-        <item quantity="many">%1$d passos anteriores</item>
-        <item quantity="other">%1$d passos anteriores</item>
-    </plurals>
-    <string name="chat_background_note">Rodando em segundo plano — continue usando o celular. Toque na miniatura para ampliar.</string>
     <string name="chat_placeholder_busy">Adicione ou altere detalhes…</string>
     <string name="chat_placeholder_answer">Responda à pergunta do Mika</string>
     <string name="chat_placeholder_more">Diga mais alguma coisa…</string>
@@ -60,19 +54,11 @@
     <string name="chat_menu">Menu</string>
     <string name="personal_history_title">Assistente pessoal</string>
     <string name="chat_new">Nova conversa</string>
-    <string name="chat_expand_steps">Mostrar passos</string>
     <string name="chat_view_process">Ver como foi</string>
     <string name="chat_unlock_body">Seu celular está bloqueado. O Mika continuará quando você o desbloquear.</string>
-    <string name="chat_input_body">%1$s\nToque em uma opção ou digite abaixo. %2$s</string>
     <string name="chat_refuse">Recusar</string>
     <string name="chat_allow_once">Permitir só desta vez</string>
     <string name="chat_continue">Continuar</string>
-    <string name="chat_not_done">Não concluído</string>
-    <string name="chat_stopped">Parado.</string>
-    <string name="chat_resume_checkpoint">Continuar do ponto de interrupção</string>
-    <string name="chat_restart_task">Começar de novo</string>
-    <string name="chat_resume_request">Continue do ponto de interrupção: %1$s</string>
-    <string name="chat_restart_request">Comece de novo: %1$s</string>
     <string name="chat_open">Abrir</string>
     <string name="chat_stop">Parar</string>
     <string name="chat_send">Enviar</string>
@@ -195,11 +181,6 @@
     <string name="step_declined_not_requested">Não foi gravado: esta mensagem não pedia para lembrar</string>
     <string name="step_number">Passo %1$d</string>
     <string name="source_label">Origem</string>
-    <plurals name="screenshots">
-        <item quantity="one">%1$d captura de tela</item>
-        <item quantity="many">%1$d capturas de tela</item>
-        <item quantity="other">%1$d capturas de tela</item>
-    </plurals>
     <string name="attach_add">Adicionar anexo</string>
     <string name="attach_blocked_running">Não dá para adicionar anexos enquanto uma tarefa está em execução — mude para o modo de fila primeiro</string>
     <string name="attach_camera">Câmera</string>
@@ -311,7 +292,6 @@
     <string name="chat_example_schedule_title">Defina um lembrete diário</string>
     <string name="chat_example_pdf">Resuma o PDF que eu enviar em um resumo curto.</string>
     <string name="chat_example_schedule">Toda manhã às 8h, lembre-me de ver o tempo.</string>
-    <string name="chat_empty_value">Diga uma vez e Mika resolve</string>
     <string name="saved_task_save">Salvar como tarefa</string>
     <string name="task_field_add">Espaço para preencher a cada vez</string>
     <string name="task_field_hint">Por exemplo "cidade": toda vez que usar esta tarefa, ela pergunta primeiro o que preencher.</string>
@@ -340,11 +320,7 @@
     <string name="chat_idea_screenshot">Encontre minha captura de tela mais recente</string>
     <string name="chat_idea_meeting">Adicione uma reunião amanhã às 15h</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">Apoie o projeto de código aberto Mika</string>
-    <string name="chat_example_follow_blurb">Siga o autor e entre no chat</string>
-    <string name="chat_example_group_summary_blurb">Resuma as mensagens não lidas de hoje</string>
     <string name="chat_example_share_title">Compartilhe o Mika com um amigo</string>
-    <string name="chat_example_share_blurb">Indique para quem vai usar</string>
     <string name="chat_example_share">Compartilhe o link do projeto Mika https://github.com/wangzan101/mika com um amigo e diga que ele opera o celular por você.</string>
     <string name="chat_video">Vídeo</string>
     <string name="chat_video_play">Reproduzir</string>
@@ -363,4 +339,8 @@
     <string name="drawer_nav_drag_hint">Toque longo para reordenar</string>
     <string name="drawer_update">Atualizar</string>
     <string name="plus_no_attach">Este celular não pode enviar fotos nem arquivos: o ambiente de execução que o Mika usa para arquivos só funciona em celulares ARM de 64 bits.</string>
+    <string name="chat_source_mcp">De um computador</string>
+    <string name="chat_source_via">via %1$s</string>
+    <string name="chat_source_channel">De um canal</string>
+    <string name="chat_source_trigger">Tarefa agendada</string>
 </resources>

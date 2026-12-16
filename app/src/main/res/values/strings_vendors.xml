@@ -15,7 +15,6 @@
     <string name="vendor_added">Added</string>
     <string name="vendor_separate">%1$s needs its own setup</string>
     <string name="vendor_signin">Sign in with an account</string>
-    <string name="vendor_signin_sub">No API key needed</string>
     <string name="vendor_local">Local models</string>
     <string name="vendor_custom">Custom endpoint</string>
     <string name="vendor_custom_sub">Relay or self-hosted: enter the URL and key</string>

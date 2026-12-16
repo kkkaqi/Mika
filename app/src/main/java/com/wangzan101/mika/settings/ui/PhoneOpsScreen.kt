@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings.ui
 
+import com.wangzan101.mika.cap.phone.setup.PhoneSetupCopy
 import com.wangzan101.mika.ui.components.MikaSwitch
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription

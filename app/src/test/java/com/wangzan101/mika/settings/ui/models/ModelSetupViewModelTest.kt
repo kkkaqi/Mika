@@ -317,7 +317,7 @@ class ModelSetupViewModelTest {
         assertEquals(2, built.size)
     }
 
-    private val localSpeechUrl = "http://192.168.2.231:8091/v1"
+    private val localSpeechUrl = "http://192.168.1.20:8091/v1"
 
     /** 第一家、还没有主模型:手填了模型名的只试它一个,通了当主模型。 */
     @Test fun firstProviderProbesOnlyTheTypedModelBeforeMakingItMain() = runTest {
@@ -415,7 +415,7 @@ class ModelSetupViewModelTest {
         )
         listing[localSpeechUrl] = ModelListResult.Ok(models)
         val store = store()
-        val p = store.connect("192.168.2.231", ProviderConfig.Kind.OpenAiCompat, localSpeechUrl, null, emptyList())
+        val p = store.connect("192.168.1.20", ProviderConfig.Kind.OpenAiCompat, localSpeechUrl, null, emptyList())
         val other = store.connect("Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1", "k", listOf(ListedModel("a")))
         assertTrue(store.use(ModelRole.Main, other.id, "a", ProviderPresets.custom.capabilities))
         val vm = vm(store)

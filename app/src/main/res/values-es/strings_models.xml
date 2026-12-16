@@ -40,10 +40,8 @@
     <string name="models_list_failed">No se pudieron listar los modelos</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Guardada</string>
-    <string name="models_key_none">Sin introducir</string>
     <string name="models_change">Cambiar</string>
     <string name="models_change_key">Cambiar clave de API</string>
-    <string name="models_new_key_hint">Pega la clave nueva</string>
     <string name="save">Guardar</string>
     <string name="models_models">Modelos</string>
     <string name="models_models_note">Toca un modelo para elegir su rol.</string>
@@ -185,7 +183,6 @@
 
     <!-- Settings > Models: speech-to-text usage and its picker page -->
     <string name="role_speech">Voz a texto</string>
-    <string name="role_speech_what">Se usa cuando mantienes pulsado para hablar</string>
     <string name="speech_hint">Elige qué convierte en texto lo que dices al mantener pulsado para hablar.</string>
     <string name="speech_system">Integrado en el teléfono</string>
     <string name="speech_system_offline">Funciona sin conexión</string>
@@ -240,7 +237,6 @@
     <string name="tool_share_audio">Compartir audio con una app</string>
     <string name="tool_audio_transcribe">Transcribir audio</string>
     <string name="role_image">Modelo de imagen</string>
-    <string name="role_image_what">Crea imágenes que Mika puede usar</string>
     <string name="image_hint">Elige un modelo que cree imágenes y Mika podrá generarlas en la conversación. Las imágenes se quedan en el espacio de trabajo de esa conversación.</string>
     <string name="image_none">No usar</string>
     <string name="image_none_sub">Mika no creará imágenes</string>

@@ -39,9 +39,6 @@ The interface has changed since you last read it: earlier element ids and coordi
 ## guard.ways_out
 Ways out: try a clearly different path (another control, search, menu or entry point); ask the user if something only they can decide or provide is missing; or deliver what you have so far and say plainly what is still missing.
 
-## guard.repeating_action
-You have done the same action on the same target {{count}} times.
-
 ## guard.no_progress
 The last {{count}} actions changed nothing in the interface.
 

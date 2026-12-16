@@ -68,7 +68,7 @@ fun ProviderStore.proactiveTarget(): TriageTarget? = proactiveConfig()?.let { (_
  */
 fun ProviderStore.proactiveTargeted(call: ProactiveCall, session: ModelSession = ModelSession.fresh()): TargetedModel? =
     proactiveConfig()?.let { (role, cfg) ->
-        TargetedModel(targetOf(cfg), meteredWith(cfg, role, session, UsagePurpose.Proactive, ::checkProactiveBudget, call, ::checkProactiveRetry))
+        TargetedModel(targetOf(cfg), meteredWith(cfg, role, session, UsagePurpose.Proactive, { checkProactiveBudget() }, call, { _, started -> checkProactiveRetry(started) }))
     }
 
 /** 主动能力用的那条配置和它的用途:轻量模型,没有时用主模型。只读一次配置。 */
@@ -113,15 +113,13 @@ internal fun ProviderStore.meteredWith(
  * 主动能力的调用只查它自己的每日预算:整份的硬上限(Token 上限,和跟着它算的请求次数上限,见 [ProactiveBudget.check])。
  * 判定只用其中的一部分,那是 [com.wangzan101.mika.proactive.TriageRunner] 自己先停,不在这里。
  */
-@Suppress("UNUSED_PARAMETER")
-internal fun ProviderStore.checkProactiveBudget(source: UsageSource) = ProactiveBudget.check(proactiveUsage(), proactiveLimit(), proactiveCalls())
+internal fun ProviderStore.checkProactiveBudget() = ProactiveBudget.check(proactiveUsage(), proactiveLimit(), proactiveCalls())
 
 /**
  * 同一次调用里再发一个请求之前:这次调用已经发出的 [started] 个还没记进账本,加上再查。
  * 不然只剩最后一次额度时,一次调用里的兼容重试会把次数上限顶过去。
  */
-@Suppress("UNUSED_PARAMETER")
-internal fun ProviderStore.checkProactiveRetry(source: UsageSource, started: Int) =
+internal fun ProviderStore.checkProactiveRetry(started: Int) =
     ProactiveBudget.check(proactiveUsage(), proactiveLimit(), proactiveCalls() + started)
 
 /** Returns a stored Gemini Developer API key (`Kind.Gemini` only). */
@@ -222,7 +220,6 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
     }
 }
 
-/** 能拿来生成图片的服务商：填地址和 Key 的几类。Anthropic 和账号登录的几家不能出图，不列。 */
 /**
  * 这家服务商能不能出图。认得出是哪一家([Vendors.of])时照服务商表:表里写了出图才算(只能聊天的一家不会被当成能出图);
  * 认不出的自定义地址(中转、自建)可能转发出图,接口说 OpenAI / Gemini 的照旧给用户选。

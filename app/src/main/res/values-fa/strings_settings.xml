@@ -22,7 +22,6 @@
     <string name="settings_model">مدل</string>
     <string name="settings_not_set">تنظیم نشده</string>
     <string name="settings_phone_ops">کنترل گوشی</string>
-    <string name="settings_saved_data">داده‌های ذخیره‌شده</string>
     <string name="settings_advanced">پیشرفته</string>
     <string name="settings_sandbox">محیط اجرا</string>
     <string name="settings_developer">گزینه‌های توسعه‌دهنده</string>
@@ -33,7 +32,6 @@
     <string name="sandbox_ready">آماده</string>
     <string name="sandbox_preparing">در حال آماده‌سازی</string>
     <string name="sandbox_not_prepared">راه‌اندازی نشده</string>
-    <string name="settings_status">وضعیت</string>
     <string name="settings_a11y">سرویس دسترس‌پذیری</string>
     <string name="settings_pace">سرعت انجام کار</string>
     <string name="settings_pace_all_apps">همهٔ برنامه‌ها</string>
@@ -52,7 +50,6 @@
     <string name="settings_pace_follow_global">سرعت کلی</string>
     <string name="settings_pace_follow_global_now">سرعت کلی (%1$s)</string>
     <string name="capsule_settings_title">کپسول شناور</string>
-    <string name="capsule_settings_sub">هنگام استفاده از برنامه‌های دیگر، پیشرفت کار را روی صفحه ببینید</string>
     <string name="capsule_settings_background">بعضی گوشی‌ها برنامه‌ها را در پس‌زمینه می‌بندند. اگر کپسول ناپدید شد، در تنظیمات سیستم اجازهٔ اجرا در پس‌زمینه و شروع خودکار را به میکا بدهید.</string>
     <string name="capsule_mode_off">خاموش</string>
     <string name="capsule_mode_tasks">هنگام انجام کار</string>
@@ -61,9 +58,7 @@
     <string name="capsule_mode_tasks_detail">هنگام اجرای کار یا انتظار برای شما ظاهر می‌شود و چند ثانیه پس از آن ناپدید می‌شود</string>
     <string name="capsule_mode_always_detail">حتی بدون کار، نماد میکا را روی صفحه نگه می‌دارد</string>
     <string name="capsule_idle_opacity">میزان وضوح در حالت غیرفعال</string>
-    <string name="capsule_idle_opacity_detail">پس از چند ثانیه بدون لمس اعمال می‌شود؛ موارد نیازمند توجه شما کاملاً قابل مشاهده می‌مانند</string>
     <string name="capsule_card_size">اندازهٔ کارت</string>
-    <string name="capsule_card_size_detail">کارت بازشده و متنش با هم کوچک و بزرگ می‌شوند؛ کپسول جمع‌شده تغییر نمی‌کند</string>
     <string name="capsule_card_size_small">کوچک</string>
     <string name="capsule_card_size_normal">استاندارد</string>
     <string name="capsule_card_size_large">بزرگ</string>
@@ -107,7 +102,6 @@
     <string name="accent_teal">سبزآبی</string>
     <string name="accent_graphite">گرافیتی</string>
     <string name="skin_group">تصویر پس‌زمینه</string>
-    <string name="skin_pick">انتخاب از عکس‌ها</string>
     <string name="skin_clear">استفاده از پس‌زمینهٔ ساده</string>
     <string name="skin_failed">این تصویر خوانده نشد</string>
     <string name="skin_change">انتخاب تصویر دیگر</string>

@@ -45,11 +45,6 @@
     <string name="chat_waiting_for_you">Sizi bekliyor</string>
     <string name="chat_paused">Duraklatıldı</string>
     <string name="chat_queued">Sıraya alındı</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="one">%1$d önceki adım</item>
-        <item quantity="other">%1$d önceki adım</item>
-    </plurals>
-    <string name="chat_background_note">Arka planda çalışıyor — telefonunuzu kullanmaya devam edin. Büyütmek için küçük görünüme dokunun.</string>
     <string name="chat_placeholder_busy">Ayrıntı ekleyin veya değiştirin…</string>
     <string name="chat_placeholder_answer">Mika\'nın sorusunu yanıtlayın</string>
     <string name="chat_placeholder_more">Bir şey daha söyleyin…</string>
@@ -59,19 +54,11 @@
     <string name="chat_menu">Menü</string>
     <string name="personal_history_title">Kişisel Asistan</string>
     <string name="chat_new">Yeni sohbet</string>
-    <string name="chat_expand_steps">Adımları göster</string>
     <string name="chat_view_process">Nasıl gittiğini gör</string>
     <string name="chat_unlock_body">Telefonunuz kilitli. Kilidi açtığınızda Mika devam eder.</string>
-    <string name="chat_input_body">%1$s\nBir seçeneğe dokunun veya aşağıya yazın. %2$s</string>
     <string name="chat_refuse">Reddet</string>
     <string name="chat_allow_once">Bu kez izin ver</string>
     <string name="chat_continue">Devam et</string>
-    <string name="chat_not_done">Bitmedi</string>
-    <string name="chat_stopped">Durduruldu.</string>
-    <string name="chat_resume_checkpoint">Kontrol noktasından devam et</string>
-    <string name="chat_restart_task">Baştan başla</string>
-    <string name="chat_resume_request">Kontrol noktasından devam et: %1$s</string>
-    <string name="chat_restart_request">Baştan yeniden başla: %1$s</string>
     <string name="chat_open">Aç</string>
     <string name="chat_stop">Durdur</string>
     <string name="chat_send">Gönder</string>
@@ -184,10 +171,6 @@
     <string name="step_declined_not_requested">Yazılmadı: bu mesaj Mika\'dan hatırlamasını istemedi</string>
     <string name="step_number">Adım %1$d</string>
     <string name="source_label">Kaynak</string>
-    <plurals name="screenshots">
-        <item quantity="one">%1$d ekran görüntüsü</item>
-        <item quantity="other">%1$d ekran görüntüsü</item>
-    </plurals>
     <string name="attach_add">Ek ekle</string>
     <string name="attach_blocked_running">Bir görev çalışırken ek eklenemez — önce eklemek için sıra moduna geçin</string>
     <string name="attach_camera">Kamera</string>
@@ -296,7 +279,6 @@
     <string name="chat_example_schedule_title">Günlük bir hatırlatıcı kur</string>
     <string name="chat_example_pdf">Gönderdiğiniz PDF\'i kısa bir özete dönüştürün.</string>
     <string name="chat_example_schedule">Her sabah 8\'de hava durumunu kontrol etmemi hatırlat.</string>
-    <string name="chat_empty_value">Bir cümle söyle, Mika halletsin</string>
     <string name="saved_task_save">Görev olarak kaydet</string>
     <string name="task_field_add">Her seferinde doldurulacak boşluk</string>
     <string name="task_field_hint">Örneğin "şehir": bu görevi her kullandığınızda önce ne yazılacağı sorulur.</string>
@@ -325,11 +307,7 @@
     <string name="chat_idea_screenshot">En son ekran görüntümü bul</string>
     <string name="chat_idea_meeting">Yarın saat 15.00\'e bir toplantı ekle</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">Açık kaynak Mika projesini destekle</string>
-    <string name="chat_example_follow_blurb">Geliştiriciyi takip et, sohbete katıl</string>
-    <string name="chat_example_group_summary_blurb">Bugünün okunmamışlarını tek satırda özetle</string>
     <string name="chat_example_share_title">Mika\'yı bir arkadaşınla paylaş</string>
-    <string name="chat_example_share_blurb">İşine yarayacak birine öner</string>
     <string name="chat_example_share">Mika proje bağlantısını https://github.com/wangzan101/mika bir arkadaşınla paylaş ve telefonu onun yerine kullanabildiğini söyle.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Oynat</string>
@@ -348,4 +326,8 @@
     <string name="drawer_nav_drag_hint">Sıralamak için basılı tut</string>
     <string name="drawer_update">Güncelle</string>
     <string name="plus_no_attach">Bu telefon fotoğraf ve dosya gönderemez: Mika\'nın dosyalar için kullandığı çalışma zamanı yalnızca 64 bit ARM telefonları destekler.</string>
+    <string name="chat_source_mcp">Bilgisayardan</string>
+    <string name="chat_source_via">%1$s üzerinden</string>
+    <string name="chat_source_channel">Kanaldan</string>
+    <string name="chat_source_trigger">Zamanlanmış görev</string>
 </resources>

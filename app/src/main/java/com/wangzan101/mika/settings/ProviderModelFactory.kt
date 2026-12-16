@@ -221,13 +221,6 @@ fun ProviderStore.modelForRoleConfig(
 }
 
 /**
- * 按配置 id 建一个当主模型用的模型(备援链用,见 [RoleChoices.mainFallbacks]):计量、每日预算检查都和主模型同一条路,
- * 用量记在主模型名下。配置不存在为 null。
- */
-fun ProviderStore.modelForConfig(configId: String, session: ModelSession = ModelSession.fresh()): ChatModel? =
-    modelForRoleConfig(ModelRole.Main, configId, session)
-
-/**
  * 按指定角色的备援链顺序返回备援模型。
  * 配置没了、建不出的位子跳过,链短一点照样能跑。
  */

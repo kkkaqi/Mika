@@ -34,7 +34,7 @@
     <string name="tool_job_status">Kiểm tra lệnh chạy nền</string>
     <string name="tool_job_output">Đọc kết quả chạy nền</string>
     <string name="tool_job_stop">Dừng lệnh chạy nền</string>
-    <string name="tool_export_file">Xuất tệp</string>
+    <string name="tool_hand_over_file">Giao tệp</string>
     <string name="tool_open_page">Mở trang web</string>
     <string name="tool_switch_tab">Chuyển tab</string>
     <string name="tool_switch_version">Chuyển phiên bản trang</string>

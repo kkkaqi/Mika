@@ -907,7 +907,10 @@ internal class ShellCallAudio(private val context: Context) {
         private const val PLAY_RATE = 24000
         private const val DEVICE_CHECK_MS = 100L
         private const val ROUTE_TIMEOUT_MS = 700L
-        /** App 进程按同一份 Build 判断,两边一致:这些机型 App 不请求静音,这里也不要求静音。 */
+        /**
+         * 和 App 进程(TelecomMuteLease 经 DeviceProfiles.family)同一判断、同样三个 Build 字段,两边一致:这些机型 App 不请求静音,
+         * 这里也不要求静音。这段在 shell 进程(app_process)里跑,没有 App 的上下文,所以不经 App 侧的入口,直接读 Build 交给 core 判断。
+         */
         private val MUTE_SILENCES_UPLINK: Boolean by lazy {
             DeviceProfile.family(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT).callMuteSilencesInjectedUplink
         }

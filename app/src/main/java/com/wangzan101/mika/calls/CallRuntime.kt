@@ -116,7 +116,7 @@ class CallRuntime(internal val app: MikaApp) {
     internal val standardCalls: Boolean
         get() = realtimeController.migrated && cascade.engine(CallUse.Phone) == CallEngine.Standard
 
-    /** The model whose per-device audio verification gates auto-answer: the listen model for standard calls. */
+    /** The model phone calls use: the listen model for standard calls, otherwise the realtime call model. */
     internal fun callVoiceRef(): VoiceModelRef? =
         if (standardCalls) cascade.listenRef(CallUse.Phone) else realtimeController.callCurrent()
 
@@ -160,6 +160,7 @@ class CallRuntime(internal val app: MikaApp) {
     internal val liveTranscript = mutableListOf<CallTranscriptLine>()
 
     init {
+        ScreenAccessibility.addEventListener { service, event -> onCallerLabelEvent(service, event) }
         scope.launch { loadVoiceProfiles() }
         scope.launch { withContext(Dispatchers.IO) { moveCallNotesToInstructions() } }
         scope.launch {
@@ -300,9 +301,6 @@ class CallRuntime(internal val app: MikaApp) {
 
     /** 迁移后语音目录的快照:通话设置页从中列出能做实时通话的模型、标出当前选中的那个。 */
     internal val realtimeCatalog: StateFlow<VoiceCatalogSnapshot> get() = realtimeController.catalog.state
-
-    /** 电话是否跟随应用里「语音通话」的选择。 */
-    internal val callVoiceFollows: Boolean get() = realtimeController.callFollows
 
     suspend fun refresh(): CallActionResult = onMain {
         loadVoiceProfiles()

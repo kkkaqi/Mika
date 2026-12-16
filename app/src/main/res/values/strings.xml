@@ -55,7 +55,6 @@
     <string name="model_reasoning_note">Higher effort can help with difficult tasks, but may take longer and use more tokens. Default lets the provider decide.</string>
     <string name="model_reasoning_unknown">This provider has not listed the available levels. An unsupported choice may cause tasks to fail; choose Default if that happens.</string>
     <string name="model_reasoning_unavailable">The provider no longer lists the saved level. Choose Default or another level.</string>
-    <string name="model_reasoning_inherit">Thinking effort also follows the main model. Select a specific model for this role to set its effort separately.</string>
     <string name="model_reasoning_default">Default</string>
     <string name="model_reasoning_none">None</string>
     <string name="model_reasoning_minimal">Minimal</string>
@@ -148,16 +147,6 @@
     <string name="terminal_task_running">Mika is working in this workspace too; changes from both sides may interfere.</string>
     <string name="terminal_copy_all">Copy all</string>
     <string name="terminal_copied">Copied</string>
-    <string name="personal_replay_title">Phone screen</string>
-    <string name="personal_replay_close">Close</string>
-    <string name="personal_replay_live_screen">Live phone screen</string>
-    <string name="personal_replay_recorded_screen">Recorded task screen</string>
-    <string name="personal_replay_loading">Loading screen…</string>
-    <string name="personal_replay_empty">No recording available yet.</string>
-    <string name="personal_replay_live">Live</string>
-    <string name="personal_replay_pause">Pause</string>
-    <string name="personal_replay_play">Play</string>
-    <string name="personal_replay_return_live">Return to live</string>
     <string name="drawer_projects">Projects</string>
     <string name="drawer_new_project">New project</string>
     <string name="drawer_project_new_title">New project</string>

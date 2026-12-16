@@ -12,8 +12,12 @@ class ReplyError(Exception):
     """Feishu refused or could not deliver a reply; the phone side of the message is unaffected."""
 
 
+# Only the statuses that end a task or need a person are known here; any other status,
+# including ones a newer phone adds, means the task is still in progress.
 TERMINAL = {"done", "failed", "cancelled"}
-KNOWN = TERMINAL | {"starting", "queued", "running", "paused", "waiting_for_answer", "waiting_on_phone"}
+HANDOFF = {"waiting_for_answer", "waiting_on_phone"}
+# States pushed to Feishu once each; progress is only shown on /status.
+NOTIFY = TERMINAL | HANDOFF | {"paused"}
 HELP = """Mika phone assistant (paired users, private messages only)
 Send text to start a task or answer the current question shown in Feishu.
 /status Show status and results
@@ -52,7 +56,7 @@ def describe(task):
     status = task.get("status", "unknown")
     title = {"done": "Task ended", "failed": "Task failed", "cancelled": "Task cancelled",
              "waiting_for_answer": "Mika needs an answer", "waiting_on_phone": "Please handle this on the phone",
-             "paused": "Task paused", "queued": "Queued", "running": "Running", "starting": "Starting"}.get(status, "Unknown task status")
+             "paused": "Task paused", "queued": "Queued", "running": "Running", "starting": "Starting"}.get(status, "Running")
     detail = (task.get("answer") or task.get("question") or task.get("message") or
               task.get("progress") or task.get("reason") or "")
     result = f"{title}\nTask: {task.get('task_id', '?')}\n{detail}"
@@ -198,8 +202,6 @@ class Bridge:
         if session["uncertain"]:
             return self.reply(e, "An operation is uncertain. New writes are blocked. Check the phone or task desk, then send /reset checked.")
         task = self.api.task(session["task_id"]) if session["task_id"] else None
-        if task and task.get("status") not in KNOWN:
-            raise ApiError("unknown_task_status")
         active = task and task["status"] not in TERMINAL
         if command == "/new":
             if active:
@@ -237,7 +239,7 @@ class Bridge:
             if not exc.uncertain:
                 self.store.update(peer, uncertain=0)
             raise
-        if not result.get("task_id") or not result.get("conversation") or result.get("status") not in KNOWN:
+        if not result.get("task_id") or not result.get("conversation") or not result.get("status"):
             raise ApiError("incompatible_task_response", uncertain=True)
         self.api.safe_id(result["task_id"])
         self.store.update(peer, task_id=result["task_id"], conversation=result["conversation"], uncertain=0, notice="")
@@ -254,9 +256,7 @@ class Bridge:
             try:
                 task = self.api.task(s["task_id"])
                 status = task.get("status")
-                if status not in KNOWN:
-                    raise ApiError("unknown_task_status")
-                if status in {"starting", "queued", "running"}:
+                if status not in NOTIFY:
                     continue  # Progress is available on demand; avoid flooding Feishu.
                 with self.session_lock:
                     current = self.store.session(s["peer"])
@@ -274,7 +274,7 @@ class Bridge:
                     self.store.execute("UPDATE sessions SET notice=? WHERE peer=? AND task_id=?",
                                        (saved_notice, s["peer"], s["task_id"]))
             except ApiError as exc:
-                if exc.status == 404 or exc.code.startswith("incompatible") or exc.code == "unknown_task_status":
+                if exc.status == 404 or exc.code.startswith("incompatible"):
                     with self.session_lock:
                         current = self.store.session(s["peer"])
                         if current["task_id"] != s["task_id"] or current["notice"].startswith("terminal:"):

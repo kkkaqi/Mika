@@ -45,13 +45,6 @@
     <string name="chat_waiting_for_you">Ждёт вас</string>
     <string name="chat_paused">На паузе</string>
     <string name="chat_queued">В очереди</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="one">%1$d предыдущий шаг</item>
-        <item quantity="few">%1$d предыдущих шага</item>
-        <item quantity="many">%1$d предыдущих шагов</item>
-        <item quantity="other">%1$d предыдущего шага</item>
-    </plurals>
-    <string name="chat_background_note">Работает в фоне: пользуйтесь телефоном как обычно. Нажмите на маленькое окно, чтобы увеличить его.</string>
     <string name="chat_placeholder_busy">Дополните или измените детали…</string>
     <string name="chat_placeholder_answer">Ответьте на вопрос Mika</string>
     <string name="chat_placeholder_more">Добавьте что-нибудь…</string>
@@ -61,19 +54,11 @@
     <string name="chat_menu">Меню</string>
     <string name="personal_history_title">Личный помощник</string>
     <string name="chat_new">Новый чат</string>
-    <string name="chat_expand_steps">Показать шаги</string>
     <string name="chat_view_process">Посмотреть, как всё прошло</string>
     <string name="chat_unlock_body">Телефон заблокирован. Mika продолжит, как только вы его разблокируете.</string>
-    <string name="chat_input_body">%1$s\nВыберите вариант или введите ответ ниже. %2$s</string>
     <string name="chat_refuse">Отказать</string>
     <string name="chat_allow_once">Разрешить один раз</string>
     <string name="chat_continue">Продолжить</string>
-    <string name="chat_not_done">Не завершено</string>
-    <string name="chat_stopped">Остановлено.</string>
-    <string name="chat_resume_checkpoint">Продолжить с места остановки</string>
-    <string name="chat_restart_task">Начать заново</string>
-    <string name="chat_resume_request">Продолжи с места остановки: %1$s</string>
-    <string name="chat_restart_request">Начни заново: %1$s</string>
     <string name="chat_open">Открыть</string>
     <string name="chat_stop">Остановить</string>
     <string name="chat_send">Отправить</string>
@@ -206,12 +191,6 @@
     <string name="step_declined_not_requested">Не записано: в этом сообщении не было просьбы запомнить</string>
     <string name="step_number">Шаг %1$d</string>
     <string name="source_label">Источник</string>
-    <plurals name="screenshots">
-        <item quantity="one">%1$d снимок экрана</item>
-        <item quantity="few">%1$d снимка экрана</item>
-        <item quantity="many">%1$d снимков экрана</item>
-        <item quantity="other">%1$d снимка экрана</item>
-    </plurals>
     <string name="attach_add">Добавить вложение</string>
     <string name="attach_blocked_running">Пока выполняется задача, вложения добавить нельзя — сначала переключитесь в режим очереди</string>
     <string name="attach_camera">Камера</string>
@@ -326,7 +305,6 @@
     <string name="chat_example_schedule_title">Установите ежедневное напоминание</string>
     <string name="chat_example_pdf">Суммируй PDF, который я пришлю, в короткую выжимку.</string>
     <string name="chat_example_schedule">Каждое утро в 8 напоминай мне проверить погоду.</string>
-    <string name="chat_empty_value">Скажи одну фразу — Mika всё сделает</string>
     <string name="saved_task_save">Сохранить как задачу</string>
     <string name="task_field_add">Пропуск, который заполняется каждый раз</string>
     <string name="task_field_hint">Например, «город»: каждый раз при запуске задачи сначала спросят, что подставить.</string>
@@ -355,11 +333,7 @@
     <string name="chat_idea_screenshot">Найди мой последний скриншот</string>
     <string name="chat_idea_meeting">Добавь встречу завтра в 15:00</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">Поддержи открытый проект Mika</string>
-    <string name="chat_example_follow_blurb">Подпишись на автора и заходи в чат</string>
-    <string name="chat_example_group_summary_blurb">Непрочитанное за сегодня в одной строке</string>
     <string name="chat_example_share_title">Поделиться Mika с другом</string>
-    <string name="chat_example_share_blurb">Посоветуйте тому, кому пригодится</string>
     <string name="chat_example_share">Поделись ссылкой на проект Mika https://github.com/wangzan101/mika с другом и расскажи, что он умеет управлять телефоном.</string>
     <string name="chat_video">Видео</string>
     <string name="chat_video_play">Воспроизвести</string>
@@ -378,4 +352,8 @@
     <string name="drawer_nav_drag_hint">Удерживайте, чтобы переставить</string>
     <string name="drawer_update">Обновить</string>
     <string name="plus_no_attach">На этом телефоне нельзя отправлять фото и файлы: среда выполнения Mika для файлов работает только на 64-битных ARM-телефонах.</string>
+    <string name="chat_source_mcp">С компьютера</string>
+    <string name="chat_source_via">через %1$s</string>
+    <string name="chat_source_channel">Из канала</string>
+    <string name="chat_source_trigger">Задача по расписанию</string>
 </resources>

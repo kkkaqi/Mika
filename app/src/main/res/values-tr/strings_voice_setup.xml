@@ -5,7 +5,6 @@
     <string name="voice_hub_tts">Yanıtları sesli oku</string>
     <string name="voice_hub_realtime">Sesli arama</string>
     <string name="voice_hub_services">Ses hizmetleri</string>
-    <string name="voice_hub_services_sub">%1$d kullanılabilir</string>
     <string name="voice_hub_footer">Her işi kimin yapacağını seçin. Ses hesapları Sağlayıcılar bölümünden eklenir.</string>
     <string name="voice_hub_setup">Kur</string>
     <string name="voice_hub_off">Kapalı</string>

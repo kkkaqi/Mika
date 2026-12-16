@@ -11,7 +11,6 @@
     <string name="settings_model">Modelo</string>
     <string name="settings_not_set">Sin configurar</string>
     <string name="settings_phone_ops">Control del teléfono</string>
-    <string name="settings_saved_data">Datos guardados</string>
     <string name="settings_advanced">Avanzado</string>
     <string name="settings_sandbox">Entorno de ejecución</string>
     <string name="settings_developer">Opciones de desarrollador</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">Listo</string>
     <string name="sandbox_preparing">Preparando</string>
     <string name="sandbox_not_prepared">Sin configurar</string>
-    <string name="settings_status">Estado</string>
     <string name="settings_a11y">Servicio de accesibilidad</string>
     <string name="settings_pace">Ritmo de manejo</string>
     <string name="settings_pace_all_apps">Todas las apps</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">Ritmo general</string>
     <string name="settings_pace_follow_global_now">Ritmo general (%1$s)</string>
     <string name="capsule_settings_title">Cápsula flotante</string>
-    <string name="capsule_settings_sub">Ve el progreso de las tareas en pantalla mientras usas otras apps</string>
     <string name="capsule_settings_background">Algunos teléfonos cierran las apps en segundo plano. Si la cápsula desaparece, permite que Mika se ejecute en segundo plano y se inicie automáticamente en los ajustes del sistema de tu teléfono.</string>
     <string name="capsule_mode_off">Desactivada</string>
     <string name="capsule_mode_tasks">Durante las tareas</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">Aparece mientras una tarea se ejecuta o espera por ti, y desaparece unos segundos después</string>
     <string name="capsule_mode_always_detail">Mantiene un icono de Mika en pantalla incluso sin tareas</string>
     <string name="capsule_idle_opacity">Opacidad en reposo</string>
-    <string name="capsule_idle_opacity_detail">Tras unos segundos sin tocarla; lo que necesite tu atención permanece totalmente visible</string>
     <string name="capsule_card_size">Tamaño de la tarjeta</string>
-    <string name="capsule_card_size_detail">La tarjeta desplegada y su texto escalan juntas; la cápsula plegada no cambia</string>
     <string name="capsule_card_size_small">Pequeño</string>
     <string name="capsule_card_size_normal">Normal</string>
     <string name="capsule_card_size_large">Grande</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">Verde azulado</string>
     <string name="accent_graphite">Grafito</string>
     <string name="skin_group">Imagen de fondo</string>
-    <string name="skin_pick">Elegir de las fotos</string>
     <string name="skin_clear">Usar el fondo liso</string>
     <string name="skin_failed">No se pudo leer esa imagen</string>
     <string name="skin_change">Elegir otra imagen</string>

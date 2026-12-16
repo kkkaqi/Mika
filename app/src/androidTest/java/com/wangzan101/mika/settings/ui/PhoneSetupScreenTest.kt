@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings.ui
 
+import com.wangzan101.mika.cap.phone.setup.PhoneSetupCopy
 import com.wangzan101.mika.core.device.shell.HelperRestart
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

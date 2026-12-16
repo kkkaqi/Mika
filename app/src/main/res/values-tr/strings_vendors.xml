@@ -15,7 +15,6 @@
     <string name="vendor_added">Eklendi</string>
     <string name="vendor_separate">%1$s ayrıca kurulmalı</string>
     <string name="vendor_signin">Hesapla giriş yap</string>
-    <string name="vendor_signin_sub">API anahtarı gerekmez</string>
     <string name="vendor_local">Yerel modeller</string>
     <string name="vendor_custom">Özel uç nokta</string>
     <string name="vendor_custom_sub">Aracı ya da kendi sunucun: adres ve anahtar</string>

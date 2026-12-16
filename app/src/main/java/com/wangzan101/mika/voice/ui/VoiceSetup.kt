@@ -53,9 +53,7 @@ import com.wangzan101.mika.voice.VoicePlayer
 import com.wangzan101.mika.voice.model.ProviderVoiceOffers
 import com.wangzan101.mika.voice.model.adapters.SttHooks
 import com.wangzan101.mika.voice.model.SttSelection
-import com.wangzan101.mika.voice.model.SttSelectionController
 import com.wangzan101.mika.core.model.TtsCapabilities
-import com.wangzan101.mika.voice.model.VoiceAccount
 import com.wangzan101.mika.voice.model.VoiceAccountManager
 import com.wangzan101.mika.voice.model.CallEngine
 import com.wangzan101.mika.voice.model.VoiceCapability
@@ -333,16 +331,6 @@ internal fun VoiceCatalogSnapshot.modelOf(ref: VoiceModelRef?): VoiceModel? =
 /** The display name of a selected model, or null when the reference no longer resolves. */
 @Composable
 internal fun VoiceCatalogSnapshot.nameOf(ref: VoiceModelRef?): String? = modelOf(ref)?.let { voiceModelDisplayName(it) }
-
-/** Number of accounts voice can use: the phone itself, connected chat accounts that offer voice, and voice-only services. */
-internal fun voiceServiceCount(snapshot: VoiceCatalogSnapshot, providers: List<Provider>): Int {
-    val accounts = providers.count { p ->
-        ProviderVoiceOffers.offers(p).isNotEmpty() ||
-            snapshot.services.any { (it.account as? VoiceAccount.ExistingProvider)?.providerId == p.id }
-    }
-    val owned = snapshot.services.count { it.account !is VoiceAccount.ExistingProvider && it.id != SttSelectionController.SYSTEM_STT_SERVICE.id }
-    return 1 + accounts + owned
-}
 
 /**
  * The single 「语音」 group on the models page: three uses, each saying who does it now, plus the accounts row.

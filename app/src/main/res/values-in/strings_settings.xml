@@ -11,7 +11,6 @@
     <string name="settings_model">Model</string>
     <string name="settings_not_set">Belum diatur</string>
     <string name="settings_phone_ops">Kontrol ponsel</string>
-    <string name="settings_saved_data">Data tersimpan</string>
     <string name="settings_advanced">Lanjutan</string>
     <string name="settings_sandbox">Runtime</string>
     <string name="settings_developer">Opsi developer</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">Siap</string>
     <string name="sandbox_preparing">Menyiapkan</string>
     <string name="sandbox_not_prepared">Belum disiapkan</string>
-    <string name="settings_status">Status</string>
     <string name="settings_a11y">Layanan aksesibilitas</string>
     <string name="settings_pace">Kecepatan pengoperasian</string>
     <string name="settings_pace_all_apps">Semua aplikasi</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">Ikuti tempo umum</string>
     <string name="settings_pace_follow_global_now">Ikuti tempo umum (%1$s)</string>
     <string name="capsule_settings_title">Kapsul mengambang</string>
-    <string name="capsule_settings_sub">Lihat kemajuan tugas di layar saat memakai aplikasi lain</string>
     <string name="capsule_settings_background">Beberapa ponsel menutup aplikasi di latar belakang. Jika kapsul menghilang, izinkan Mika berjalan di latar belakang dan mulai otomatis di setelan sistem ponsel Anda.</string>
     <string name="capsule_mode_off">Nonaktif</string>
     <string name="capsule_mode_tasks">Saat ada tugas</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">Muncul saat tugas berjalan atau menunggu Anda, dan hilang beberapa detik setelahnya</string>
     <string name="capsule_mode_always_detail">Menampilkan ikon Mika di layar walau tidak ada tugas</string>
     <string name="capsule_idle_opacity">Opasitas saat diam</string>
-    <string name="capsule_idle_opacity_detail">Setelah beberapa detik tidak disentuh; hal yang memerlukan perhatian Anda tetap terlihat penuh</string>
     <string name="capsule_card_size">Ukuran kartu</string>
-    <string name="capsule_card_size_detail">Kartu yang terbuka dan teksnya diskalakan bersama; kapsul yang tertutup tidak berubah</string>
     <string name="capsule_card_size_small">Kecil</string>
     <string name="capsule_card_size_normal">Standar</string>
     <string name="capsule_card_size_large">Besar</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">Hijau kebiruan</string>
     <string name="accent_graphite">Grafit</string>
     <string name="skin_group">Gambar latar</string>
-    <string name="skin_pick">Pilih dari foto</string>
     <string name="skin_clear">Pakai latar polos</string>
     <string name="skin_failed">Gambar itu tidak bisa dibaca</string>
     <string name="skin_change">Pilih gambar lain</string>

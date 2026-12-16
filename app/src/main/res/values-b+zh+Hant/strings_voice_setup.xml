@@ -5,7 +5,6 @@
     <string name="voice_hub_tts">朗讀回覆</string>
     <string name="voice_hub_realtime">語音通話</string>
     <string name="voice_hub_services">語音服務</string>
-    <string name="voice_hub_services_sub">%1$d 個可用</string>
     <string name="voice_hub_footer">為每件事選一個來做。語音的帳號在「服務商」裡新增。</string>
     <string name="voice_hub_setup">去設定</string>
     <string name="voice_hub_off">已關閉</string>

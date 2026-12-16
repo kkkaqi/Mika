@@ -41,10 +41,8 @@
     <string name="models_list_failed">Не удалось получить список моделей</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Сохранён</string>
-    <string name="models_key_none">Не введён</string>
     <string name="models_change">Изменить</string>
     <string name="models_change_key">Изменить ключ API</string>
-    <string name="models_new_key_hint">Вставьте новый ключ</string>
     <string name="save">Сохранить</string>
     <string name="models_models">Модели</string>
     <string name="models_models_note">Нажмите на модель, чтобы выбрать её роль.</string>
@@ -190,7 +188,6 @@
 
     <!-- Settings > Models: speech-to-text usage and its picker page -->
     <string name="role_speech">Распознавание речи</string>
-    <string name="role_speech_what">Используется, пока вы удерживаете кнопку и говорите</string>
     <string name="speech_hint">Выберите, что превращает вашу речь в текст, когда вы удерживаете кнопку.</string>
     <string name="speech_system">Встроено в телефон</string>
     <string name="speech_system_offline">Работает офлайн</string>
@@ -245,7 +242,6 @@
     <string name="tool_share_audio">Поделиться аудио через приложение</string>
     <string name="tool_audio_transcribe">Расшифровать аудио</string>
     <string name="role_image">Модель изображений</string>
-    <string name="role_image_what">Создаёт изображения, которые может использовать Mika</string>
     <string name="image_hint">Выберите модель, которая умеет создавать изображения, и Mika сможет рисовать прямо в разговоре. Изображения остаются в рабочей папке этого разговора.</string>
     <string name="image_none">Не использовать</string>
     <string name="image_none_sub">Mika не будет создавать изображения</string>

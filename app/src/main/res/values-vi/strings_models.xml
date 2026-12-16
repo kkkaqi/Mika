@@ -38,10 +38,8 @@
     <string name="models_list_failed">Không thể liệt kê mô hình</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Đã lưu</string>
-    <string name="models_key_none">Chưa nhập</string>
     <string name="models_change">Thay đổi</string>
     <string name="models_change_key">Thay đổi khóa API</string>
-    <string name="models_new_key_hint">Dán khóa mới</string>
     <string name="save">Lưu</string>
     <string name="models_models">Mô hình</string>
     <string name="models_models_note">Nhấn vào một mô hình để chọn vai trò của nó.</string>
@@ -181,7 +179,6 @@
 
     <!-- Settings > Models: speech-to-text usage and its picker page -->
     <string name="role_speech">Chuyển giọng nói thành văn bản</string>
-    <string name="role_speech_what">Được dùng khi bạn giữ để nói</string>
     <string name="speech_hint">Chọn cái chuyển lời bạn nói thành chữ khi giữ để nói.</string>
     <string name="speech_system">Tích hợp sẵn trong điện thoại</string>
     <string name="speech_system_offline">Hoạt động ngoại tuyến</string>
@@ -230,7 +227,6 @@
     <string name="tool_share_audio">Chia sẻ âm thanh tới ứng dụng</string>
     <string name="tool_audio_transcribe">Chuyển âm thanh thành văn bản</string>
     <string name="role_image">Mô hình hình ảnh</string>
-    <string name="role_image_what">Tạo hình ảnh mà Mika có thể dùng</string>
     <string name="image_hint">Chọn một mô hình tạo được ảnh, Mika sẽ tạo ảnh ngay trong cuộc trò chuyện. Ảnh được giữ trong không gian làm việc của cuộc trò chuyện đó.</string>
     <string name="image_none">Không dùng</string>
     <string name="image_none_sub">Mika không tạo ảnh</string>

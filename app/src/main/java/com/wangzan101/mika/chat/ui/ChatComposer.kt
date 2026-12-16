@@ -122,7 +122,7 @@ internal fun Composer(
     /** 输入栏后面那层内容的画面;为 null 时输入栏不做模糊、用不透明底。 */
     backdrop: GlassBackdrop? = null,
     reduceMotion: Boolean = false,
-    /** 输入框聚焦状态变化:空对话的星云和示例跟它同步进退,不等收键盘的动画放完。 */
+    /** 输入框聚焦状态变化:空对话的示例跟它同步进退,不等收键盘的动画放完。 */
     onFieldFocusChanged: (Boolean) -> Unit = {},
     /** 按住说话从这里开会话;null 时输入框只能打字。 */
     voice: VoiceSource? = null,
@@ -209,11 +209,8 @@ internal fun Composer(
                 Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (importing) Text(AttachCopy.IMPORTING, style = MikaType.Caption, color = c.ink3)
                     if (rejected.isNotEmpty() || overLimit > 0) {
-                        // 超限提示写当前档位,不再硬编码 200 MiB
-                        val ctx = LocalContext.current
-                        val attachmentLimitLabel = remember(ctx) {
-                            trPlural(R.plurals.settings_attachment_file_limit_mb_n, com.wangzan101.mika.settings.FeatureFlags.get(ctx).attachmentMaxMb())
-                        }
+                        val attachmentLimitLabel = trPlural(R.plurals.settings_attachment_file_limit_mb_n,
+                            (com.wangzan101.mika.cap.sandbox.Attachments.MAX_BYTES shr 20).toInt())
                         val why = listOfNotNull(
                             rejected.takeIf { it.isNotEmpty() }?.map { failure ->
                                 when (failure.reason) {

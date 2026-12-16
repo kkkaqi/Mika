@@ -5,7 +5,6 @@
     <string name="voice_hub_tts">답변 읽어 주기</string>
     <string name="voice_hub_realtime">음성 통화</string>
     <string name="voice_hub_services">음성 서비스</string>
-    <string name="voice_hub_services_sub">%1$d개 사용 가능</string>
     <string name="voice_hub_footer">각 작업을 맡을 것을 고르세요. 음성 계정은 「제공업체」에서 추가합니다.</string>
     <string name="voice_hub_setup">설정</string>
     <string name="voice_hub_off">꺼짐</string>

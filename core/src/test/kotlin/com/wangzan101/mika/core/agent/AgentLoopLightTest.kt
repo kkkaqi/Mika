@@ -121,15 +121,6 @@ class AgentLoopLightTest {
         }
     }
 
-    @Test fun taskBudgetExhaustionDoesNotFallBackFromLightToMain() = runTest {
-        val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), finish()))
-        val light = Named("light", FakeModel(com.wangzan101.mika.core.model.ModelError.TaskBudgetExceeded(5, 5)))
-        val end = loop(main, light).run("t")
-        assertTrue("$end", end is TaskState.Failed && end.kind == FailKind.TokenLimit)
-        assertEquals(1, light.requests.size)
-        assertEquals("不能用主模型继续消耗同一任务预算", 2, main.requests.size)
-    }
-
     @Test fun otherModelsThinkingAndOpaqueAreNotSentAcross() = runTest {
         val mine = Part.ToolCall("m1", "phone_observe", "{}", opaque = "sigM")
         val theirs = Part.ToolCall("x1", "phone_observe", "{}", opaque = "sigL")

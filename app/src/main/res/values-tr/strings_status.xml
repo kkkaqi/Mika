@@ -11,7 +11,6 @@
     <string name="payment_address">Adres: %1$s</string>
     <string name="state_on">Açık</string>
     <string name="state_off">Kapalı</string>
-    <string name="state_not_running">Çalışmıyor</string>
     <string name="stop_summarizing">Yapılanlar toparlanıyor…</string>
     <string name="channel_progress">Görev ilerlemesi</string>
     <string name="channel_computer">Bilgisayar bağlantısı</string>

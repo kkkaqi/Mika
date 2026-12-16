@@ -49,10 +49,6 @@ object SettingsFocusKey {
     const val SANDBOX_USAGE = "sandbox_usage"
     const val SANDBOX_RESET = "sandbox_reset"
 
-    // 连接电脑
-    const val MCP_HISTORY = "mcp_history"
-    const val REMOTE_DEVICE_ACCESS = "remote_device_access"
-
     /** 全部页内定位标识,供单测核对索引没有漏标或拼错。 */
     val ALL: Set<String> = setOf(
         LOCK_SCREEN_TASKS,
@@ -82,7 +78,5 @@ object SettingsFocusKey {
         SANDBOX_NETWORK,
         SANDBOX_USAGE,
         SANDBOX_RESET,
-        MCP_HISTORY,
-        REMOTE_DEVICE_ACCESS,
     )
 }

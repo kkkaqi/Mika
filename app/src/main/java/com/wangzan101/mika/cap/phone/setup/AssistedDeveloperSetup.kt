@@ -7,7 +7,7 @@ import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.core.device.shell.BuiltinShellFix
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
-import com.wangzan101.mika.ui.MainActivity
+import com.wangzan101.mika.cap.phone.shell.SystemIntents
 
 /**
  * 自动协助的结果:[Done] 做完或不用做;[Stopped] 用户离开了设置或无障碍断了,没去点;[Failed] 点到一半没找到要点的地方;
@@ -28,7 +28,7 @@ internal suspend fun runAssistedDeveloperSetup(
 ): AssistOutcome {
     val outcome = assist(phone, source, service, profile)
     if ((outcome == AssistOutcome.Failed || outcome == AssistOutcome.NeedsComputer) && DeveloperOptionsNavigator.hasForegroundSettings(service)) {
-        runCatching { service.startActivity(Intent(service, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        runCatching { service.startActivity(Intent().setClassName(service, SystemIntents.MAIN_PAGE_CLASS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
     return outcome
 }

@@ -34,7 +34,7 @@
     <string name="tool_job_status">Check background command</string>
     <string name="tool_job_output">Read background output</string>
     <string name="tool_job_stop">Stop background command</string>
-    <string name="tool_export_file">Export file</string>
+    <string name="tool_hand_over_file">Hand over file</string>
     <string name="tool_open_page">Open web page</string>
     <string name="tool_switch_tab">Switch tab</string>
     <string name="tool_switch_version">Switch page version</string>

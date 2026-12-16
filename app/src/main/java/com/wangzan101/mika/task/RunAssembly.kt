@@ -27,7 +27,7 @@ import com.wangzan101.mika.core.tool.ToolDispatcher
 import com.wangzan101.mika.core.screen.user.UserScreenSource
 import com.wangzan101.mika.record.DetailedTraces
 import com.wangzan101.mika.record.RunHandle
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import com.wangzan101.mika.settings.MemorySwitches
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -56,7 +56,7 @@ internal class RunAssembly(
     var shellDeath: IBinder.DeathRecipient? = null
     var shellBinder: IBinder? = null
     var record: RunHandle? = null
-    var runStore: RunStore? = null
+    var runRecords: RunRecordStore? = null
     // 第一次打开网址时才建;没建过就不用关
     var webStack: WebStack? = null
     // 当前界面(手机/网页)要看分发器;画中画的画面来源随它切换

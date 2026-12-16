@@ -15,7 +15,6 @@
     <string name="vendor_added">Adicionado</string>
     <string name="vendor_separate">%1$s precisa de configuração própria</string>
     <string name="vendor_signin">Entrar com uma conta</string>
-    <string name="vendor_signin_sub">Sem chave de API</string>
     <string name="vendor_local">Modelos locais</string>
     <string name="vendor_custom">Endpoint personalizado</string>
     <string name="vendor_custom_sub">Relay ou servidor próprio: URL e chave</string>

@@ -38,10 +38,8 @@
     <string name="models_list_failed">모델 목록을 가져오지 못했어요</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">저장됨</string>
-    <string name="models_key_none">입력 안 됨</string>
     <string name="models_change">변경</string>
     <string name="models_change_key">API 키 변경</string>
-    <string name="models_new_key_hint">새 키를 붙여넣으세요</string>
     <string name="save">저장</string>
     <string name="models_models">모델</string>
     <string name="models_models_note">모델을 눌러 역할을 선택하세요.</string>
@@ -173,7 +171,6 @@
     <string name="signin_openrouter_name">%1$s (로그인됨)</string>
 
     <string name="role_speech">음성 텍스트 변환</string>
-    <string name="role_speech_what">길게 눌러 말할 때 사용해요</string>
     <string name="speech_hint">길게 눌러 말할 때 어떤 것으로 말을 글자로 바꿀지 고릅니다.</string>
     <string name="speech_system">휴대전화 내장</string>
     <string name="speech_system_offline">오프라인에서 작동</string>
@@ -228,7 +225,6 @@
     <string name="tool_share_audio">음성을 앱으로 공유</string>
     <string name="tool_audio_transcribe">음성을 텍스트로 변환</string>
     <string name="role_image">이미지 모델</string>
-    <string name="role_image_what">Mika가 쓸 수 있는 이미지를 만들도록 허용</string>
     <string name="image_hint">이미지를 만들 수 있는 모델을 고르면 Mika가 대화 중에 이미지를 만들 수 있어요. 이미지는 그 대화의 작업 공간에 남아요.</string>
     <string name="image_none">사용 안 함</string>
     <string name="image_none_sub">Mika가 이미지를 만들지 않습니다</string>

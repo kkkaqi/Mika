@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.i18n.tr
 import android.app.AlarmManager
 import android.app.Notification
@@ -11,7 +12,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.util.Log
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.chat.ConversationStore
@@ -82,7 +82,7 @@ object TriggerRuntime {
             .setSmallIcon(R.drawable.ic_notification).setContentTitle(ExactAlarmGuide.TITLE)
             .setContentText(ExactAlarmGuide.BODY).setStyle(Notification.BigTextStyle().bigText(ExactAlarmGuide.BODY))
             .setContentIntent(open).setAutoCancel(true).build()) }
-            .onFailure { Log.w("MikaTrigger", "exact alarm prompt failed", it) }.isSuccess
+            .onFailure { MikaLog.w("MikaTrigger", "exact alarm prompt failed", it) }.isSuccess
     }
 
     @Synchronized fun rearm(context: Context) {
@@ -123,7 +123,7 @@ object TriggerRuntime {
         store.windows().firstOrNull { it.key == key }?.let { window ->
             store.get(window.triggerId)?.let { trigger ->
                 if (!hasSavedResult(context, key)) runCatching { reportUncertain(context, trigger, key) }
-                    .onFailure { Log.w("MikaTrigger", "could not report interrupted task", it) }
+                    .onFailure { MikaLog.w("MikaTrigger", "could not report interrupted task", it) }
             }
         }
         engine(context, store).rearm(System.currentTimeMillis())
@@ -233,7 +233,7 @@ object TriggerRuntime {
                     if (store.mark(window.key, TriggerWindowState.Unknown, reason)) finishQueuedRuns(context, window.key)
                     if (trigger != null && !hasSavedResult(context, window.key))
                         runCatching { reportUncertain(context, trigger, window.key) }
-                            .onFailure { error -> Log.w("MikaTrigger", "could not report recovered task", error) }
+                            .onFailure { error -> MikaLog.w("MikaTrigger", "could not report recovered task", error) }
                 }
             }
         }
@@ -251,7 +251,7 @@ object TriggerRuntime {
             startTrigger(context, trigger, window.key, checking)
         } catch (error: Exception) {
             runCatching { reportStartFailure(context, store, trigger, window.key, error) }
-                .onFailure { failure -> Log.w("MikaTrigger", "could not report restart failure", failure) }
+                .onFailure { failure -> MikaLog.w("MikaTrigger", "could not report restart failure", failure) }
             return
         }
         // 派发前已记过账(Claimed)的,这次派出去了,和 TriggerEngine.fire 一样记成已派出
@@ -297,7 +297,7 @@ object TriggerRuntime {
     private fun reportStartFailure(context: Context, store: FileTriggerStore, trigger: TriggerDefinition,
         key: String, error: Exception, before: TriggerDefinition? = null) {
         val message = tr(R.string.trigger_not_started_body)
-        Log.w("MikaTrigger", "scheduled task could not start", error)
+        MikaLog.w("MikaTrigger", "scheduled task could not start", error)
         if (store.mark(key, TriggerWindowState.Failed, tr(R.string.trigger_start_failed))) finishQueuedRuns(context, key)
         if (before != null) store.get(trigger.id)?.let { store.upsert(it.revertFire(before)) }
         val conversations = ConversationStore.shared(context)
@@ -312,7 +312,7 @@ object TriggerRuntime {
         val runs = (context.applicationContext as MikaApp).runStore
         runs.all().filter { it.triggerWindowKey == key && it.neverStartedScheduled }.forEach { queued ->
             runCatching { runs.save(queued.copy(phase = RunPhase.Ended)) }
-                .onFailure { error -> Log.w("MikaTrigger", "could not close queued run", error) }
+                .onFailure { error -> MikaLog.w("MikaTrigger", "could not close queued run", error) }
         }
     }
 
@@ -342,7 +342,7 @@ object TriggerRuntime {
                 .setSmallIcon(R.drawable.ic_notification).setContentTitle(title)
                 .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
                 .setContentIntent(open).setAutoCancel(true).build()) }
-                .onFailure { Log.w("MikaTrigger", "reminder notification failed", it) }
+                .onFailure { MikaLog.w("MikaTrigger", "reminder notification failed", it) }
         }
     }
 
@@ -413,7 +413,7 @@ class TriggerAlarmReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try { TriggerRuntime.fire(context.applicationContext) }
-            catch (e: Exception) { Log.e("MikaTrigger", "alarm dispatch failed", e) }
+            catch (e: Exception) { MikaLog.e("MikaTrigger", "alarm dispatch failed", e) }
             finally { pending.finish() }
         }
     }

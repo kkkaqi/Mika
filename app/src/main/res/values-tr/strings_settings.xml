@@ -11,7 +11,6 @@
     <string name="settings_model">Model</string>
     <string name="settings_not_set">Ayarlanmadı</string>
     <string name="settings_phone_ops">Telefon kontrolü</string>
-    <string name="settings_saved_data">Kayıtlı veriler</string>
     <string name="settings_advanced">Gelişmiş</string>
     <string name="settings_sandbox">Çalışma zamanı</string>
     <string name="settings_developer">Geliştirici seçenekleri</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">Hazır</string>
     <string name="sandbox_preparing">Hazırlanıyor</string>
     <string name="sandbox_not_prepared">Kurulmadı</string>
-    <string name="settings_status">Durum</string>
     <string name="settings_a11y">Erişilebilirlik hizmeti</string>
     <string name="settings_pace">Çalışma hızı</string>
     <string name="settings_pace_all_apps">Tüm uygulamalar</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">Genel tempo</string>
     <string name="settings_pace_follow_global_now">Genel tempo (%1$s)</string>
     <string name="capsule_settings_title">Yüzen kapsül</string>
-    <string name="capsule_settings_sub">Diğer uygulamaları kullanırken görev ilerlemesini ekranda görün</string>
     <string name="capsule_settings_background">Bazı telefonlar uygulamaları arka planda kapatır. Kapsül kaybolursa, telefonunuzun sistem ayarlarında Mika\'nın arka planda çalışmasına ve otomatik başlamasına izin verin.</string>
     <string name="capsule_mode_off">Kapalı</string>
     <string name="capsule_mode_tasks">Görevler sırasında</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">Bir görev çalışırken veya sizi beklerken görünür ve birkaç saniye sonra kaybolur</string>
     <string name="capsule_mode_always_detail">Görev olmasa bile ekranda bir Mika simgesi tutar</string>
     <string name="capsule_idle_opacity">Boştayken saydamlık</string>
-    <string name="capsule_idle_opacity_detail">Birkaç saniye dokunulmadıktan sonra; dikkatinizi gerektiren her şey tamamen görünür kalır</string>
     <string name="capsule_card_size">Kart boyutu</string>
-    <string name="capsule_card_size_detail">Genişletilmiş kapsül kartı ve metni birlikte ölçeklenir; daraltılmış kapsül boyutunu korur</string>
     <string name="capsule_card_size_small">Küçük</string>
     <string name="capsule_card_size_normal">Standart</string>
     <string name="capsule_card_size_large">Büyük</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">Camgöbeği</string>
     <string name="accent_graphite">Grafit</string>
     <string name="skin_group">Arka plan görüntüsü</string>
-    <string name="skin_pick">Fotoğraflardan seç</string>
     <string name="skin_clear">Düz arka planı kullan</string>
     <string name="skin_failed">Bu görüntü okunamadı</string>
     <string name="skin_change">Başka bir görüntü seç</string>

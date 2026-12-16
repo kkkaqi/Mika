@@ -6,7 +6,6 @@
     <string name="trigger_not_started">Zamanlanmış görev başlamadı</string>
     <string name="trigger_interrupted_body">Bir zamanlanmış görev kesildi ve sonucu doğrulanamıyor. Önce gerçekte ne olduğunu kontrol edin; Mika onu otomatik tekrarlamaz.</string>
     <string name="trigger_unconfirmed">Zamanlanmış görev sonucunun kontrol edilmesi gerekiyor</string>
-    <string name="trigger_unlock_failed">Zamanlanmış görev telefonu uyandıramadı veya kilidini açamadı. Bir sonraki çalıştırmadan önce kilidi açın ya da Ayarlar › Bilgisayara bağlan altında \“Uzaktan uyandırma ve kilit açmaya izin ver\”i ve kayıtlı ekran kilidi kimliğini kontrol edin.</string>
     <string name="trigger_alarm_title">Zamanlanmış görevler \“Alarmlar ve hatırlatıcılar\” iznine ihtiyaç duyar</string>
     <string name="trigger_alarm_body">Bu izin olmadan zamanlanmış görevler geç ya da hiç çalışmayabilir. Açmak için buraya dokunun.</string>
     <string name="op_failed">Bir şeyler ters gitti</string>

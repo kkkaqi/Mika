@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings.ui
 
+import com.wangzan101.mika.cap.phone.setup.PhoneSetupCopy
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.wangzan101.mika.core.agent.SpeedFlags
@@ -45,7 +46,6 @@ import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.trPlural
-import com.wangzan101.mika.record.RunStore
 import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.NetProxyStore
@@ -133,8 +133,8 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit = {},
     /** 常用任务页点一条:开新对话、把它填进输入框。 */
     onUseSavedTask: (String) -> Unit = {},
-    /** 打开某次运行的过程(远程任务记录里点进去用)。 */
-    onOpenRun: ((String) -> Unit)? = null,
+    /** 回到聊天页打开一段对话(「别的 AI 的对话」里点进去用)。 */
+    onOpenConversation: ((String) -> Unit)? = null,
     /** 外部 MCP server 设置(outbound);为空时不显示入口。 */
     mcpServers: com.wangzan101.mika.settings.McpServerStore? = null,
     /** 人格设置;为空时不显示入口。 */
@@ -235,7 +235,12 @@ fun SettingsScreen(
     val mcpServerList = mcpServers?.servers?.collectAsState()?.value
     val mcpNetworkOn by mcp.settings.enabled.collectAsState()
     val mcpUsbOn by mcp.usb.enabled.collectAsState()
-    val mcpOn = mcpNetworkOn || mcpUsbOn
+    val relayConfig by mcp.relaySettings.config.collectAsState()
+    val tailscaleConfig by mcp.tailscaleSettings.config.collectAsState()
+    // 远程(Tailscale 或网关)开着也算开着
+    val mcpOn = mcpNetworkOn || mcpUsbOn || remember(relayConfig, tailscaleConfig) { mcp.remoteOn }
+    val mcpClients by mcp.oauth.clients.collectAsState()
+    val mcpTokenClients by mcp.tokenClients.clients.collectAsState()
     val pluginRegistry = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).plugins }
     val pluginRecords by pluginRegistry.plugins.collectAsState()
     // 开发者选项只在调试版和性能测试版里列出:发布版的各开关按评测结果统一定默认值。
@@ -314,7 +319,7 @@ fun SettingsScreen(
             slack = slack,
             onOpenProactive = { page = SettingsPage.Proactive },
             readNotices = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).proactive.enabled }.collectAsState().value,
-            computerAccess = mcpOn, onOpenComputerAccess = { page = SettingsPage.ComputerAccess },
+            computerAccess = mcpOn, connectedAis = mcpClients.size + mcpTokenClients.size, onOpenComputerAccess = { page = SettingsPage.ComputerAccess },
             mcpServersCount = mcpServerList?.size, onOpenMcpServers = { page = SettingsPage.McpServers },
             memorySummary = rememberMemorySummary(remember { MemoryRuntime.of(context) }).value,
             onOpenMemory = onOpenMemory, onOpenSkills = onOpenSkills,
@@ -429,7 +434,7 @@ fun SettingsScreen(
         }
         SettingsPage.Sandbox -> SandboxScreen(onBack = back)
         SettingsPage.SelfCheck -> SelfCheckScreen(status, onBack = back)
-        SettingsPage.ComputerAccess -> McpScreen(mcp, onBack = back, onOpenRun = onOpenRun)
+        SettingsPage.ComputerAccess -> McpScreen(mcp, onBack = back, onOpenConversation = onOpenConversation)
         SettingsPage.McpServers -> mcpServers?.let { McpServersScreen(it, onBack = back) }
         SettingsPage.Root -> RootScreen(helperRow = status.sdkInt >= Prerequisites.MIN_SDK, onBack = back)
         SettingsPage.Developer -> DeveloperOptionsScreen(
@@ -451,7 +456,7 @@ fun SettingsScreen(
             remember { com.wangzan101.mika.cap.phone.PhoneServices.of(context).hub },
             onBack = back,
         )
-        SettingsPage.RunStats -> RunStatsScreen(remember { RunStore(context).metrics }, onBack = back)
+        SettingsPage.RunStats -> RunStatsScreen(remember { (context.applicationContext as com.wangzan101.mika.MikaApp).runRecords.metrics }, onBack = back)
         SettingsPage.Proactive -> com.wangzan101.mika.proactive.ProactiveScreen(onBack = back,
             onOpenPermission = { openPermission(SettingsPage.Proactive, it) })
         SettingsPage.ProactiveDiag -> com.wangzan101.mika.proactive.ui.ProactiveDiagScreen(onBack = back)
@@ -526,6 +531,8 @@ internal fun SettingsContent(
     /** 应用访问里禁用了几个 App;有才在那一行右边写。 */
     /** 「连接电脑」开着没有,写在那一行右边;为空时不显示这一行。在「远程」里。 */
     computerAccess: Boolean? = null,
+    /** 经授权接入的 AI 有几个:开着、有的时候行尾写它,否则写开没开。 */
+    connectedAis: Int = 0,
     onOpenComputerAccess: () -> Unit = {},
     /** 加了几个 MCP 服务器;为空时不显示这一行。在「能力」里。 */
     mcpServersCount: Int? = null,
@@ -618,8 +625,10 @@ internal fun SettingsContent(
                 RowChevron()
             }
             computerAccess?.let { on ->
-                ListRow(MikaIcons.Desktop, stringResource(R.string.mcp_title), onClick = onOpenComputerAccess) {
-                    RowValue(stringResource(if (on) R.string.state_on else R.string.state_off)); RowChevron()
+                ListRow(MikaIcons.Link, stringResource(R.string.mcp_title), onClick = onOpenComputerAccess) {
+                    RowValue(if (on && connectedAis > 0) stringResource(R.string.connect_ais_in_use, connectedAis)
+                        else stringResource(if (on) R.string.state_on else R.string.state_off))
+                    RowChevron()
                 }
             }
         }

@@ -271,15 +271,11 @@ fun StateCard(
     }
 }
 
-/**
- * 页面顶部的说明:一行灰字,和页脚说明同一个样子,不另画底色、图标、竖条。
- * [icon] 留着兼容旧调用,不再画。
- */
+/** 页面顶部的说明:一行灰字,和页脚说明同一个样子,不另画底色、图标、竖条。 */
 @Composable
 fun PageIntro(
     text: String,
     modifier: Modifier = Modifier,
-    @Suppress("UNUSED_PARAMETER") icon: ImageVector? = MikaIcons.Info,
 ) {
     Text(
         text,

@@ -22,7 +22,6 @@
     <string name="guard_stop">Cơ chế bảo vệ đã dừng</string>
     <string name="guard_warn">Cảnh báo của cơ chế bảo vệ</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">Lặp lại cùng một hành động</string>
     <string name="guard_no_progress">Màn hình không thay đổi</string>
     <string name="guard_failures">Các hành động liên tục thất bại</string>
     <string name="err_ref_expired">Màn hình đã thay đổi; cần xem lại</string>

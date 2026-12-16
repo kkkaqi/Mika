@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.core.safety.gate.ConfirmationGate
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
@@ -20,7 +21,6 @@ import com.wangzan101.mika.core.cap.sandbox.FolderFileImporter
 import com.wangzan101.mika.channel.AndroidChannelOwnerPort
 import com.wangzan101.mika.core.run.ChildAgentRunner
 import com.wangzan101.mika.core.screen.vision.VisionService
-import com.wangzan101.mika.record.RunStore
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.media.BitmapImageOps
 import com.wangzan101.mika.cap.web.LazyWebPort
@@ -81,14 +81,12 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     val promptHook = com.wangzan101.mika.plugin.PluginPromptHook(
         (service.application as MikaApp).plugins, pluginRunner, { model.name },
         { com.wangzan101.mika.settings.EnvVarStore.get(service).all() })
-    // 一个任务里沙箱命令累计时长上限(设置 › 干活时,默认 30 分钟);主任务和它派的子任务同档,各自独立累计
-    val sandboxBudgetMs = FeatureFlags.get(service).sandboxBudgetMinutes() * 60_000L
     // 小应用(设计稿 §10.1):不是条件检查就装上;存好、写进去之后对话里画卡片(run::addMiniApp)。
     // 子任务也拿这一份:它的 RunSpec 只读,只剩 miniapp_open、miniapp_query,范围跟着父任务。取不到就当没有,不挡任务
     val miniApps = runCatching {
         val apps = com.wangzan101.mika.miniapp.MiniApps
         if (apps.toolsWanted(conditionCheck)) apps.get(service).taskPort(this::addMiniApp) else null
-    }.onFailure { android.util.Log.w(TaskRun.TAG, "mini apps unavailable for this task", it) }.getOrNull()
+    }.onFailure { MikaLog.w(TaskRun.TAG, "mini apps unavailable for this task", it) }.getOrNull()
     val searchSettings = com.wangzan101.mika.settings.WebSearchSettings.get(service)
     // 看图模型主任务和子代理共用一份:子代理也能看图,发给模型的图也按同一编码
     val visionService = vision?.let {
@@ -112,7 +110,6 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
                 sandbox = sandbox, workspace = { workspaceKey.wire }, runSpec = childSpec,
                 conversationId = conversationId, inlineScreen = speed.inlineScreen,
                 stableRefs = speed.inlineScreen, deepLinks = speed.deepLinks,
-                sandboxBudgetMs = sandboxBudgetMs,
                 adaptiveVision = speed.adaptiveVision,
                 // 子代理也能搜、能不开浏览器读网页:并行查资料时不必都退回浏览器
                 webSearch = searchSettings.service(), webFetch = searchSettings.fetch(),
@@ -136,15 +133,13 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     } else null
     val deviceImports = if (allowed.deviceImports && !runSpec.readOnly) {
         DeviceWorkspaceImports(SandboxDirs(service), sandbox::freeBytes, DeviceImportStore.get(service),
-            resolveWorkspace = { workspaceKey }, conversationIdFor = { conversationId },
-            limits = { FeatureFlags.get(service).attachmentLimits() }) // 每次导入现取档位,与聊天附件同一套
+            resolveWorkspace = { workspaceKey }, conversationIdFor = { conversationId })
     } else null
     val folders = sandbox.folderFiles as? GrantedFolderFiles
     // 相册里找到的文件复制进工作区:读媒体同一项权限,定时、渠道任务也能用
     val mediaImports = deviceImports ?: if (!runSpec.readOnly) {
         DeviceWorkspaceImports(SandboxDirs(service), sandbox::freeBytes, DeviceImportStore.get(service),
-            resolveWorkspace = { workspaceKey }, conversationIdFor = { conversationId },
-            limits = { FeatureFlags.get(service).attachmentLimits() })
+            resolveWorkspace = { workspaceKey }, conversationIdFor = { conversationId })
     } else null
     val tools = toolDispatcher(accessedPhone, model.capabilities.vision, catalog, recordFrames = true,
         vision = visionService,
@@ -183,7 +178,6 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         workspacePath = web?.let { { p: String -> sandbox.uploadCheck(workspaceKey, p) } },
         // 同项目对话共用 p:<projectId>,其余按对话隔离
         sandbox = sandbox, workspace = { workspaceKey.wire },
-        sandboxBudgetMs = sandboxBudgetMs,
         deviceFiles = if (deviceImports != null) {
             AndroidDeviceFiles(phoneServices.hub, com.wangzan101.mika.settings.DeviceDirectoryStore.get(service), deviceImports, folders)
         } else null,
@@ -227,7 +221,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         // 用户在对话里给链接时导入别人的技能(进待确认)
         skillFetch = com.wangzan101.mika.skills.SkillSources.fetch,
         // 这个对话之前几轮的运行记录(只读;history_read 只认 runSpec 里这个对话的轮次)
-        runRecords = RunStore(service).reader(),
+        runRecords = (service.application as MikaApp).runRecords.reader(),
         // 这两天的通知原文和存着的各天、各周、各月的归纳(主动能力攒下的):给机主自己的任务;主动能力没开时不去碰它
         notices = if (allowed.notices && !conditionCheck && FeatureFlags.get(service).proactive()) {
             (service.application as MikaApp).proactive.noticeSource()

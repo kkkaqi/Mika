@@ -22,7 +22,6 @@
     <string name="guard_stop">أوقف الحارس</string>
     <string name="guard_warn">تحذير الحارس</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">تكرار الإجراء نفسه</string>
     <string name="guard_no_progress">الشاشة لا تتغير</string>
     <string name="guard_failures">تتكرر إخفاقات الإجراءات</string>
     <string name="err_ref_expired">تغيّرت الشاشة؛ يلزم فحصها مجددًا</string>

@@ -39,10 +39,8 @@
     <string name="models_list_failed">دریافت فهرست مدل‌ها ممکن نشد</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">ذخیره شده</string>
-    <string name="models_key_none">وارد نشده</string>
     <string name="models_change">تغییر</string>
     <string name="models_change_key">تغییر کلید API</string>
-    <string name="models_new_key_hint">کلید جدید را جای‌گذاری کنید</string>
     <string name="save">ذخیره</string>
     <string name="models_models">مدل‌ها</string>
     <string name="models_models_note">برای انتخاب نقش یک مدل، روی آن بزنید.</string>
@@ -180,7 +178,6 @@
 
     <!-- Settings > Models: speech-to-text usage and its picker page -->
     <string name="role_speech">گفتار به متن</string>
-    <string name="role_speech_what">هنگام نگه داشتن دکمهٔ صحبت استفاده می‌شود</string>
     <string name="speech_hint">انتخاب کنید وقتی برای حرف زدن نگه می‌دارید، کدام صدایتان را به متن تبدیل کند.</string>
     <string name="speech_system">داخلی گوشی</string>
     <string name="speech_system_offline">آفلاین کار می‌کند</string>
@@ -235,7 +232,6 @@
     <string name="tool_share_audio">اشتراک صدا با برنامه</string>
     <string name="tool_audio_transcribe">تبدیل صدا به متن</string>
     <string name="role_image">مدل تصویر</string>
-    <string name="role_image_what">تصویرهایی می‌سازد که میکا می‌تواند استفاده کند</string>
     <string name="image_hint">مدلی را که می‌تواند تصویر بسازد انتخاب کنید تا Mika در گفتگو تصویر بسازد. تصویرها در فضای کاری همان گفتگو می‌مانند.</string>
     <string name="image_none">استفاده نکن</string>
     <string name="image_none_sub">Mika تصویر نمی‌سازد</string>

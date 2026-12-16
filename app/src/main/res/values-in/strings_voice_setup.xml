@@ -5,7 +5,6 @@
     <string name="voice_hub_tts">Bacakan balasan</string>
     <string name="voice_hub_realtime">Panggilan suara</string>
     <string name="voice_hub_services">Layanan suara</string>
-    <string name="voice_hub_services_sub">%1$d tersedia</string>
     <string name="voice_hub_footer">Pilih siapa yang mengerjakan tiap tugas. Akun suara ditambahkan di Penyedia.</string>
     <string name="voice_hub_setup">Atur</string>
     <string name="voice_hub_off">Nonaktif</string>

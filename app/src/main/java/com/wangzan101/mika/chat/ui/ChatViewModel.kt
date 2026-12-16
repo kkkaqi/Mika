@@ -17,7 +17,7 @@ import com.wangzan101.mika.chat.ProjectStore
 import com.wangzan101.mika.chat.SharedDraft
 import com.wangzan101.mika.chat.SharedDraftAttachment
 import com.wangzan101.mika.chat.SharedDraftStore
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.chat.WorkspaceResolver
 import com.wangzan101.mika.cap.sandbox.AttachmentFailure
 import com.wangzan101.mika.cap.sandbox.ImportResult
@@ -105,6 +105,8 @@ class ChatViewModel(
     internal val runStage: (String) -> StateFlow<Takeover.Stage>? = { null },
     /** 该对话正在跑的任务实际做过的事(运行过程页同一份);前台派出的任务卡片按它列步骤。 */
     internal val runActivities: (String) -> StateFlow<List<RunEvent.Activity>>? = { null },
+    /** 运行记录里记下的发起方(`RunOrigin` 小写名,手机上发起的为 null);对话页按它在气泡上方写来源。在 IO 线程上读。 */
+    internal val runOrigin: suspend (runId: String) -> String? = { null },
     /** 任务结束后补上的记忆与技能提示,按运行编号。 */
     internal val runNotes: StateFlow<Map<String, RunNotes>> = MutableStateFlow(emptyMap()),
     internal val learning: LearningActions? = null,

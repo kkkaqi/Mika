@@ -38,10 +38,8 @@
     <string name="models_list_failed">Gagal memuat daftar model</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Tersimpan</string>
-    <string name="models_key_none">Belum diisi</string>
     <string name="models_change">Ubah</string>
     <string name="models_change_key">Ubah kunci API</string>
-    <string name="models_new_key_hint">Tempel kunci yang baru</string>
     <string name="save">Simpan</string>
     <string name="models_models">Model</string>
     <string name="models_models_note">Ketuk model untuk memilih perannya.</string>
@@ -173,7 +171,6 @@
     <string name="signin_openrouter_name">%1$s (sudah masuk)</string>
 
     <string name="role_speech">Ucapan ke teks</string>
-    <string name="role_speech_what">Dipakai saat Anda menahan untuk bicara</string>
     <string name="speech_hint">Pilih yang mengubah ucapan Anda jadi teks saat menahan untuk bicara.</string>
     <string name="speech_system">Bawaan ponsel</string>
     <string name="speech_system_offline">Bisa offline</string>
@@ -228,7 +225,6 @@
     <string name="tool_share_audio">Bagikan audio ke aplikasi</string>
     <string name="tool_audio_transcribe">Ubah audio ke teks</string>
     <string name="role_image">Model gambar</string>
-    <string name="role_image_what">Membuat gambar yang bisa dipakai Mika</string>
     <string name="image_hint">Pilih model yang bisa membuat gambar, lalu Mika bisa membuat gambar di percakapan. Gambar disimpan di ruang kerja percakapan itu.</string>
     <string name="image_none">Jangan gunakan</string>
     <string name="image_none_sub">Mika tidak akan membuat gambar</string>

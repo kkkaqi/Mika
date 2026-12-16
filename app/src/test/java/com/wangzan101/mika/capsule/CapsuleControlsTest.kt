@@ -82,27 +82,6 @@ class CapsuleControlsTest {
         assertEquals(1000 - 10, 1000 - CapsuleEdge.tuckedOffset(DockSide.Right, area, 8, extra) - extra)
     }
 
-    @Test fun fullscreenNeedsHiddenStatusBarAndAFullWidthForegroundApp() {
-        val full = CapsuleAppBounds(0, 0, 1080, 2400)
-        assertTrue(CapsuleFullscreen.matches(1080, 2400, false, full))
-        assertFalse(CapsuleFullscreen.matches(1080, 2400, true, full))
-        assertFalse(CapsuleFullscreen.matches(1080, 2400, null, full))
-        assertFalse(CapsuleFullscreen.matches(1080, 2400, false, null))
-        assertFalse(CapsuleFullscreen.matches(1080, 2400, false, CapsuleAppBounds(0, 0, 540, 2400)))
-        assertFalse(CapsuleFullscreen.matches(1080, 2400, false, CapsuleAppBounds(0, 0, 1080, 1200)))
-        assertFalse(CapsuleFullscreen.matches(1080, 2400, false, CapsuleAppBounds(0, 90, 1080, 2400)))
-        assertTrue(CapsuleFullscreen.matches(1080, 2400, false, CapsuleAppBounds(0, 0, 1080, 2300), 100))
-    }
-
-    @Test fun fullscreenAllowsLandscapeNavigationBarsAndDisplayCutouts() {
-        val landscape = CapsuleAppBounds(0, 0, 2300, 1080)
-        assertFalse(CapsuleFullscreen.matches(2400, 1080, false, landscape))
-        assertTrue(CapsuleFullscreen.matches(2400, 1080, false, landscape, rightInset = 100))
-        val cutout = CapsuleAppBounds(80, 0, 2400, 1080)
-        assertTrue(CapsuleFullscreen.matches(2400, 1080, false, cutout, leftInset = 80))
-        assertFalse(CapsuleFullscreen.matches(2400, 1080, true, cutout, leftInset = 80))
-    }
-
     @Test fun fullscreenHideAndExitRestoreTheExistingModel() {
         val model = CapsuleModel()
         val input = CapsuleInputs(emptyList(), CapsuleMode.Always, false, true, true)

@@ -34,7 +34,7 @@
     <string name="tool_job_status">查看背景指令</string>
     <string name="tool_job_output">讀取背景指令輸出</string>
     <string name="tool_job_stop">停止背景指令</string>
-    <string name="tool_export_file">匯出檔案</string>
+    <string name="tool_hand_over_file">交檔案</string>
     <string name="tool_open_page">開啟網頁</string>
     <string name="tool_switch_tab">切換網頁標籤</string>
     <string name="tool_switch_version">切換網頁版本</string>

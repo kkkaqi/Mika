@@ -6,7 +6,6 @@
     <string name="trigger_not_started">Tác vụ theo lịch chưa bắt đầu</string>
     <string name="trigger_interrupted_body">Một tác vụ theo lịch bị gián đoạn và không thể xác nhận kết quả. Hãy kiểm tra trước xem thực tế đã xảy ra điều gì; Mika sẽ không tự động lặp lại.</string>
     <string name="trigger_unconfirmed">Kết quả tác vụ theo lịch cần kiểm tra</string>
-    <string name="trigger_unlock_failed">Tác vụ theo lịch không thể đánh thức hoặc mở khóa điện thoại. Hãy mở khóa trước lần chạy tiếp theo, hoặc kiểm tra mục “Cho phép đánh thức và mở khóa từ xa” cùng thông tin khóa màn hình đã lưu trong Cài đặt › Kết nối máy tính.</string>
     <string name="trigger_alarm_title">Tác vụ theo lịch cần quyền “Báo thức &amp; nhắc nhở”</string>
     <string name="trigger_alarm_body">Không có quyền này, tác vụ theo lịch có thể chạy muộn hoặc không chạy. Nhấn vào đây để bật.</string>
     <string name="op_failed">Đã xảy ra lỗi</string>

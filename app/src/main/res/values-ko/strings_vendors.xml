@@ -15,7 +15,6 @@
     <string name="vendor_added">추가됨</string>
     <string name="vendor_separate">%1$s은(는) 따로 설정해야 함</string>
     <string name="vendor_signin">계정으로 로그인</string>
-    <string name="vendor_signin_sub">API 키 필요 없음</string>
     <string name="vendor_local">로컬 모델</string>
     <string name="vendor_custom">사용자 지정 엔드포인트</string>
     <string name="vendor_custom_sub">중계·자체 호스팅: 주소와 키 입력</string>

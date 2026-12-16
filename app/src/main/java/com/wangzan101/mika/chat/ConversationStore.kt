@@ -1,5 +1,6 @@
 package com.wangzan101.mika.chat
 
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import android.content.Context
 import com.wangzan101.mika.core.agent.NoticeTurn
 import com.wangzan101.mika.core.run.record.RunMetricsStore
@@ -195,7 +196,8 @@ class ConversationStore(
                     // 前台派活开的子对话在前台对话里看,前台对话没了就单独列。
                     if (hiddenIn(idx, id)) return@mapNotNull null
                     if (!includeArchived && m.archivedAt != null) return@mapNotNull null
-                    ConversationSummary(id, m.title ?: m.first!!, m.updatedAt, m.pinnedAt, m.page, m.branch, m.archivedAt, m.restoredAt, m.projectId)
+                    ConversationSummary(id, m.title ?: m.first!!, m.updatedAt, m.pinnedAt, m.page, m.branch, m.archivedAt, m.restoredAt, m.projectId,
+                        via = m.firstVia)
                 }
             return (unsaved + saved).drop(offset).take(limit).toList()
         }
@@ -228,6 +230,8 @@ class ConversationStore(
         val projectId: String? = null,
         val deskParent: String? = null,
         val mainConfigId: String? = null,
+        /** 第一句是经哪个 AI 说的([Turn.via]);读过正文才有。 */
+        val firstVia: String? = null,
     )
 
     /** 摘要表;null 表示还没加载。只在本类的锁内读写。 */
@@ -236,7 +240,8 @@ class ConversationStore(
     private var touchedWhileLoading: MutableSet<String>? = null
 
     private fun Meta.withRecords(records: List<Pair<Turn, List<SharedFile>>>?, modified: Long) = copy(
-        saved = true, bodyKnown = true, first = records?.firstOrNull()?.first?.userText, turnCount = records?.size ?: 0, updatedAt = modified,
+        saved = true, bodyKnown = true, first = records?.firstOrNull()?.first?.userText, firstVia = records?.firstOrNull()?.first?.via,
+        turnCount = records?.size ?: 0, updatedAt = modified,
         memoryIds = records.orEmpty().flatMapTo(mutableSetOf()) { (t, _) -> t.memoryNotes.map { it.memoryId } + t.usedMemory },
     )
 
@@ -915,9 +920,9 @@ class ConversationStore(
      * 往对话里存进一轮。有新的一轮就是又有动静了,归档的对话自动取消归档(和主流聊天软件一致);
      * 只改已有那一轮的 [updateTurn] 不算。
      *
-     * [runEpoch] 非空时是任务运行的写回:带着运行创建/入队时记下的对话代次,在这里(同一把锁内)和当前代次核对。
+     * 前台回话和任务运行带着发送或入队时记下的对话代次 [runEpoch],在这里(同一把锁内)和当前代次核对。
      * 对不上说明对话在运行中途被删过,静默丢弃这一轮,不解除墓碑,也不把对话文件重新写出来。
-     * 删掉之后新触发的计划取到的是新代次,照旧写入;[runEpoch] 为空的是对话页、提醒等写入,不受影响。
+     * 删掉之后新触发的计划取到的是新代次,照旧写入;提醒等没传 [runEpoch] 的写入不受影响。
      */
     @Synchronized
     fun append(conversationId: String, turn: Turn, files: List<SharedFile> = emptyList(), runEpoch: Long? = null) {
@@ -1088,7 +1093,18 @@ data class ConversationSummary(
     val projectId: String? = null,
     /** 这个对话已有的轮数;只读控制台查询时填,普通列表为 0。 */
     val turnCount: Int = 0,
-)
+    /** 第一句是经哪个 AI 说的(别的 AI 开的对话);在 Mika 里开的为 null。 */
+    val via: String? = null,
+) {
+    /** 侧栏副标题、「别的 AI 的对话」里写的来源:别的 AI 开的写「经 …」,CLI 开的(`mcp-` 对话)写「电脑交来」;都不是为 null。 */
+    val origin: Origin? get() = via?.takeIf { it.isNotBlank() }?.let { Origin.Via(it) }
+        ?: Origin.Computer.takeIf { com.wangzan101.mika.core.remote.RemoteTaskService.isConversation(id) }
+
+    sealed interface Origin {
+        data class Via(val name: String) : Origin
+        data object Computer : Origin
+    }
+}
 
 /** 对话用的人格和切换记录;人格本身在 PersonaStore 里,这里只存 id。 */
 data class PersonaBinding(val personaId: String, val history: List<PersonaSwitch> = emptyList())

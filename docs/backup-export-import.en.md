@@ -109,8 +109,9 @@ accessibility service back on.
 - `app/src/main/java/com/wangzan101/mika/backup/BackupEngine.kt`: the ZIP
   engine, the excluded directories, the encrypted-file registry, the size cap and
   the manifest. Pure JVM, no Android APIs, so unit tests run it with a fake `KeyCipher`.
-- `app/src/main/java/com/wangzan101/mika/backup/BackupPrefs.kt`: the
-  SharedPreferences values that are stored as base64 ciphertext, and the XML
+- `app/src/main/java/com/wangzan101/mika/backup/BackupPrefs.kt`: the single
+  registry of SharedPreferences values stored as base64 ciphertext (the whole value,
+  or every value of a JSON object such as image/video service keys), and the XML
   transform that decrypts them on export and re-encrypts them on import.
 - `app/src/main/java/com/wangzan101/mika/backup/ui/BackupScreen.kt`: the Settings
   screen (export via the system file picker; import asks for Replace all or

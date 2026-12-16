@@ -5,7 +5,6 @@
     <string name="voice_hub_tts">خواندن پاسخ‌ها با صدای بلند</string>
     <string name="voice_hub_realtime">تماس صوتی</string>
     <string name="voice_hub_services">سرویس‌های صوتی</string>
-    <string name="voice_hub_services_sub">%1$d در دسترس</string>
     <string name="voice_hub_footer">برای هر کار انتخاب کنید چه کسی انجامش دهد. حساب‌های صوتی در «ارائه‌دهندگان» افزوده می‌شوند.</string>
     <string name="voice_hub_setup">راه‌اندازی</string>
     <string name="voice_hub_off">خاموش</string>

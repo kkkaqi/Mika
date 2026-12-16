@@ -11,7 +11,6 @@
     <string name="settings_model">Модель</string>
     <string name="settings_not_set">Не задано</string>
     <string name="settings_phone_ops">Управление телефоном</string>
-    <string name="settings_saved_data">Сохранённые данные</string>
     <string name="settings_advanced">Дополнительно</string>
     <string name="settings_sandbox">Среда выполнения</string>
     <string name="settings_developer">Для разработчиков</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">Готово</string>
     <string name="sandbox_preparing">Подготовка</string>
     <string name="sandbox_not_prepared">Не настроено</string>
-    <string name="settings_status">Состояние</string>
     <string name="settings_a11y">Служба специальных возможностей</string>
     <string name="settings_pace">Темп работы</string>
     <string name="settings_pace_all_apps">Все приложения</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">Общий темп</string>
     <string name="settings_pace_follow_global_now">Общий темп (%1$s)</string>
     <string name="capsule_settings_title">Плавающая капсула</string>
-    <string name="capsule_settings_sub">Показывает ход задачи на экране, пока вы пользуетесь другими приложениями</string>
     <string name="capsule_settings_background">Некоторые телефоны закрывают приложения в фоне. Если капсула пропадает, разрешите Mika работать в фоне и запускаться автоматически в системных настройках телефона.</string>
     <string name="capsule_mode_off">Выключена</string>
     <string name="capsule_mode_tasks">Во время задач</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">Появляется, пока выполняется задача или ждёт вас, и исчезает через несколько секунд после</string>
     <string name="capsule_mode_always_detail">Значок Mika остаётся на экране, даже когда задач нет</string>
     <string name="capsule_idle_opacity">Непрозрачность в покое</string>
-    <string name="capsule_idle_opacity_detail">Через несколько секунд без касания; всё, что требует внимания, остаётся полностью видимым</string>
     <string name="capsule_card_size">Размер карточки</string>
-    <string name="capsule_card_size_detail">Развёрнутая карточка и текст масштабируются вместе; свёрнутая капсула не меняется</string>
     <string name="capsule_card_size_small">Маленький</string>
     <string name="capsule_card_size_normal">Обычный</string>
     <string name="capsule_card_size_large">Большой</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">Бирюзовый</string>
     <string name="accent_graphite">Графит</string>
     <string name="skin_group">Фоновое изображение</string>
-    <string name="skin_pick">Выбрать из фото</string>
     <string name="skin_clear">Вернуть однотонный фон</string>
     <string name="skin_failed">Не удалось прочитать изображение</string>
     <string name="skin_change">Выбрать другое изображение</string>

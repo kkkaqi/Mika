@@ -37,6 +37,7 @@
 `:core` 里包之间的依赖方向(`PackageDependencyTest` 检查):
 
 - 能力(`core/cap/<能力>/`)依赖核心,核心不引用任何能力,能力之间也互不引用;只有装配层(`core/assembly/`)同时认识几种能力。App 里 `cap/` 下各能力的目录同样互不引用。
+- App 的能力层(`cap/`)在下、各功能在上:能力层不引用界面(共用的 `ui/theme/` 除外,各功能的 `ui/` 子包都不行),也不引用对话、电话、任务、教学、胶囊、接管这些功能包。上层要的东西由上层注入(构造参数、回调)或向能力层注册:无障碍的原始事件经 `ScreenAccessibility.addEventListener` 分发,AI 电话认来电标签、教 Mika 收示范各自注册;要打开主界面按组件名(`SystemIntents.MAIN_PAGE_CLASS`)。「手机操作」的文案(`PhoneSetupCopy`)在 `cap/phone/setup/`,导出到下载目录的文件卡片(`SharedFile`)在 `cap/sandbox/`。
 - 工具引擎(`core/tool/`:`ToolDispatcher`、`ToolContext`、`AgentTool` 等)不引用界面状态(`core/screen/uistate/`)。引擎只经 `SurfaceLayer`(`core/tool/SurfaceLayer.kt`)用到有界面的那一层,接口里只有屏的 id、工具、参数和结果;实现是 `Interfaces`,由装配层开局造好、放进工具上下文,有界面的工具经 `core/screen/uistate/ScreenContext.kt` 里的扩展从上下文取读屏状态。
 
 按品牌、系统皮肤分别适配(开发者选项引导、调试安全开关提示、通话音频提示、系统识别兼容……)统一查设备档案 `DeviceProfile`(`core/device/DeviceProfile.kt`):
@@ -68,16 +69,16 @@
 | `screen/` | 读屏:`uistate/`、`observation/`、`map/`(屏图,§20)、`user/`(用户发来的屏)、`vision/`、`visual/` |
 | `safety/` | `gate/`(确认闸、不可逆判定)、`guard/`(含脚本源码检查 `JsSource`)、`verify/`(核查与来源) |
 | `learn/` | `memory/`、`knowledge/`、`skills/`、`teach/`、`replay/` |
-| `model/` | 模型调用;`chatgpt/`、`oauth/`(账号登录)、`decision/`、`usage/`(用量) |
+| `model/` | 模型调用;`chatgpt/`、`oauth/`(账号登录)、`decision/`、`usage/`(用量);16 位 PCM 与 WAV 的小工具 `Pcm16`(写头、读 WAV、重采样、音量,声音模型和 App 的语音、通话、录音共用) |
 | `device/` | 设备访问;`adb/`、`shell/`(内置手机助手)、`access/`(App 访问名单) |
 | `miniapp/` | 小应用:清单与校验(`MiniAppManifest`、`ManifestCheck`)、每个小应用的版本与库(`MiniAppStore`)、写入与撤销(`ActionEngine`)、数据来源(`Feeds`)、导入导出包(`MiniAppPackage`)、开局索引(`MiniAppIndex`)和 `miniapp_*` 工具 |
 | `frontdesk/` | 前台:陪用户说话、派单、任务板与汇报(§18) |
 | `calls/` | AI 电话能力:`PhoneCallsCapability` 和 `phone_call_*` 工具、电话端口(§19) |
 | `proactive/` | 通知主动学习:筛选、判定、归纳、话题与联系人(§21) |
 | `trigger/` | 定时与条件触发(§10) |
-| `mcp/`、`remote/` | Mika 作为 MCP 服务端给电脑的工具;远程 CLI / MCP 的本机服务、中继客户端与任务接口 |
+| `remote/`、`mcp/` | `remote/`:电脑连接的本机服务、门口、中继客户端、任务服务与 HTTP 接口,以及和协议无关的手机工具(`PhoneTools`);`mcp/`:只做 MCP 的 JSON-RPC 适配(`McpRpc`、`McpEndpoint`)和对外的三件工具(`McpDeskTools`,话经 `remote/ExternalDesk` 交给对话的前台),依赖 `remote/`,反过来不引用 |
 | `search/`、`net/` | 网页搜索服务商;HTTP、代理、本机地址与限流 |
-| `export/` | 对话导出:Markdown、JSON 后端,脱敏与带附件时的 zip 打包(`ExportPackage`) |
+| `export/` | 对话导出:Markdown、JSON 后端,脱敏与带附件时的 zip 打包(`ExportPackage`);警告文案和文档里的时间格式在 `ExportLabels`,各后端共用 |
 | `prompt/` | 提示词加载与人格 |
 | `self/`、`selfcheck/` | Mika 读自己的设置、打开自己页面的工具;兼容性自检 |
 | `workspace/` | 沙箱工作区的路径与文件读写 |
@@ -91,7 +92,7 @@
 | `frontdesk/` | 前台的安卓一侧:每条对话一个前台(`DeskRegistry`)、派单端口、相关记忆、兜底通知(§18) |
 | `task/` | 任务服务、任务中心、手机座位、定时触发、计划页 |
 | `calls/`、`voicecall/` | AI 接打电话;应用内语音通话(§19) |
-| `voice/` | 语音:语音目录、识别与朗读、按住说话;`voice/ondevice/` 是本机离线识别(§16) |
+| `voice/` | 语音:语音目录、识别与朗读、按住说话,要读出来的文字怎么分段(`SpeechSplit.kt`:通话边收边切、朗读整条回答按长度切);`voice/ondevice/` 是本机离线识别(§16) |
 | `channel/` | 远程渠道登记表 `RemoteChannels`、渠道运行时接口 `ChannelRuntime`,以及各渠道共用的保活服务、任务路由、收件规则、网络切换(§2「送达」) |
 | `wechat/`、`telegram/`、`discord/`、`slack/` | 微信渠道,以及 Telegram Bot、Discord Bot、Slack 应用渠道(默认只收私聊,群聊开关打开后也收 @ 它的消息)(§2「送达」「群聊 @」) |
 | `proactive/` | 通知主动学习的监听、判定与归纳(§21) |
@@ -100,20 +101,21 @@
 | `pocket/` | 口袋模式:任务运行时手机被遮挡且环境暗,盖上一层防误触,停下后还遮挡着就锁屏(一直开着,不给开关;手机没有距离、光线传感器时不起作用) |
 | `browser/`、`web/` | 用户用的浏览器;网页接管与网页文件 |
 | `cap/` | 各能力的安卓实现(`phone`、`web`、`sandbox`、`phonedata`、`audio`、`image`、`root`) |
-| `mcp/` | 连接电脑(MCP 服务端)与 MCP 服务器(客户端)的运行时和页面 |
+| `mcp/` | 让 AI 用 Mika(MCP 服务端)与 MCP 服务器(客户端)的运行时和页面 |
 | `miniapp/` | 小应用的安卓一侧(见下) |
 | `memory/`、`skills/`、`knowledge/` | 记忆与个人技能的存储和页面;App 知识、经验路线和屏图的文件存储 |
 | `settings/` | 设置、服务商与密钥、`FeatureFlags` |
 | `media/`、`export/`、`files/`、`backup/` | 图片、音频、视频端口与朗读;对话导出(HTML 后端在 `export/html/`,PDF 经系统打印另存);文件页;备份 |
 | `plugin/` | 插件的安装、登记与页面 |
 | `terminal/` | 用户终端的会话管理(`TerminalHub`,按工作区开 shell,不经模型);页面在 `ui/terminal/` |
-| `takeover/`、`device/` | 接管;锁屏识别与解锁 |
+| `takeover/`、`device/` | 接管;锁屏识别与解锁,设备档案(`DeviceProfiles`),系统组件包名常量(`SystemPackages`) |
 | `self/`、`selfcheck/` | 自身工具的安卓实现;兼容性自检 |
 | `record/` | 运行记录存储与追踪导出 |
 | `about/`、`download/` | 关于与 App 更新;通用的带校验下载器(`VerifiedDownload`)和下载地址白名单(`DownloadUrls`),App 更新和离线语音包共用 |
 | `i18n/` | 界面语言与文字 |
 
 `ui/` 只放全局共用的:`MainActivity`、`Navigation`、`components/`、`theme/`、`viewer/`、`terminal/`(终端页面)、Markdown 渲染。
+顶层的 `MikaApp` 只做容器:进程里共用的服务各建一份。对话页 `ChatViewModel` 的装配在 `chat/ChatAssembly.kt`,聊天里在本机放的音频、视频、朗读和视频封面在 `media/ChatMedia.kt`,启动时清上次进程留下的东西、一次性整理的杂务是 `StartupChores.kt` 里的一张清单,每件在后台各自跑,一件失败不影响别的。
 `miniapp/` 是小应用的安卓一侧:运行时(`MiniApps`,库连接用 `AndroidSqlDb`)、界面页(`MiniAppActivity`,经 `MiniAppBridge` 读写)、数据来源开关(`MiniAppFeeds`)、通知数据来源(`NoticeFeedListener` 监听、`NoticeFeedDispatcher` 分发)、导出导入与目录(`MiniAppTransfer`、`MiniAppMarket`),列表和各页在 `miniapp/ui/`。
 备份(`BackupEngine`)导出前先把各小应用库的 WAL 写回主文件;恢复换文件前关掉全部库连接,换完再重开、按恢复的登记对齐通知监听和计划的闹钟。
 
@@ -212,7 +214,7 @@ token 被拒(401/404,`isRevokedToken`)时和微信凭证失效一样关掉接收
 每次连上后补收离线期间漏掉的主人私信(`DiscordChannel.catchUp`):从收过的消息里编号最大的那条之后取私信历史(`after=`),一次最多 100 条、从紧挨着那条之后开始给(数组从新到旧),给满一页时用这一页最新那条接着 `after=` 往后翻,取完按从旧到新走和实时消息同一个 `handleIncoming`,按消息编号去重;刚配对还没收过消息时不补。
 REST 和长连接都经 `NetProxy` 走用户的代理设置。
 
-`SlackChannel`(`app/slack/`,协议客户端在 `core/cap/slack/`)是第五渠道,形态同 Discord:用户按应用里给的清单自建 Slack 应用,默认只收绑定主人在和应用的私信里发的文字和图片,频道里 @ 它的消息(`app_mention`)要群聊开关打开才收(见下文「群聊 @」);配对同样是在私信里发一次性 `!pair` 配对码。
+`SlackChannel`(`app/slack/`,协议客户端在 `core/cap/slack/`)是第五渠道,形态同 Discord:用户按应用里给的清单自建 Slack 应用,默认只收绑定主人在和应用的私信里发的文字和图片,频道里 @ 它的消息(`app_mention`)要群聊开关打开才收(见下文「群聊 @」);配对同样是在私信里发一次性 `!pair` 配对码(配对码和指令各渠道共用 `core/run/ChannelPairing.kt`)。
 它走 Socket Mode(应用级 token 调 `apps.connections.open` 拿 WebSocket 地址),不需要公网服务器;清单申请的权限是私信用得到的(`im:history` 收私信、`chat:write` 回消息、`files:read`/`files:write` 收发图片)加上频道里收 @ 的 `app_mentions:read`,订阅 `message.im` 和 `app_mention`,并打开 App Home 的 Messages 标签让用户能私信应用。
 每次连上后的第一轮收件先补收离线期间的主人私信(`SlackChannel.catchUp`):从收过的最大 ts 之后取 `conversations.history`(`oldest=`),一次最多 100 条、从新到旧,还有更多(`has_more`)时把这一页最旧那条的 ts 当 `latest` 接着往前翻,取完按从旧到新走和实时事件同一个 `stageIncoming`,按 ts 去重(历史消息没有事件编号);消息列里的回复不在历史接口里,补不到。
 Slack 下发 `disconnect` 或正常关闭时马上重连(配对等待也一样);token 被拒(`invalid_auth`、`token_revoked` 等)同 Discord 处理;Socket Mode 被关显示为连接失败并提示去打开,打开后退避重试自己连上。
@@ -232,14 +234,13 @@ REST 和长连接都经 `NetProxy`。
 新增一个渠道:实现 `ChannelRuntime` 并在 `MikaApp.channels` 加一行;另在设置页入口(`SettingsNavigation`/`SettingsScreen`/`SettingsSearchIndex`)、清单里的保活服务(继承 `ChannelKeepAliveService`)、备份列表里的加密凭证(`BackupEngine`)各加一行。
 `ChannelRuntime` 另有 `sync`(保活服务启动时调,决定继续监听还是停下)和 `setEnabled`(接收开关)。
 
-微信图片收发复用现有工作区附件和任务导出文件：入站图片整批下载、解密并导入后，附件路径与原话先记入 pending，再交任务；出站只发送本任务明确导出的图片，每张图片与文字都有独立的 Outbox 记录。截图工具可用 `savePath` 保存到工作区，再经 `share_file` 交付。图片限额、失败与恢复语义、验证入口见 [微信图片收发](wechat-images.md)。
+微信图片收发复用现有工作区附件和任务导出文件：入站图片整批下载、解密并导入后，附件路径与原话先记入 pending，再交任务；出站只发送本任务明确交给用户的图片(存进「下载」的,或放在对话里的)，每张图片与文字都有独立的 Outbox 记录。截图工具可用 `savePath` 保存到工作区，再经 `share_file` 交付。图片限额、失败与恢复语义、验证入口见 [微信图片收发](wechat-images.md)。
 
-微信任务的自动亮屏与解锁另由 `WechatStore.allowUnlock` 授权,默认关闭;授权独立保存在 `unlock.json`,绑定当前 owner 与 bot,缺失、损坏或账号不符都按关闭处理。
-撤销只删除授权文件,不改消息账本;关闭接收写盘失败时也撤销授权,避免重启恢复可解锁状态。
-关闭接收时不能解锁,解绑或每次扫码重绑都会撤销授权,同账号重绑仍保留消息账本。
-`canUnlock` 每次核对当前绑定、微信渠道、主人与线程映射(Telegram 的 `TelegramStore.allowUnlock`、Discord 的 `DiscordStore.unlockAllowed`、Slack 的 `SlackStore.unlockAllowed` 同理)。
-`taskUnlockAuthorization`(`app/task/TaskUnlockPolicy.kt`)只为定时任务及开跑时已获授权的本人渠道任务提供 `TaskGate` 解锁回调:渠道任务经登记表问来源渠道是否声明 `remoteUnlock`,声明了再由该渠道的 `canUnlock` 核对;其他来源、不支持解锁的渠道或未授权任务仍等手动解锁。
-渠道回调在实际解锁时动态复核授权,不会沿用已撤销的权限。
+渠道任务能不能自动亮屏解锁不再按渠道单设开关,只看 设置 › 手机操作 的「亮屏和解锁」(`DeviceAccessSettings.enabled`,所有来源共用);旧版微信的独立授权文件 `unlock.json` 启动时删掉。
+关闭接收时不能解锁;关闭接收先在内存里生效,落盘失败也立刻停止接收和解锁。
+`canUnlock` 每次核对当前绑定、渠道、主人与私聊线程(Telegram、Discord、Slack 的 `canUnlock` 同理),群消息永远不解锁。
+`taskUnlockAuthorization`(`app/task/TaskUnlockPolicy.kt`)为定时任务,以及「亮屏和解锁」开着时的界面任务、电脑任务(MCP)和本人渠道任务提供 `TaskGate` 解锁回调:渠道任务经登记表问来源渠道是否声明 `remoteUnlock`,声明了再由该渠道的 `canUnlock` 核对;其他来源、不支持解锁的渠道或开关关着时仍等手动解锁。
+回调在实际解锁时动态复核开关和渠道授权,不会沿用已撤销的权限。
 此开关不修改 `DeviceAccessSettings.enabled` 或锁屏凭据,仍须满足已有本机设备访问许可,也不改变 `RunOrigin.Channel` 及付款、接管规则。
 
 ### 进程重启后
@@ -252,11 +253,10 @@ REST 和长连接都经 `NetProxy`。
   任务没了之后,它等用户时发的「需要你」通知(带「回复」「同意」「我来处理」等按钮)一并撤掉(`TaskService.clearStaleAttention`,两个时机:进程里第一次做运行善后时由 `RunRecovery.recover()` 调,App 启动、任务服务启动都经过它;任务服务销毁时):进程或任务服务没了就轮不到任务自己收尾,留着的话任务已经不在,按钮点了没有反应,会让人以为任务还在等自己;同一频道上的回锁提醒不撤。约定是这个频道上带按钮的通知都属于在等用户的运行,进程重启时一律当残留撤。
   **从不从中间续跑**:屏幕状态回不去。
 - `TaskRecovery`(`app/task/TaskRecovery.kt`,App 启动时运行)恢复的是系统状态而不是运行:任务期间静音的 App 恢复声音,任务借用过的剪贴板还给用户,任务期间关掉的系统动画还原。
-- **干活时关系统动画**(`FeatureFlags.animationsOffInTasks`,Mika 内部定为不关、不给调,代码留着;`app/task/AnimationHold.kt`。
-  系统动画整台手机共用,任务在后台屏上跑时用户还在用手机,打开后用户自己切页面也没有动画,所以要用户自己选):用到手机的任务接上手机后,把窗口、过渡、动画时长三项缩放设成 0,页面切换不用等动画播完。
-  改之前先把原值同步写进 `TaskRecovery` 的记录;几个任务同时跑时共用一份原值,最后一个用手机的任务收尾时(`releaseAnimations`,和开工登记同一把锁)才还原;进程被杀、助手断开时由下次开工或启动时的恢复还原。
-  有 WRITE_SECURE_SETTINGS(内置助手授过)时在本进程里直接写,助手断了也还原得了,否则经助手跑 `settings` 命令;用户本来就全关着的不记、不动,任务期间用户自己改过的不覆盖。
-  Mika 自己的界面(`ui/theme/Theme.kt` 的 `animationsOff`)按用户原来的设置决定要不要动效,不跟着临时的 0 走。
+- **系统动画只还原、不再关**(`app/task/AnimationHold.kt`):系统动画整台手机共用,任务在后台屏上跑时用户还在用手机,所以任务不再把动画关掉。
+  旧版本关动画前把窗口、过渡、动画时长三项原值写进了 `TaskRecovery` 的记录;这一侧还留着:用手机的任务收尾时(`releaseAnimations`)、下次开工或启动时的恢复按记录还原,还原完清掉记录。
+  有 WRITE_SECURE_SETTINGS(内置助手授过)时在本进程里直接写,否则经助手跑 `settings` 命令;用户在这期间自己改过的不覆盖。
+  记录还在时 Mika 自己的界面(`ui/theme/Theme.kt` 的 `animationsOff`)按记录里的原值决定要不要动效。
 - 子任务记录在加载时把 Running 改为 Unknown,不重跑(`app/task/FileChildRunStore.kt`)。
 - 定时任务窗口的处理见 §10。
 
@@ -270,7 +270,7 @@ REST 和长连接都经 `NetProxy`。
 | `RetryPolicy` | 429、5xx、断网有限重试(最多 3 次,指数退避,每个任务总等待有上限) |
 | `ToolDispatcher` | 按名找工具、持有证据账本、拼各能力的提示词段落 |
 | `TurnPolicy` | 进度检查(仅有步数上限时)、空回复或被截断时提醒一次、工具调用漏成文字时退回一次、该跟进时提醒一次、回答换了语言时退回一次、最后一轮只给 `end_not_done`(仅有步数上限时) |
-| `StopRules` | 什么时候结束:放弃、守卫叫停(重复同一动作、没有进展、反复读、失败太多、沙箱打转)、模型失败、步数用完(仅有步数上限时) |
+| `StopRules` | 什么时候结束:放弃、守卫叫停(按守卫码 `GuardCode` 穷尽对应:动作没有效果、回到同一界面或兜圈、反复读、失败太多、沙箱打转;同一动作重复本身不算停滞)、模型失败、步数用完(仅有步数上限时) |
 | `BatchRunner` | `do_steps`:一次给 1–20 个已知动作,逐个执行、逐个核对;一步可带等待条件(`expect` 出现、`expect_gone` 消失、`expect_app` 前台 App 或页面地址、`wait_stable: true` 界面稳定,`timeout_s` 默认 8 秒、最多 20 秒),做完由代码读屏等到成立再做下一步,不再为「还在加载」问模型;弹框、别的包的窗口盖上来、换了 App 时提前停,结果里写 `wait`(`met`、`stopped`、`waited_ms`)。等待本身在 `core/screen/uistate/UntilWait.kt`,手机、网页共用,经端口的 `awaitChange`(无障碍事件 / 页面变动)醒来;等的时间在运行小结里算等待,不算操作 |
 | `StuckAdvice` | 卡住时在工具结果里加建议;第二次卡住提示可以放弃 |
 | `NoticePolicy` | 看完一个界面后决定要不要补给模型对应 App/网站的知识 |
@@ -278,7 +278,7 @@ REST 和长连接都经 `NetProxy`。
 | `RouteReplay` | 「照着上次的做法做」(一直开,评测可关)时,在第一次调模型前回放匹配的成功路线(见 §9) |
 | `UserExchange` | 追问、确认、接管这三种要用户参与的交互 |
 
-步数上限不设:`FeatureFlags.taskStepLimit` 固定返回 null(Mika 内部定的,设置里不放出来,以前存过的不再读)。
+步数上限不设:主任务的 `RunSpec.stepBudget` 不传(Mika 内部定的,设置里不放出来,以前存过的不再读)。
 `TaskRun` 开工时读一次,放进 `RunSpec.stepBudget`,再作为 `AgentLoop` 的 `maxSteps`(评测的 `EvalHooks.maxSteps` 优先;都没有时是 `AgentLoop.UNLIMITED_STEPS`);中途改设置只管之后开工的任务,任务被打断后不会接着跑,也就不会换上新值。
 有上限时:守卫按它分级(`OperationGuards(maxSteps)`,回到同一状态、兜圈、一直没有新状态这三种叫停的门槛按上限的一部分算,见 `GuardRules.lateStop`;不限制时这几级叫停不会到),走到一半和四分之三时提醒进度(上限不少于 10 步时),步数用完后再给最后一轮收尾(只给 `end_not_done`,记作第上限加一步),收尾也没答出就以 `FailKind.StepLimit` 结束。
 开始事件记下这次的上限(`RunEvent.TaskStarted.stepLimit`,不限制不写,概要里也有),运行详情页据此显示「用了几步 / 上限」(收尾那一轮不算,不超过上限);不限制时不显示这一行。
@@ -309,12 +309,12 @@ REST 和长连接都经 `NetProxy`。
 
 ## 4. 唯一执行入口与工具
 
-- **唯一入口**:所有改变外部世界的动作都经 `ActionExecutor`(`core/action/ActionExecutor.kt`)。`ToolDispatcher.execute` 要一个 `ActionPass`(`core/tool/ActionPass.kt`),它的构造函数是 internal,只有 `ActionExecutor` 能造,从编译层面杜绝绕过;只读调用走 `executeRead`,不是只读的会被拒绝。执行顺序固定:守卫 → 锁屏检查 → 不可逆动作检查与同意 → 执行 → 动作后核对 → 记录。
+- **唯一入口**:所有改变外部世界的动作都经 `ActionExecutor`(`core/action/ActionExecutor.kt`)。`ToolDispatcher.execute` 要一个 `ActionPass`(`core/tool/ActionPass.kt`),它的构造函数是 internal,只有 `ActionExecutor` 能造,从编译层面杜绝绕过;只读调用走 `executeRead`,不是只读的会被拒绝。执行顺序固定:守卫已叫停就不做 → 锁屏检查 → 不可逆动作检查与同意 → 执行 → 动作后核对 → 记录。
 - **对外动作之间的间隔**(`core/action/OutwardPacing.kt` 纯逻辑,`ActionExecutor` 照它等):不可逆判定认出的发送、提交(含一点就联系别人、投申请的按钮,如「立即沟通」「打招呼」「投递」「Say hi」「Easy Apply」)在同一网站(按可注册域名)或 App(按包名)里连着做时,只在操作节奏选了比「快」慢的档位(标准、像人,含按应用覆盖;网站跟随全局档位)的地方隔开(`AppPacePlan.outwardPacing`),默认「快」两次之间不另等;隔开时第一次不等,之后和上一次至少隔 8–20 秒随机的一段,最近 30 分钟里做得越多上下限各加 0.5 / 1 秒,至多 30 秒;从上一次做完算起,中间读页面、想下一步的时间算在内,换不换页都算(换页的停留另由网页的节奏管)。
   手机、网页同一个判定、同一套间隔;自主执行时判定照样跑来认对外动作(按模型手里那一屏,不另读屏),只是不拦。
   等在判定之后、动作开始之前,任务还能取消;等了多久记进这次调用的 `waitMs`,不算进操作用时。
   只由 App 的任务装上(`AgentLoop(outwardPacing = …)`),核心测试默认不等。
-- **这一步谁发起**:`Origin`(`core/action/Origin.kt`)= Model / Batch / Script / Replay / McpTool,各有策略(能否用用户的同意放行付款、遇到守卫警告是否停)。复合工具(一次多步、沙箱里的 `mika phone`、网页脚本)内部的每个动作经 `SubActions`(`core/tool/SubActions.kt`)回到同一个入口,和单步工具同一条执行、记录路径。
+- **这一步谁发起**:`Origin`(`core/action/Origin.kt`)= Model / Batch / Script / Replay / McpTool,各有策略(能否用用户的同意放行付款、找不到目标时做不做、读的计数是否单独算等)。复合工具(一次多步、沙箱里的 `mika phone`、网页脚本)内部的每个动作经 `SubActions`(`core/tool/SubActions.kt`)回到同一个入口,和单步工具同一条执行、记录路径。
 - **工具声明**:每个工具一个类,实现 `AgentTool`(`core/tool/AgentTool.kt`),声明自己的动词、风险(Read / Write / External)、所属能力、能否进一次多步、能否进经验路线、并发方式等;代码按这些属性办事,不写死工具名。`ToolRegistry` 按任务筛出可用工具,一个任务内工具定义冻结不变。
 - **工具分两层,用到才展开**(`core/tool/ToolGroups.kt`、`ToolDispatcher.offeredNow`):一直都在的是通用工具(问用户、没办成就结束、等待、知识与技能、记忆、定时、子任务……)和不收的能力(MCP);手机、网页、沙箱各是一组(`Capability.folds`),开局只给入口工具(`AgentTool.entry`),用 `prompts/entries/<工具名>.md` 的短说明:`phone_launch_app`、`web_navigate`、`run_command` 调用后展开它那一组(`Entry.Opens`),`phone_list_apps`、`web_read_page`(读一个网址的正文)单用就够,不展开(`Entry.Alone`)。
   不靠屏幕也能用的工具(`offScreen`)在组收着时也得让模型知道有它:要么自己是入口(如手机安卓 shell 的 `phone_system_command`,不然模型会拿沙箱的 `run_command` 去跑 `pm`、`settings`),要么在同组入口的短说明里点名(`ToolGroupsTest.offScreenToolsAreNamedWhileTheirGroupIsFolded` 钉着)。
@@ -334,7 +334,7 @@ REST 和长连接都经 `NetProxy`。
   审批结论都记进运行记录(`RunEvent.Approval`,对外的、花钱的和没放行的),核查据此知道任务做过对外的事。
   没有审批档位,也没有任务内、长期授权。
 - **先问的几步**:没有「自主模式」,每个任务都装 `confirmations = ConfirmationGate()`、`approvals = ApprovalSettings.ASK`(`RunToolStage`、`RunAgentStage`,子任务也一样),花钱的一步被拦成 `confirmation_required`,下单一类由模型调 `request_confirmation`(必须写出屏上的金额,写不出金额的申请直接退回、不交给用户),用户在对话页的卡片、悬浮胶囊的卡片或通知上回答(只同意这一次 / 不同意;工具声明要问、不花钱的(`Risk.taskWide`,含打电话、卸载、清数据;付款和只在付款时问的 `request_confirmation` 不给)另有「本次任务内都允许」(`ConfirmChoice.Task`):`ConfirmationGate` 记下这一类(`SameKind`:动作、App 或能力、对象,不含内容),本任务里同类的下一步 `ConfirmDecision` 直接放行(这时不另留一次性同意;拨号的对象是号码),任务开始和结束时随 `reset` 清掉),回答经 `TaskService` → `TaskRun.confirm` → `RunInbox` 交给循环。
-  以前设置里有「自主模式」开关(连付款也不问),已去掉;以前打开过的升级后也按先问(旧的 `approvals.json` 不再读)。core 里 `autonomous` 参数还在,只有电脑经 MCP 起的 `McpServer` 自己用。
+  以前设置里有「自主模式」开关(连付款也不问),已去掉;以前打开过的升级后也按先问(旧的 `approvals.json` 不再读)。core 里 `autonomous` 参数还在,生产里没有调用方打开,只有测试用。
   定时任务这类无人在场的运行遇到花钱的一步不暂停等人:执行入口直接拒绝(`approval_unavailable`);遇到拨号、重置清空在机主的绑定渠道里问,没有渠道才拒绝;模型照实说没做成哪一步,别的照常做完,结果照常通知。电脑经 CLI / MCP 交来的任务,付款这一步永远不做(见「电脑连接」一节);子任务只读,花钱的一步一律拒绝。
 - **小应用**(`core/miniapp/MiniAppTools.kt`,除条件检查外的任务都装):`miniapp` 一组收着时只给入口 `miniapp_open`(列出用户的小应用),用到时展开 `miniapp_query`(只读 SQL)、`miniapp_run`(按清单里的动作写)、`miniapp_undo`(撤销一批写入)、`miniapp_save`(新建、改小应用,存成新版本);绑定了小应用的对话、话里提到某个小应用的名字、数据来源排的运行开局就展开(`MiniAppCapability.preload`)。
   前台对话和它派活开的子对话算同一个对话:小应用绑在建它的子对话上,同一个前台对话里后来开的子对话(「改一改」后用户说的话)也按绑定的对话开局(`MiniApps.boundInDesk`)。
@@ -392,7 +392,7 @@ REST 和长连接都经 `NetProxy`。
 ## 8. 并行
 
 不同对话的任务可以同时进行;操作 App 的任务各用一块虚拟屏,占一个手机座位(`app/task/PhoneSeats.kt`,登记处持有),只聊天、查网页、用沙箱的任务不占。
-座位数由 `ParallelCapability.detect`(`app/task/ParallelCapability.kt`)按设备和 `FeatureFlags.parallelMax`(Mika 内部定为 2,设置里不放出来)决定:安卓 14 以下或低内存设备只有 1 个。
+座位数由 `ParallelCapability.detect`(`app/task/ParallelCapability.kt`)按设备和 `ParallelCapability.DEFAULT_MAX`(Mika 内部定为 2,设置里不放出来)决定:安卓 14 以下或低内存设备只有 1 个。
 任务第一次要接手机时取座位,一直留到任务收尾(等用户回答、等接手时不放);没座位时先等先得、不设超时,状态写「等「某对话」用完手机」,可取消、暂停。
 真正独占的是同一个 App、主屏接管和剪贴板,由 `ResourceScheduler`(`app/task/ResourceScheduler.kt`)统一协调:同一个 App 同时只归一个任务,接管排队,剪贴板加锁,网页标签页有总预算。
 
@@ -406,6 +406,7 @@ REST 和长连接都经 `NetProxy`。
 ## 9. 经验回放
 
 成功路线可记录下来,同类任务直接回放、每步轻量核对、不调模型,对不上就交还模型(`core/learn/replay/`,回放的动作以 `Origin.Replay` 经唯一入口执行)。
+运行参数 `RunSpec.replay` 为 false 时这次不回放、一开始就交给模型:产品路径一律回放,只有评测强制网页渠道的题由评测跑器经 `EvalHooks.skipReplay` 关掉(路线只记手机上的做法);目标里怎么说不影响。
 同一步连续两次对不上,路线自动停用(`RouteReplay.ROUTE_MISSES_TO_DISABLE`);路线由 Mika 自己记、自己用、自己停用,界面上不列、不提示,之后换条路径办成,新路线按模板顶掉停用的那条(`RouteStore.putReplacing`)。只有路线本身对不上才计数(动作前的页面与记录不符、找不到目标、动作后没有出现预期的变化);
 因为环境原因那一步没执行或没能判断的不算(用户正在用这个 App、别的任务占着它、用户中途接管、读不到屏、动作前那一页还在变,见 `ReplayOutcome.Diverged.blocked`),单独计数:同一步连续 `RouteReplay.ROUTE_BLOCKED_TO_DISABLE` 次也停用,一直在动的页面、一直读不到屏的路线不再每次白跑。
 读屏时页面还在变、核对又没对上,先等它稳定(`ToolDispatcher.settle`)重读一次再核对。
@@ -439,7 +440,7 @@ REST 和长连接都经 `NetProxy`。
   设备时区记在 `triggers` 里(`TriggerRuntime.syncTimeZone`):改时区时、App 启动时(关着时改了时区也补上;第一次只记下当前的)和记下的比,变了就把跟随旧设备时区的当地时间计划改到新时区重算(`TriggerEngine.rezone`),明确钉了别的时区的不动。
 - **小应用数据来源**:定时、网页条件类的数据来源打开时排一条普通计划(`MiniAppFeeds`),`TriggerDefinition` 的 `miniappId`、`miniappFeed` 记下是哪个小应用的哪条数据来源;关掉数据来源、删除小应用、换了版本时按这两项撤掉或重排。通知类不排计划,由通知分发写进小应用。计划文件和小应用登记在同一份备份里,恢复后编号仍对得上。
 - **结果回原对话**:到点的任务就在创建它的对话里运行,结果、提醒和失败说明都写回那个对话,通知点开就是它。
-- **运行时长与连续失败**:定时任务最长运行时间(`FeatureFlags.triggerRunMinutes`,Mika 内部定为不限制,设置里不放出来):定时触发的运行(含条件检查)跑过这个时间就停下,结局记 `FailKind.TimeLimit`,和 Token 预算用完一样不算进技能灵不灵。
+- **运行时长与连续失败**:定时任务不限运行时长(Mika 内部定的,设置里不放出来)。
   结果通知发出前按这个计划自己的时段记录往前数接连失败了几次(`failureStreakBefore`,送达过或结果不明就停,条件没满足而跳过的不算),连上这次到 3 次及以上时通知标题写明「已连续失败 N 次」,正文末尾提醒可以去定时任务页暂停或修改。
 - **熄屏执行**:系统闹钟是 `setExactAndAllowWhileIdle`(没有精确闹钟授权时退回 `setAndAllowWhileIdle`,安卓 12 起这种闹钟可能起不了前台服务,起不了就按启动失败照实告知),闹钟广播 `goAsync` 期间系统撑着 CPU;派发方 `TaskService.startTrigger` 先拿 `TriggerHandoffWake`(进程一把 PARTIAL 锁,60 秒上限),服务处理完这次启动(开跑或排队)就放开。
   任务开跑当场拿自己那份 CPU 锁(`TaskService.cpuWake`,`SharedWakeLock` 分份;`KeepAwake(keepThroughEnd = true)` 按任务状态拿放:等你处理过了宽限就放开,终态后撑到结果送达、任务协程结束);工作流认领步骤到交给任务之间另持一份。
@@ -448,7 +449,7 @@ REST 和长连接都经 `NetProxy`。
 - **进程中途被杀**:提醒重新送达(按编号去重);那次还没登记(账本里只剩派发前的交接记录)或只是排着队、一次都没开始执行的任务不当成结果不明,也不提示用户去核实,按原来的时段重新派发,当它还在排队(进程重启和任务服务销毁两条路一样,都由 `RunStore.interruptUnfinished` 统一留下这种运行;派不出去时按「未能启动」交代,窗口记 Failed,不留在进行中);其他已认领的窗口标为结果不明,在原对话里说明并通知「Mika 不会自动重复操作」。
 - **定时任务页**(`app/task/ui/PlansScreen.kt`):不分段,两张卡:开着的(含正在跑的)在上,关着的和跑完没成功的一次性任务在下(分法见 `planSection`),拨开关只在原地变、不跳走。每条三行:做什么;什么时候(`planRepeatText`:「每天 08:00」「每 30 分钟」「今天 19:00 · 一次」,时区和手机不同才写);上次结果(今天、明天直接写;跳过的分「还没到条件」「条件未变化」「冷却期内」,那次检查记下了值时一起显示)。不标来源、不另写「下次」。点一行升起操作面板:看对话、执行记录、立即执行、编辑、复制一份、删除；右上角可以直接新建。
   编辑器(`PlanEditorDialog`,草稿 `PlanDraft` 是唯一真源)不用打字:日期、钟点走选择器(`PlanTimePicker.kt`,12/24 小时制跟系统设置,上午/下午的写法和位置跟界面语言,钟点格式由 `PlanTimeFormat.timePattern` 从语言的短时间格式换算),每天/每周可加多个钟点,快捷时间从点下的那一刻算;时间下面一句写什么时候运行(几小时后);条件、运行时段(任意时间 / 自定义,自定义用钟点选择器、跟这条任务的时区;DeepSeek 半价时段不再给新任务选,以前设过的照旧显示和执行)、时区、空闲时再运行、允许直接拨打一个号码收在「更多选项」里,用过其中哪项打开时直接展开;编辑器里没有启用开关,新建和复制出来的都是开着的。时区选择(`PlanTimezonePicker.kt`)按界面语言显示城市名,本地化名字在后台建一次索引,可按城市、编号或偏移(「+8」「GMT+5:30」)搜。
-  熄屏、锁屏时能不能干活是所有任务的事,设置在 设置 › 手机操作 的「熄屏和锁屏时」一组(`ScreenOffSetup.kt`):锁屏时自动解锁(本机开关和锁屏凭据合成一行,开着时凭据状态写在副标题、点这一行存或换;`DeviceAccessSection` 只画行,凭据编辑框开了 `SecureFlagPolicy.SecureOn`);电池、精确闹钟是系统权限,在 设置 › 权限(`PermissionsScreen`,状态读在 `SystemPermissions`)里开,这一组只在电池受限、闹钟没开时出一行提示,点了跳到权限页那一行;安卓 12 以下手机操作用不了,这一组照样显示。
+  熄屏、锁屏时能不能干活是所有任务的事,设置在 设置 › 手机操作 的「熄屏和锁屏时」一组(`ScreenOffSetup.kt`):亮屏和解锁(所有来源共用的一个开关,和锁屏凭据合成一行,开着时凭据状态写在副标题、点这一行存或换;`DeviceAccessSection` 只画行,凭据编辑框开了 `SecureFlagPolicy.SecureOn`);电池、精确闹钟是系统权限,在 设置 › 权限(`PermissionsScreen`,状态读在 `SystemPermissions`)里开,这一组只在电池受限、闹钟没开时出一行提示,点了跳到权限页那一行;安卓 12 以下手机操作用不了,这一组照样显示。
   定时任务页底只在有要处理的项时出一行「熄屏时可能不准时 · N 项要处理」(精确闹钟没开、电池受限、解锁要补凭据或被停用;解锁判断与 `RunPhoneStage` 实际走的分流一致),点了经 `SettingsScreen` 的 `openPage` / `openFocus` 打开手机操作并亮出这一组。
 
 ## 11. 知识与技能
@@ -624,7 +625,7 @@ REST 和长连接都经 `NetProxy`。
     设置改了 `NetProxyStore` 调 `NetProxy.changed()`:重新解析、清掉各客户端的空闲连接(正在进行的请求照旧走完)。
   - 账号密码:HTTP 代理由 `NetProxy.authenticator`(OkHttp 的 `proxyAuthenticator`)在代理回 407 时、以及建 https 隧道前带上 `Proxy-Authorization: Basic`;同一请求带过还被拒就不再试。SOCKS 代理只能经全进程一个的 `java.net.Authenticator` 给:`MikaApp` 启动时装上 `NetProxy.socksAuthenticator`,它只回答协议是 SOCKS、主机端口都对上当前代理的询问,别的一律不答。
   - 报错:`HttpSupport` 连接失败时,走了代理的请求按 `NetProxy.classify` 归类成 `ModelError.Proxy`(`ProxyFailure.Unreachable`:拒绝连接、找不到代理主机、连接超时、建隧道失败、SOCKS 握手出错;`ProxyFailure.AuthFailed`:代理拒了账号密码),HTTP 407 也算后者;读回复时断了之类照旧是 `Network`。
-    `userReason`、试调用(`ModelSetupViewModel.proxyReason`)、列模型(`ListFailure.ProxyUnreachable` / `ListFailure.ProxyAuth`)都说是代理的问题,不说成 Key 或模型不对;连不上可重试,账号密码不对不重试,也不停用模型。
+    任务失败说明(`FailureCode.of` → `FailureTexts`)、试调用(`ModelSetupViewModel.proxyReason`)、列模型(`ListFailure.ProxyUnreachable` / `ListFailure.ProxyAuth`)都说是代理的问题,不说成 Key 或模型不对;连不上可重试,账号密码不对不重试,也不停用模型。
   - 更新下载:系统下载服务(`DownloadManager`)不走 App 的代理,所以设了代理时 `ApkUpdater` 改由 `ProxiedApkDownload` 经代理在进程里下(先写 `.part`,完整了再改名;进程被杀算失败,重试即可),装的时候经 `UpdateFilesProvider` 给系统安装器只读地址;校验和以前一样。
   - 内置浏览器(`cap/web/WebProxy.kt`):WebView 支持 `PROXY_OVERRIDE` 时经 androidx.webkit 的 `ProxyController` 给本进程所有 WebView 设上同一个代理,直连规则是 `LocalHosts.BYPASS_RULES` 加简单主机名;HTTP 代理要账号密码时 `WebTab.onReceivedHttpAuthRequest` 只回答当前代理的主机(每个标签的每次主文档加载至多 3 次,下次导航或刷新重新计数)。
     WebView 不支持、或代理是带账号密码的 SOCKS(内核不支持 SOCKS 认证)时浏览器直连,设置页那一行写明。
@@ -645,8 +646,7 @@ REST 和长连接都经 `NetProxy`。
   上手时服务商在前、没有服务商时添加表单直接摊在页面上,底部「下一步」选好主模型才可点;设置里用途在前,没有底部按钮,改动当场生效。
   添加服务商选预设或自定义、填 Key 后「测试并保存」:先列一次模型,列得出(或服务不提供列表)后再试一次真调用——按 `ModelOptions.candidates` 的先后(这家自己的模型在前:模型名或显示名里有预设的 `ProviderPreset.familyTokens`,如通义千问的 qwen;再是列表明说能调用工具的;自家的同一档里按模型名里的版本新的在前(`settings/ModelOptions.kt` 的 `ModelVersion`:`x-3.1-pro`、`qwen3`、`claude-4-5`、`4o` 这类版本号,b / k 结尾的参数量、上下文长度不算;同版本正式版在前,`latest` 别名其次,`preview` / `exp` / `beta` 等在后;同一档里没写日期的在前,再按 `-2025-08-07`、`-0827` 这类日期新的在前;读不出版本的排在读得出的后面;不评 flash、pro、lite 哪档好,同版本照列表顺序;别家的模型不按版本排——服务商列表常常老模型在前,老模型可能已下线);其余照列表顺序;明说不会调用工具的、像向量 / 重排 / 语音 / 画图的不试——列表的 `type`、输出模态写明了照它(`ListedModel.chat`),没写看模型名里的词;一个候选都没有就试第一个)给模型一个无参数的工具 `get_time`、请它调用,回复上限 1024 个 token(够一次工具调用连同先想一想的模型的思考;Messages、generateContent 给;Chat Completions 不给,`max_tokens` 和 `max_completion_tokens` 各家认的不同,给错整个请求被拒;Responses 也不给,ChatGPT 套餐那条路不收 `max_output_tokens`),和真实任务走同一条建模型的路(`ProviderStore.probe` 用同一个 `modelFactory`,请求头、会话号照带,会话号用新的),最多等 20 秒(用 ChatGPT 登录不走这张表单,不试:登录本身就核对过了);Key 不对、少了服务商要的请求头在这里就露出来,服务端的报错原样显示、不存。
   `ProviderStore.probe` 回 `ProbeResult`:回了工具调用(`ToolCalled`)算通过;只回了话(`NoToolCall`)说明接口通、这个模型却不会调用工具。
-  没通过、是那个模型自己的问题(只回了话,或适配器给出 `ModelError.ModelNotAvailable` 这个账号没开通或没权限、`ModelNotFound`、`ToolsUnsupported`)时接着试下一个候选,至多 3 个(`ModelSetupViewModel.PROBE_CANDIDATES`):通过的存为主模型,页面在服务商列表下说一句先试的哪些没通过(`ModelSetupUi.probeNote`);都没通过照样存下服务商(Key 已证明是对的)、不定主模型,说第一个为什么没通过、试了哪些,下面一个「选主模型」,这家记在 `ModelSetupUi.pickToProbe`,在它里面选主模型时先试调用(`ModelSetupUi.probeBeforePick` → `pickManual`),不通在那家下面说原因、不选;再测试或选好主模型时收起。
-  第一个就因为别的原因失败(Key、网络、地址、超时、服务端出错)不存;之后的候选因为别的原因失败就不再试,按都没通过处理。
+  主模型只试一个(手填了模型名的用它,否则按上面的先后取第一个,即 `ModelOptions.defaultMain`;列表里写明 Mika 调不了的手填名不试),列模型这一步已经证明 Key 和地址是对的,所以试调用没通过时照样存下服务商和列表、不定主模型:页面在服务商列表下说为什么没通过(`ModelSetupUi.probeNote`),下面一个「选主模型」,这家记在 `ModelSetupUi.pickToProbe`;在它里面选主模型同样先试调用(从列表选走 `pick`,手填走 `pickManual`,主模型都经 `verifyMain`),不通在那家下面说原因、不选;再测试或选好主模型时收起。
   适配器认「这个模型不行」用同一个 `core/model/ModelAccessErrors.kt`:HTTP 400 / 403 / 404 的报错内容里有不支持工具(「does not support tools」…)、这个账号用不了(「not activated」「not authorized to access this model」「does not have access to the model」「Model.AccessDenied」「未开通」「无权限」…,带上服务端原话)、没有这个模型(400 / 403 里的「model_not_found」「model not exist」「not found for API version」…,带上 JSON 报错里的原话)这几类说法时分别给出 `ToolsUnsupported`、`ModelNotAvailable`、`ModelNotFound`,模型已下线(「no longer available」「has been retired」「model … is deprecated」「已下线」…)也算 `ModelNotAvailable`、带原话;HTTP 429 只有说这个账号在这个模型上额度为零(「limit: 0」「"quotaValue": "0"」「doesn't have a free quota tier」)时算 `ModelNotAvailable`(等也没用,换模型才行,试调用接着试下一个),别的 429 照旧是限流或额度用完;其余照各适配器按状态码处理,401 一律是 Key 的问题,404 给出 `ModelNotFound`,同样带上 JSON 报错里的原话(不是 JSON 的不带)。
   没列出模型(列表接口不存在,或列出来是空的)时不直接存:表单要一个模型名(`AddForm.noList`,输入框的例子按接口类型,`ModelSetupCopy.modelExample`),再测试就用它试调用,通了存成不提供列表的服务商并拿它当主模型,不通不存。
   表单上随时有「手动填写模型名」(`AddForm.manual`,列模型出错且没手填时自动展开):填了(`AddForm.typedModel`)就只试这一个,列表列得出(有没有它)、列不出、出了别的错(Key 不对、5xx、回的不是 JSON)都照样试,试调用的结论说了算,通了连同列得出的列表一起存;列表里没有的记进 `Provider.typedModels`(随服务商存下,刷新列表不丢,`ModelOptions.ofProvider` 照样列出、`ModelOption.typed` 标「手填」);没手填时列模型出错照旧说原因(Key 不对就说 Key 不对)、不存;试调用回 404 时适配器给出 `ModelError.ModelNotFound(model)`,表单说清是哪个模型、模型名大概长什么样,自定义的还说地址或接口类型可能填错了。
@@ -656,7 +656,7 @@ REST 和长连接都经 `NetProxy`。
   连上第一家且还没有主模型时自动选它的一个模型。
   选用途页(在 `app/settings/ui/models/ModelsScreen.kt`)看图顶上有「用主模型」「不用」、轻量顶上有「用主模型」,下面按服务商分组列全部模型(多时可按名字筛),标签只作参考、不过滤不置灰,每家下面都能手填模型名(不提供列表的、列表里没有要的),手填的先试调用(`ModelSetupViewModel.pickManual`,主模型还要会调用工具),通了才选上、记为核实过(列表里没有的也记为手填),不通在那家下面说原因;其余点一下即生效并返回。
   不提供列表的服务商里在用、却没核实过的模型(`ModelSetupUi.unverified`),服务商那一行提醒「没测试通过」,详情页有「重新测试」(`ModelSetupViewModel.retest`)。
-  任务里模型调用 404 时,失败原因写明哪个模型不存在、去设置 › 模型检查模型名或改用对应的预设;服务端 JSON 报错里有原话时不断定模型不存在,改为照引原话(「服务端回复：…」)、说可能是模型名不对或服务那边暂时不可用,再给同样的检查建议(引在句中的原话去掉末尾一个句号,ChatGPT 额度、订阅档位两种的「服务端说明」也一样);这个账号用不了的模型写明是哪个、去设置 › 模型换一个或到服务商后台开通;不支持工具的写明换一个会调用工具的(`core/agent/StopRules.kt` 的 `userReason`;这几种轻量模型遇到了,本任务余下的步都用主模型)。
+  任务里模型调用 404 时,失败原因写明哪个模型不存在、去设置 › 模型检查模型名或改用对应的预设;服务端 JSON 报错里有原话时不断定模型不存在,改为照引原话(「服务端回复：…」)、说可能是模型名不对或服务那边暂时不可用,再给同样的检查建议(引在句中的原话去掉末尾一个句号,ChatGPT 额度、订阅档位两种的「服务端说明」也一样);这个账号用不了的模型写明是哪个、去设置 › 模型换一个或到服务商后台开通;不支持工具的写明换一个会调用工具的(`core/agent/FailureCode.kt` 的 `FailureCode.of` 与 `FailureTexts`;这几种轻量模型遇到了,本任务余下的步都用主模型)。
   服务商详情(同一文件)是连接(状态、接口、地址、Key 可更换)、最多三个模型(在用的在前,标着给哪个用途干活)和「查看全部 N 个模型」、删除(删除前说清哪些用途要重新选);「全部模型」页搜索框固定在顶上,右上角刷新重新列一次。
   点任一模型从底部弹出「用作」主模型 / 看图模型 / 轻量模型,和选用途页走同一个操作。
   三个用途的名字、做什么和说明只在 `ModelsCopy` 里写一次。
@@ -672,29 +672,29 @@ REST 和长连接都经 `NetProxy`。
   服务商删了历史还在,用记账时的名字加「（已删除）」。
   用途只作为存储的一个维度,界面上不分用途;用量页不显示价钱(任务的费用估算见下一条)。
   设置 › 模型 ›「Token 用量」进入独立页面(`Route.Usage`、`app/settings/ui/UsageScreen.kt`,没有下一层):时间(24 小时 / 7 天 / 30 天 / 90 天 / 自定义,下面一行写实际范围,自定义的带「改日期」)、总用量卡(始终是全部服务商:大数字、输入 / 输出 / 缓存命中 / 调用次数),然后三张图——「用量趋势」(按服务商叠起来的柱子,图例、两条虚线网格和右侧刻度,点一根看这一格的合计和各家用量)、「按服务商」横条排行(用量和占比,点一家选中、再点取消,选中时别家变淡、趋势图里别家淡到四分之一)、「按模型」横条排行(上面一排胶囊和服务商排行是同一个选择;选了只列这家的模型,横条是它服务商的颜色,占比按这一排算);页脚写没报用量的次数和「数字以服务商返回的为准」。
-- **费用估算**(`core/model/usage/Pricing.kt`):每个任务都用 `RunCost`(没有开关) 按计价、模型和时段累计 token,收尾时按价目表估一个金额区间(`TaskCost`:最低、最高、币种、`partial`),记进运行记录的 `model_calls` 事件;任务详情「更多详情」里按 `ChatTokens.cost` 写「费用」,算不出价格(没有价目表的服务商、价目表读不到)时不写这一行。每个任务不设 Token 预算,跑飞由 Mika 定的步数上限兜住。
+- **费用估算**(`core/model/usage/Pricing.kt`):每个任务都用 `RunCost`(没有开关) 按计价、模型和时段累计 token,收尾时按价目表估一个金额区间(`TaskCost`:最低、最高、币种、`partial`),记进运行记录的 `model_calls` 事件;任务详情「更多详情」里按 `ChatTokensCopy.cost` 写「费用」,算不出价格(没有价目表的服务商、价目表读不到)时不写这一行。每个任务不设 Token 预算,跑飞由 Mika 定的步数上限兜住。
   计价按服务商登记在 `Tariffs.all`(`Tariff`:只认官方接口地址、币种、计价时段、价目表来源),目前只有 DeepSeek(`DeepSeekTariff`,人民币,北京时间工作日高峰时段按两种价算区间);其他服务商的调用、没报用量的调用、价目表里没有的模型都记成没算进去(`partial`)。一次任务只按一种币种合计。
 
 ## 13. 运行记录
 
 电脑任务台经 `RemoteHistory` 只读接口查看手机保存的对话与运行。
-`PhoneHistory` 直接读 `ConversationStore`、`RunStore` 和 `TraceStore`，按对话核对运行归属，活动任务读任务中心自己的状态。
-`McpSettings.historyEnabled` 默认关闭，由手机「连接电脑 › 允许电脑 › 查看历史记录」授权，适用于 USB 与私有网络。
-新接口仍先过 `RemoteAccess`；机主授权后，模型请求与回复正文只在任务台显式展开时分页读取。
+`PhoneHistory` 直接读 `ConversationStore`、`RunRecordStore` 和 `TraceStore`，按对话核对运行归属，活动任务读任务中心自己的状态。
+历史读取一直开着，没有开关，USB、私有网络、Tailscale 和自建网关都能读；发现响应里的历史开关字段固定为 true，留给旧版电脑端。
+新接口仍先过 `RemoteAccess`；模型请求与回复正文只在任务台显式展开时分页读取。
 控制接口继续只认 `RemoteTaskHub` 登记的任务，历史读取不扩大任务控制范围。
 任务状态附带实际 `"run_id"`，供前端将远程任务与同一历史轮次合并；任务台在原有可见页面的刷新调度中更新录制，保持所选轮次与草稿。
 
-每次运行写一份记录(`app/record/RunStore.kt`):`files/runs/<时间>-<编号>/` 下的 `run.json`、`events.jsonl` 与画面截图,保留最近 30 次。
+每次运行写一份记录(`app/record/RunRecordStore.kt`,由 `MikaApp.runRecords` 持有一份,和 core 的运行账本 `RunStore` 不是一回事):`files/runs/<时间>-<编号>/` 下的 `run.json`、`events.jsonl` 与画面截图,保留 7 天内的全部且至少最近 30 次,再按总字节上限从最旧的删起。
 事件类型见 `core/run/record/RunEvent.kt`(模型回复与用量、工具结果、观察、活动、确认、接管、来源、压缩、结局判定等);写入前由 `Redactor` 遮掉密码框输入和像密钥的字符串。
 界面上「查看过程」打开时间线(`app/task/ui/RunTimelineScreen.kt`):顶部是目标、标准、结局、用时,模型调用次数等细节收在「更多详情」里,下面用竖线步骤(`components/StepLine.kt`)逐步列出,点有画面的步骤看当时的画面。
 任务在跑时对话页的步骤下面就有「运行过程」:编号按卡片所在的对话取(`TaskCenterState.run(对话).runId`,和结束时的 `endedRunIds` 同一个来处,不用服务对外那份显示中的编号);页面顶上结局写「进行中」,每秒重读一次记录、步骤往下长,不自动滚到底;有结束记录或任务已不在(`RunTimelineViewModel` 的 `alive`,进程被杀、记录没写完的那种)就停。
 
-「查看过程」里的「导出本次记录」(`app/task/RunRecordZip.kt`):先用 `RunStore.copyTo` 取一份快照(任务还在跑也不读到写了一半的目录),再按电脑拉取运行记录那一套(`RunRecordExport`)脱敏成 `run.jsonl`,和 Mika 自己的日志(`logs/`)、崩溃记录(`crash/`,按诊断信息那一套脱敏)一起打成 zip,交给系统分享面板(和任务报告分享同一个出口);不带截图。
+「查看过程」里的「导出本次记录」(`app/task/RunRecordZip.kt`):先用 `RunRecordStore.copyTo` 取一份快照(任务还在跑也不读到写了一半的目录),再按电脑拉取运行记录那一套(`RunRecordExport`)脱敏成 `run.jsonl`,和 Mika 自己的日志(`logs/`)、崩溃记录(`crash/`,按诊断信息那一套脱敏)一起打成 zip,交给系统分享面板(和任务报告分享同一个出口);不带截图。
 
 崩溃记录与最近日志(`app/diag/`):
 - `CrashGuard` 在进程一起来就装上:全局没接住的异常写进崩溃记录再交给原来的 handler;安卓 11 起读系统记下的上次退出原因,把 ANR、native 崩溃、低内存被杀补进同一份记录。
 - `CrashRecords`:`files/crash/` 下一次崩溃一个文件,最多留 20 个;10 分钟内崩 3 次算连着崩,这时启动不自动拉起渠道、主动能力这些后台活。
-- `MikaLog`:进程内的环形日志,留最近 300 条警告和错误;定期、崩溃时、收诊断信息或导出记录时落到 `files/logs/recent.log`,进程起来时把上次的改名成 `previous.log`。
+- `MikaLog`:进程内的环形日志,留最近 300 条警告和错误;定期、崩溃时、收诊断信息或导出记录时落到 `files/logs/recent.log`,进程起来时把上次的改名成 `previous.log`。App 主干的警告和错误一律经 `MikaLog.w` / `MikaLog.e`(照样进 logcat),不直接调 `android.util.Log.w/e`,这样都能随诊断带出;`Log.i/d` 只进 logcat。
 
 电脑侧用同一份落盘记录排障(`core/remote/RunRecordExport.kt`,`app/task/RemoteRunExport.kt`):`GET /api/v1/tasks/{id}/export`(CLI `mika task export`)按任务编号或运行记录编号导出,头里写 `task_id`、`conversation_id`、run_id,`exportFormat` 为 1。
 导出时字符串再过一遍 `Redactor`。
@@ -802,7 +802,7 @@ REST 和长连接都经 `NetProxy`。
 - **归纳**(`NoticeLearn`):待归纳的通知先攒在 `LearnBuffer`,按 App 一批归纳成话题(`TopicPool`)和联系人(`ContactPool`);分段归纳和当日、周、月归纳在 `DigestPool`。都不存通知原文。
 - **选哪些 App**:每个 App 一个勾,勾上的读通知也归纳(`NoticeAllowStore`)。用户没改过名单时,打开主动能力先选上默认短信 App,之后收到消息类通知(`CATEGORY_MESSAGE` 或会话样式)的 App 自动勾上(`AppAutoPick`),用户一改就停。
 - **任务里用**:主动能力开着时,任务里能用 `notices_read` 查收到过的通知和各级归纳(通知原文加密存在本机最多两天)。不再自动把当日归纳带进任务开局(以前的「自动把今天的消息带进任务」已去掉),要用时由模型自己查。
-- **设置页**(`ProactiveScreen`):只放总开关和状态(没授权时一个「授权」按钮,内置助手能用就由它授权,不行打开系统页)、值得提醒(有没看的才出现)、读哪些 App、页尾一句。打开就用模型页选好的模型,不另外确认(`ProactiveRuntime` 开着时按当前模型生成 `TriageConsent`,请求回来对不上就不用);归纳出的话题、联系人和各级归纳不在界面上,由判定和 `notices_read` 用;关掉开关时 `LearnRunner.clearAll` 一起删。敏感类推断不做;每日 Token 上限由 Mika 定(`FeatureFlags.proactiveDailyTokenBudget`,以前改过的也按默认);诊断在开发者选项(`ProactiveDiagScreen`)。
+- **设置页**(`ProactiveScreen`):只放总开关和状态(没授权时一个「授权」按钮,内置助手能用就由它授权,不行打开系统页)、值得提醒(有没看的才出现)、读哪些 App、页尾一句。打开就用模型页选好的模型,不另外确认(`ProactiveRuntime` 开着时按当前模型生成 `TriageConsent`,请求回来对不上就不用);归纳出的话题、联系人和各级归纳不在界面上,由判定和 `notices_read` 用;关掉开关时 `LearnRunner.clearAll` 一起删。敏感类推断不做;每日 Token 上限由 Mika 定(`ProactiveBudget.DEFAULT_DAILY_LIMIT`,以前改过的也按默认);诊断在开发者选项(`ProactiveDiagScreen`)。
 
 ## 22. 插件
 
@@ -826,8 +826,9 @@ REST 和长连接都经 `NetProxy`。
 设置 › 备份与数据里的备份(`app/backup/`,页面 `backup/ui/BackupScreen.kt`)把 App 数据导出成一个 zip、再从 zip 导入,用户说明见 [备份、导出与导入](../backup-export-import.md)。
 
 - **格式**(`BackupEngine`、`BackupManifest`):不加密的 zip,根目录 `manifest.json` 记格式版本,条目放在 `files/` 和 `shared_prefs/` 两个目录下;整个包不超过 128 MB。
-- **内容**:遍历整个 `filesDir` 和 `shared_prefs`;不带沙箱、文件库附件、语音包、通话录音、运行截图和个人助手的回放(太大或换机无用,语音包恢复后重新下载)。
-  用安卓密钥库加密的文件(各渠道的账号、MCP 访问令牌、远程网关配对、设备解锁凭据、外部 MCP 服务器密钥、代理设置、环境变量等)导出时解成明文,导入时先完整校验、再用新安装的密钥重新加密。
+- **内容**:遍历整个 `filesDir` 和 `shared_prefs`;不带沙箱、文件库附件、语音包、通话录音和运行截图(`BackupEngine.excludedDirs`,太大或换机无用,语音包恢复后重新下载)。
+  用安卓密钥库加密的文件(各渠道的账号、MCP 访问令牌、远程网关配对、设备解锁凭据、外部 MCP 服务器密钥、代理设置、环境变量等,登记在 `BackupEngine.SECRET_FILES`)导出时解成明文,导入时先完整校验、再用新安装的密钥重新加密。
+  偏好里的密文值只登记在 `BackupPrefs.encryptedKeys` 一张表:整个值是密文,或是 JSON 对象、每个值是密文(出图、视频服务的 Key);`PlainData` 那几份从它的清单派生。`BackupAliasRegistryTest` 核对每个用 cipher 写文件或偏好的存储都已登记、登记里没有过时的键,以及两份系统备份规则与秘密文件清单一致。
 - **安卓系统备份**:`allowBackup` 打开,规则在 `res/xml/data_extraction_rules.xml`(安卓 12 起)和 `res/xml/backup_rules.xml`(安卓 11 及以下),两份同一个清单。
   不是秘密的数据明文存、随云备份和换机迁移带走;以前也加密的那几份(记忆、画像、任务摘要、话题、联系人、归纳、通话记录、人设、模板、规则)登记在 `PlainData`,
   存储拿 `PlainData.codec(旧别名)` 当 `KeyCipher`:写明文,读时先按旧密钥解一次;启动时 `PlainData.migrate` 把旧密文改写成明文、删掉旧密钥。应用内备份按别名取 `PlainData.cipher`,这几份进出都是明文。

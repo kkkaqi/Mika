@@ -58,6 +58,6 @@ ZIP 里所有密钥都是明文。页面提醒用户妥善保管、不要分享�
 ## 代码
 
 - `app/src/main/java/com/wangzan101/mika/backup/BackupEngine.kt`：ZIP 引擎、不备份的目录、加密文件登记、大小上限和清单。纯 JVM，不用 Android API，单测用假的 `KeyCipher` 跑。
-- `app/src/main/java/com/wangzan101/mika/backup/BackupPrefs.kt`：以 base64 密文存的 SharedPreferences 值，以及导出时解密、导入时重新加密的 XML 转换。
+- `app/src/main/java/com/wangzan101/mika/backup/BackupPrefs.kt`：以 base64 密文存的 SharedPreferences 值的唯一登记表（整个值是密文，或 JSON 对象里每个值是密文），以及导出时解密、导入时重新加密的 XML 转换。
 - `app/src/main/java/com/wangzan101/mika/backup/ui/BackupScreen.kt`：设置页（经系统文件选择器导出；导入时按引擎要求确认「全部替换」或「导入并覆盖」）。
 - `app/src/test/java/com/wangzan101/mika/backup/BackupEngineTest.kt`：两把不同密钥的往返、损坏的 ZIP、未来的格式版本、覆盖已有数据导入。

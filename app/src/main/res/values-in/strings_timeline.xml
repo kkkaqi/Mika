@@ -22,7 +22,6 @@
     <string name="guard_stop">Pengaman menghentikan</string>
     <string name="guard_warn">Peringatan pengaman</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">Mengulang tindakan yang sama</string>
     <string name="guard_no_progress">Layar tidak berubah</string>
     <string name="guard_failures">Tindakan terus gagal</string>
     <string name="err_ref_expired">Layar berubah; perlu dilihat ulang</string>

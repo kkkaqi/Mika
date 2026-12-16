@@ -5,7 +5,6 @@
     <string name="voice_hub_tts">قراءة الردود بصوت عالٍ</string>
     <string name="voice_hub_realtime">مكالمة صوتية</string>
     <string name="voice_hub_services">خدمات الصوت</string>
-    <string name="voice_hub_services_sub">%1$d متاحة</string>
     <string name="voice_hub_footer">اختر من يقوم بكل مهمة. تُضاف حسابات الصوت من «المزوّدون».</string>
     <string name="voice_hub_setup">إعداد</string>
     <string name="voice_hub_off">متوقف</string>

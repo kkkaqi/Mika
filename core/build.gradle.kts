@@ -192,6 +192,7 @@ val cliContractTest by tasks.registering(Test::class) {
     classpath = sourceSets.main.get().output + sourceSets.test.get().runtimeClasspath
     include("**/RemoteCliContractTest*")
     inputs.dir(rootProject.file("companions/mika/scripts"))
+    inputs.dir(rootProject.file("companions/mika-feishu/src"))
     systemProperty("mika.python", providers.gradleProperty("mikaPython").getOrElse("python3"))
 }
 

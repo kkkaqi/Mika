@@ -15,7 +15,6 @@
     <string name="vendor_added">مُضاف</string>
     <string name="vendor_separate">%1$s يحتاج إعدادًا منفصلًا</string>
     <string name="vendor_signin">تسجيل الدخول بحساب</string>
-    <string name="vendor_signin_sub">لا حاجة لمفتاح API</string>
     <string name="vendor_local">نماذج محلية</string>
     <string name="vendor_custom">واجهة مخصصة</string>
     <string name="vendor_custom_sub">وسيط أو خادم خاص: أدخل العنوان والمفتاح</string>

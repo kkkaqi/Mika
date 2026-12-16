@@ -11,7 +11,6 @@
     <string name="settings_model">Mô hình</string>
     <string name="settings_not_set">Chưa đặt</string>
     <string name="settings_phone_ops">Điều khiển điện thoại</string>
-    <string name="settings_saved_data">Dữ liệu đã lưu</string>
     <string name="settings_advanced">Nâng cao</string>
     <string name="settings_sandbox">Môi trường chạy</string>
     <string name="settings_developer">Tùy chọn nhà phát triển</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">Sẵn sàng</string>
     <string name="sandbox_preparing">Đang chuẩn bị</string>
     <string name="sandbox_not_prepared">Chưa thiết lập</string>
-    <string name="settings_status">Trạng thái</string>
     <string name="settings_a11y">Dịch vụ trợ năng</string>
     <string name="settings_pace">Nhịp độ thao tác</string>
     <string name="settings_pace_all_apps">Tất cả ứng dụng</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">Theo nhịp chung</string>
     <string name="settings_pace_follow_global_now">Theo nhịp chung (%1$s)</string>
     <string name="capsule_settings_title">Viên nang nổi</string>
-    <string name="capsule_settings_sub">Xem tiến trình tác vụ trên màn hình khi dùng ứng dụng khác</string>
     <string name="capsule_settings_background">Một số điện thoại đóng ứng dụng chạy nền. Nếu viên nang biến mất, hãy cho phép Mika chạy nền và tự khởi động trong cài đặt hệ thống của điện thoại.</string>
     <string name="capsule_mode_off">Tắt</string>
     <string name="capsule_mode_tasks">Trong lúc tác vụ</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">Hiện trong khi tác vụ chạy hoặc chờ bạn, và biến mất vài giây sau đó</string>
     <string name="capsule_mode_always_detail">Giữ biểu tượng Mika trên màn hình ngay cả khi không có tác vụ</string>
     <string name="capsule_idle_opacity">Độ mờ khi idle</string>
-    <string name="capsule_idle_opacity_detail">Sau vài giây không chạm; bất cứ thứ gì cần bạn chú ý vẫn hiện đầy đủ</string>
     <string name="capsule_card_size">Kích thước thẻ</string>
-    <string name="capsule_card_size_detail">Thẻ viên nang mở rộng và văn bản của nó thay đổi tỷ lệ cùng nhau; viên nang thu gọn giữ nguyên kích thước</string>
     <string name="capsule_card_size_small">Nhỏ</string>
     <string name="capsule_card_size_normal">Tiêu chuẩn</string>
     <string name="capsule_card_size_large">Lớn</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">Xanh mòng két</string>
     <string name="accent_graphite">Than chì</string>
     <string name="skin_group">Hình nền</string>
-    <string name="skin_pick">Chọn từ ảnh</string>
     <string name="skin_clear">Dùng nền trơn</string>
     <string name="skin_failed">Không thể đọc hình ảnh đó</string>
     <string name="skin_change">Chọn hình ảnh khác</string>

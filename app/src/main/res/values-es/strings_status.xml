@@ -12,7 +12,6 @@
     <string name="payment_address">Dirección: %1$s</string>
     <string name="state_on">Activado</string>
     <string name="state_off">Desactivado</string>
-    <string name="state_not_running">Sin ejecutar</string>
     <string name="stop_summarizing">Resumiendo lo que se hizo…</string>
     <string name="channel_progress">Progreso de la tarea</string>
     <string name="channel_computer">Conexión con el ordenador</string>

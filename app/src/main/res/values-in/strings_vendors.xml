@@ -15,7 +15,6 @@
     <string name="vendor_added">Ditambahkan</string>
     <string name="vendor_separate">%1$s perlu diatur terpisah</string>
     <string name="vendor_signin">Masuk dengan akun</string>
-    <string name="vendor_signin_sub">Tanpa API key</string>
     <string name="vendor_local">Model lokal</string>
     <string name="vendor_custom">Endpoint kustom</string>
     <string name="vendor_custom_sub">Relay atau server sendiri: isi alamat dan key</string>

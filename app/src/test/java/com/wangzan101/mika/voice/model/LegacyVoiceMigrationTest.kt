@@ -105,7 +105,6 @@ class LegacyVoiceMigrationTest {
             assertEquals(SttSelectionController.SYSTEM_STT_SERVICE, snapshot.services.single { it.id == "android-system" })
             assertEquals(SttSelectionController.SYSTEM_STT_MODEL, snapshot.models.single { it.id == "system-stt" })
             assertEquals(case.choice.toString(), case.selection, snapshot.selections.stt)
-            assertEquals(case.choice.toString(), case.choice, snapshot.selections.stt.toLegacySelection(snapshot))
             val ref = (case.selection as? SttSelection.Model)?.ref
             if (ref != null && ref != systemRef) {
                 val model = snapshot.models.single { it.serviceId == ref.serviceId && it.id == ref.modelId }
@@ -197,7 +196,6 @@ class LegacyVoiceMigrationTest {
         assertEquals(MigrationResult.Migrated, fixture.migration.migrateIfNeeded())
         val snapshot = fixture.catalog.state.value
         assertTrue(snapshot.legacyMigrationComplete)
-        assertEquals(legacySelection, snapshot.selections.stt.toLegacySelection(snapshot))
 
         val sharedRef = VoiceModelRef("provider:provider-1", "shared-model", VoiceCapability.STT)
         val shared = snapshot.models.single { it.serviceId == sharedRef.serviceId && it.id == sharedRef.modelId }
@@ -362,7 +360,6 @@ class LegacyVoiceMigrationTest {
         assertTrue(fixture.catalog.state.value.legacyMigrationComplete)
         assertEquals(1, fixture.catalog.state.value.services.count { it.id == "stt-doubao" })
         assertEquals(1, fixture.catalog.state.value.models.count { it.serviceId == "stt-doubao" })
-        assertEquals(legacySelection, fixture.catalog.state.value.selections.stt.toLegacySelection(fixture.catalog.state.value))
         assertEquals(1, fixture.credentialBackend.values.size)
         assertEquals(2, fixture.credentialBackend.writeAttempts)
         assertEquals(2, fixture.backend.writeAttempts)

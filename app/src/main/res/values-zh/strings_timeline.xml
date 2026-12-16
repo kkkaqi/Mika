@@ -22,7 +22,6 @@
     <string name="guard_stop">守卫停止</string>
     <string name="guard_warn">守卫提醒</string>
     <string name="guard_with_what">%1$s:%2$s</string>
-    <string name="guard_repeating">同一个操作反复做</string>
     <string name="guard_no_progress">画面一直没变化</string>
     <string name="guard_failures">操作连续失败</string>
     <string name="err_ref_expired">界面已经变了，要重新看屏幕</string>

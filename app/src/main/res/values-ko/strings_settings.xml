@@ -11,7 +11,6 @@
     <string name="settings_model">모델</string>
     <string name="settings_not_set">설정 안 됨</string>
     <string name="settings_phone_ops">휴대전화 제어</string>
-    <string name="settings_saved_data">저장된 데이터</string>
     <string name="settings_advanced">고급</string>
     <string name="settings_sandbox">런타임</string>
     <string name="settings_developer">개발자 옵션</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">준비됨</string>
     <string name="sandbox_preparing">준비 중</string>
     <string name="sandbox_not_prepared">설정 안 됨</string>
-    <string name="settings_status">상태</string>
     <string name="settings_a11y">접근성 서비스</string>
     <string name="settings_pace">조작 속도</string>
     <string name="settings_pace_all_apps">모든 앱</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">전체 설정 따름</string>
     <string name="settings_pace_follow_global_now">전체 설정 따름 (%1$s)</string>
     <string name="capsule_settings_title">플로팅 캡슐</string>
-    <string name="capsule_settings_sub">다른 앱을 쓰는 동안에도 화면에서 작업 진행 상황을 확인해요</string>
     <string name="capsule_settings_background">일부 휴대전화는 백그라운드의 앱을 종료해요. 캡슐이 사라지면 휴대전화 시스템 설정에서 Mika의 백그라운드 실행과 자동 시작을 허용하세요.</string>
     <string name="capsule_mode_off">끄기</string>
     <string name="capsule_mode_tasks">작업 중에만</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">작업이 실행되거나 내 차례를 기다리는 동안 표시되고, 끝나고 몇 초 뒤에 사라져요</string>
     <string name="capsule_mode_always_detail">작업이 없어도 화면에 Mika 아이콘을 계속 표시해요</string>
     <string name="capsule_idle_opacity">대기 중 불투명도</string>
-    <string name="capsule_idle_opacity_detail">몇 초 동안 만지지 않았을 때의 농도이며, 처리가 필요한 상태는 항상 완전히 보여요</string>
     <string name="capsule_card_size">카드 크기</string>
-    <string name="capsule_card_size_detail">펼친 카드와 글자 크기를 함께 조절합니다. 접힌 캡슐은 그대로입니다</string>
     <string name="capsule_card_size_small">작게</string>
     <string name="capsule_card_size_normal">표준</string>
     <string name="capsule_card_size_large">크게</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">청록</string>
     <string name="accent_graphite">그래파이트</string>
     <string name="skin_group">배경 이미지</string>
-    <string name="skin_pick">사진에서 고르기</string>
     <string name="skin_clear">단색 배경으로 되돌리기</string>
     <string name="skin_failed">이 이미지를 읽을 수 없어요</string>
     <string name="skin_change">다른 이미지 고르기</string>

@@ -37,7 +37,6 @@
     <string name="model_reasoning_note">Um nível mais alto pode ajudar em tarefas difíceis, mas pode demorar mais e gastar mais tokens. “Padrão” deixa o provedor decidir.</string>
     <string name="model_reasoning_unknown">Este provedor não informou os níveis disponíveis. Uma opção sem suporte pode fazer as tarefas falharem; escolha Padrão se isso acontecer.</string>
     <string name="model_reasoning_unavailable">O provedor não lista mais o nível salvo. Escolha Padrão ou outro nível.</string>
-    <string name="model_reasoning_inherit">O nível de raciocínio também segue o modelo principal. Selecione um modelo específico para esta função para definir o nível separadamente.</string>
     <string name="model_reasoning_default">Padrão</string>
     <string name="model_reasoning_none">Nenhum</string>
     <string name="model_reasoning_minimal">Mínimo</string>
@@ -130,16 +129,6 @@
     <string name="terminal_task_running">Mika também está trabalhando neste espaço. Alterações dos dois lados podem interferir.</string>
     <string name="terminal_copy_all">Copiar tudo</string>
     <string name="terminal_copied">Copiado</string>
-    <string name="personal_replay_title">Tela do celular</string>
-    <string name="personal_replay_close">Fechar</string>
-    <string name="personal_replay_live_screen">Tela do celular ao vivo</string>
-    <string name="personal_replay_recorded_screen">Gravação da tela da tarefa</string>
-    <string name="personal_replay_loading">Carregando tela…</string>
-    <string name="personal_replay_empty">Ainda não há gravações para reproduzir.</string>
-    <string name="personal_replay_live">Ao vivo</string>
-    <string name="personal_replay_pause">Pausar</string>
-    <string name="personal_replay_play">Reproduzir</string>
-    <string name="personal_replay_return_live">Voltar ao vivo</string>
     <string name="drawer_projects">Projetos</string>
     <string name="drawer_new_project">Novo projeto</string>
     <string name="drawer_project_new_title">Novo projeto</string>

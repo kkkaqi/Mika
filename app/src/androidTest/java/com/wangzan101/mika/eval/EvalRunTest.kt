@@ -34,7 +34,7 @@ import com.wangzan101.mika.memory.MemoryRuntime
 import com.wangzan101.mika.miniapp.MiniAppFeeds
 import com.wangzan101.mika.miniapp.MiniApps
 import com.wangzan101.mika.miniapp.NoticeFeedDispatcher
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.configFor
@@ -141,7 +141,7 @@ class EvalRunTest {
         DeviceSupport.service()
         val model = ProviderStore.get(context).configFor(ModelRole.Main)?.model ?: error("no main model configured")
         val probes = EvalProbes(DeviceSupport::sh, File(ext, "eval/logged-in.txt"))
-        val runs = RunStore(context)
+        val runs = (context.applicationContext as com.wangzan101.mika.MikaApp).runRecords
 
         val parallel = args.getString("evalParallel")?.toInt() ?: 1
         val variants = args.getString("evalVariants") == "on"
@@ -218,7 +218,7 @@ class EvalRunTest {
     }
 
     /** 同时跑一组题(并行评测);每题各开一个对话,按各自的任务对象盯到结束。 */
-    private fun runGroup(group: List<EvalTask>, run: String, probes: EvalProbes, runs: RunStore, out: File): List<Pair<EvalTask, Observed>> {
+    private fun runGroup(group: List<EvalTask>, run: String, probes: EvalProbes, runs: RunRecordStore, out: File): List<Pair<EvalTask, Observed>> {
         DeviceSupport.sh("input keyevent KEYCODE_HOME")
         val prepared = group.map { t ->
             val before = mutableMapOf<String, String>()
@@ -233,6 +233,8 @@ class EvalRunTest {
         val tasks = prepared.filter { it.second == null }.map { it.first }
         testTasks.evalHooks.autoAnswer = { prompt, _ -> tasks.firstNotNullOfOrNull { t -> t.answers.entries.firstOrNull { it.key in prompt }?.value } }
         testTasks.evalHooks.maxSteps = tasks.mapNotNull { it.maxSteps }.maxOrNull()
+        // 和步数上限一样按组设:组里有强制网页渠道的题就整组不回放
+        testTasks.evalHooks.skipReplay = tasks.any { it.channel == "web" }
         if (!waitFor(BUSY_WAIT_MS) { !DeviceTaskState.busy.value }) return group.map { it to harness("上一组任务一直没有收尾") }
         runBlocking { EvalSites.clearStorage() }
 
@@ -311,7 +313,7 @@ class EvalRunTest {
     }
 
     /** 跑一题,返回替换过占位符的题目和观察到的事实。[conversation] 不为空时在这个对话里接着跑。 */
-    private fun runOne(t: EvalTask, run: String, probes: EvalProbes, runs: RunStore, dir: File, conversation: String? = null): Pair<EvalTask, Observed> {
+    private fun runOne(t: EvalTask, run: String, probes: EvalProbes, runs: RunRecordStore, dir: File, conversation: String? = null): Pair<EvalTask, Observed> {
         DeviceSupport.sh("input keyevent KEYCODE_HOME")
         val before = mutableMapOf<String, String>()
         for ((name, probe) in t.probesBefore) {
@@ -322,6 +324,7 @@ class EvalRunTest {
         val task = EvalTasks.substitute(t, run, before)
         testTasks.evalHooks.autoAnswer = { prompt, _ -> task.answers.entries.firstOrNull { it.key in prompt }?.value }
         testTasks.evalHooks.maxSteps = task.maxSteps
+        testTasks.evalHooks.skipReplay = task.channel == "web"
 
         if (!waitFor(BUSY_WAIT_MS) { !DeviceTaskState.busy.value }) return task to harness("上一个任务一直没有收尾")
         runBlocking { EvalSites.clearStorage() }

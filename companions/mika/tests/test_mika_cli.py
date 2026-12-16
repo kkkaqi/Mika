@@ -393,6 +393,19 @@ else:
             self.assertEqual(("POST", "/api/v1/tasks/t1/wait", {"timeout_s": 1}), server.calls[-1])
             self.assertFalse(any(c[1].endswith("/cancel") for c in server.calls))
 
+    def test_unknown_status_from_a_newer_phone_counts_as_in_progress(self):
+        def handler(method, path, body):
+            if path.endswith("/t1"):
+                return 200, {**SNAPSHOT, "status": "warming_up"}, {}
+            if path.endswith("/wait"):
+                return 200, {**SNAPSHOT, "status": "warming_up", "changed": False}, {}
+            return None
+        with api(handler) as server:
+            result, body = self.invoke("task", "wait", "t1", "--timeout", "1", server=server)
+            self.assertEqual(0, result.returncode)
+            self.assertEqual("warming_up", body["status"])
+            self.assertEqual(("POST", "/api/v1/tasks/t1/wait", {"timeout_s": 1}), server.calls[-1])
+
     def test_cancel_acknowledgement_is_not_a_terminal_state(self):
         with api(lambda method, path, body: (202, {"task_id": "t1", "accepted": True}, {}) if path.endswith("/cancel") else None) as server:
             result, body = self.invoke("task", "cancel", "t1", server=server)

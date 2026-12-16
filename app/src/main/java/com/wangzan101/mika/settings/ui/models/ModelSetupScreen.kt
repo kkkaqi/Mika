@@ -680,7 +680,6 @@ object ModelSetupCopy {
     val NAME: String get() = tr(R.string.model_provider_name)
     val NAME_HINT: String get() = tr(R.string.model_provider_name_hint)
     const val API_KEY = "API Key"
-    val KEY_HINT: String get() = tr(R.string.model_key_hint)
     val KEY_OPTIONAL: String get() = tr(R.string.model_key_optional)
     /** 填 Key 的大输入框:可以一次贴多把,逗号或换行分开,自动轮换。 */
     val KEY_POOL_HINT: String get() = tr(R.string.model_key_pool_hint)

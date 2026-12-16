@@ -38,10 +38,8 @@
     <string name="models_list_failed">モデルを一覧にできませんでした</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">保存済み</string>
-    <string name="models_key_none">未入力</string>
     <string name="models_change">変更</string>
     <string name="models_change_key">API キーを変更</string>
-    <string name="models_new_key_hint">新しいキーを貼り付け</string>
     <string name="save">保存</string>
     <string name="models_models">モデル</string>
     <string name="models_models_note">モデルをタップして役割を選んでください。</string>
@@ -175,7 +173,6 @@
 
     <!-- Settings > Models: speech-to-text usage and its picker page -->
     <string name="role_speech">音声文字変換</string>
-    <string name="role_speech_what">長押しして話すときに使う</string>
     <string name="speech_hint">押して話すとき、どれで声を文字にするかを選びます。</string>
     <string name="speech_system">スマホ内蔵</string>
     <string name="speech_system_offline">オフラインで使えます</string>
@@ -230,7 +227,6 @@
     <string name="tool_share_audio">音声をアプリに共有</string>
     <string name="tool_audio_transcribe">音声を文字起こし</string>
     <string name="role_image">画像モデル</string>
-    <string name="role_image_what">Mika が使える画像を作れるようにする</string>
     <string name="image_hint">画像を作れるモデルを選ぶと、Mika が会話の中で画像を作れます。画像はその会話のワークスペースに残ります。</string>
     <string name="image_none">使用しない</string>
     <string name="image_none_sub">Mika は画像を生成しません</string>

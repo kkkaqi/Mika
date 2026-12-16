@@ -45,10 +45,6 @@
     <string name="chat_waiting_for_you">Menunggu Anda</string>
     <string name="chat_paused">Dijeda</string>
     <string name="chat_queued">Dalam antrean</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="other">%1$d langkah sebelumnya</item>
-    </plurals>
-    <string name="chat_background_note">Berjalan di latar belakang — silakan lanjut memakai ponsel. Ketuk tampilan kecil untuk memperbesarnya.</string>
     <string name="chat_placeholder_busy">Tambah atau ubah detail…</string>
     <string name="chat_placeholder_answer">Jawab pertanyaan Mika</string>
     <string name="chat_placeholder_more">Tambahkan sesuatu…</string>
@@ -58,19 +54,11 @@
     <string name="chat_menu">Menu</string>
     <string name="personal_history_title">Asisten pribadi</string>
     <string name="chat_new">Obrolan baru</string>
-    <string name="chat_expand_steps">Tampilkan langkah</string>
     <string name="chat_view_process">Lihat prosesnya</string>
     <string name="chat_unlock_body">Ponsel Anda terkunci. Mika akan melanjutkan setelah Anda membukanya.</string>
-    <string name="chat_input_body">%1$s\nKetuk pilihan atau ketik di bawah. %2$s</string>
     <string name="chat_refuse">Tolak</string>
     <string name="chat_allow_once">Izinkan kali ini saja</string>
     <string name="chat_continue">Lanjutkan</string>
-    <string name="chat_not_done">Belum selesai</string>
-    <string name="chat_stopped">Dihentikan.</string>
-    <string name="chat_resume_checkpoint">Lanjutkan dari titik terakhir</string>
-    <string name="chat_restart_task">Mulai ulang</string>
-    <string name="chat_resume_request">Lanjutkan dari titik terakhir: %1$s</string>
-    <string name="chat_restart_request">Mulai ulang dari awal: %1$s</string>
     <string name="chat_open">Buka</string>
     <string name="chat_stop">Hentikan</string>
     <string name="chat_send">Kirim</string>
@@ -173,9 +161,6 @@
     <string name="step_declined_not_requested">Tidak ditulis: pesan ini tidak meminta untuk mengingat</string>
     <string name="step_number">Langkah %1$d</string>
     <string name="source_label">Sumber</string>
-    <plurals name="screenshots">
-        <item quantity="other">%1$d tangkapan layar</item>
-    </plurals>
     <string name="attach_add">Tambah lampiran</string>
     <string name="attach_blocked_running">Tidak bisa menambah lampiran saat tugas berjalan — pindah ke mode antre dulu</string>
     <string name="attach_camera">Kamera</string>
@@ -281,7 +266,6 @@
     <string name="chat_example_schedule_title">Atur pengingat harian</string>
     <string name="chat_example_pdf">Ringkas PDF yang saya kirim menjadi intisari singkat.</string>
     <string name="chat_example_schedule">Setiap pagi jam 8, ingatkan saya untuk memeriksa cuaca.</string>
-    <string name="chat_empty_value">Cukup satu kalimat, Mika yang menyelesaikannya</string>
     <string name="saved_task_save">Simpan sebagai tugas</string>
     <string name="task_field_add">Isian yang diisi tiap kali</string>
     <string name="task_field_hint">Misalnya "kota": setiap kali tugas ini dipakai, kamu ditanya dulu mau diisi apa.</string>
@@ -310,11 +294,7 @@
     <string name="chat_idea_screenshot">Temukan tangkapan layar terbaru saya</string>
     <string name="chat_idea_meeting">Tambahkan rapat besok pukul 15.00</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">Dukung proyek sumber terbuka Mika</string>
-    <string name="chat_example_follow_blurb">Ikuti pembuatnya dan gabung obrolan</string>
-    <string name="chat_example_group_summary_blurb">Ringkas pesan belum dibaca hari ini</string>
     <string name="chat_example_share_title">Bagikan Mika ke teman</string>
-    <string name="chat_example_share_blurb">Rekomendasikan ke yang butuh</string>
     <string name="chat_example_share">Bagikan tautan proyek Mika https://github.com/wangzan101/mika ke seorang teman, dan bilang Mika bisa mengoperasikan ponsel untuknya.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Putar</string>
@@ -333,4 +313,8 @@
     <string name="drawer_nav_drag_hint">Tekan lama untuk mengurutkan</string>
     <string name="drawer_update">Perbarui</string>
     <string name="plus_no_attach">Ponsel ini tidak bisa mengirim foto dan file: runtime yang dipakai Mika untuk file hanya mendukung ponsel ARM 64-bit.</string>
+    <string name="chat_source_mcp">Dari komputer</string>
+    <string name="chat_source_via">lewat %1$s</string>
+    <string name="chat_source_channel">Dari kanal</string>
+    <string name="chat_source_trigger">Tugas terjadwal</string>
 </resources>

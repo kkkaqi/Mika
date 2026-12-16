@@ -34,7 +34,7 @@
     <string name="tool_job_status">백그라운드 명령 확인</string>
     <string name="tool_job_output">백그라운드 출력 읽기</string>
     <string name="tool_job_stop">백그라운드 명령 중지</string>
-    <string name="tool_export_file">파일 내보내기</string>
+    <string name="tool_hand_over_file">파일 전달</string>
     <string name="tool_open_page">웹페이지 열기</string>
     <string name="tool_switch_tab">탭 전환</string>
     <string name="tool_switch_version">페이지 버전 전환</string>

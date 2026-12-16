@@ -34,7 +34,7 @@
     <string name="tool_job_status">Arka plan komutunu kontrol et</string>
     <string name="tool_job_output">Arka plan çıktısını oku</string>
     <string name="tool_job_stop">Arka plan komutunu durdur</string>
-    <string name="tool_export_file">Dosyayı dışa aktar</string>
+    <string name="tool_hand_over_file">Dosyayı teslim et</string>
     <string name="tool_open_page">Web sayfasını aç</string>
     <string name="tool_switch_tab">Sekmeyi değiştir</string>
     <string name="tool_switch_version">Sayfa sürümünü değiştir</string>

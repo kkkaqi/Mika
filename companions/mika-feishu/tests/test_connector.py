@@ -373,6 +373,19 @@ class BridgeTests(unittest.TestCase):
         self.assertNotIn("Unknown task status", text)
         self.assertEqual(self.store.session("oc_chat:ou_owner")["uncertain"], 0)
 
+    def test_unknown_status_from_a_newer_phone_counts_as_in_progress(self):
+        self.deliver()
+        shown = len(self.sent)
+        self.api.status.update(status="warming_up")
+        self.bridge.poll_once()
+        self.assertEqual(len(self.sent), shown)
+        self.deliver("/status", "om_2")
+        self.assertIn("Running", self.sent[-1][1])
+        self.deliver("/cancel", "om_3")
+        self.assertIn(("cancel", None), self.api.writes)
+        for message in self.sent:
+            self.assertNotIn("Cannot track", message[1])
+
     def test_cancel_works_while_queued(self):
         self.deliver()
         self.api.status.update(status="queued")

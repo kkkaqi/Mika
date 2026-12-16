@@ -11,7 +11,6 @@
     <string name="settings_model">Modelo</string>
     <string name="settings_not_set">Não definido</string>
     <string name="settings_phone_ops">Controle do celular</string>
-    <string name="settings_saved_data">Dados salvos</string>
     <string name="settings_advanced">Avançado</string>
     <string name="settings_sandbox">Ambiente de execução</string>
     <string name="settings_developer">Opções do desenvolvedor</string>
@@ -22,7 +21,6 @@
     <string name="sandbox_ready">Pronto</string>
     <string name="sandbox_preparing">Preparando</string>
     <string name="sandbox_not_prepared">Não configurado</string>
-    <string name="settings_status">Status</string>
     <string name="settings_a11y">Serviço de acessibilidade</string>
     <string name="settings_pace">Ritmo de operação</string>
     <string name="settings_pace_all_apps">Todos os apps</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">Ritmo geral</string>
     <string name="settings_pace_follow_global_now">Ritmo geral (%1$s)</string>
     <string name="capsule_settings_title">Cápsula flutuante</string>
-    <string name="capsule_settings_sub">Veja o andamento das tarefas na tela enquanto usa outros apps</string>
     <string name="capsule_settings_background">Alguns celulares fecham apps em segundo plano. Se a cápsula sumir, permita que o Mika rode em segundo plano e inicie automaticamente nas configurações do sistema do seu celular.</string>
     <string name="capsule_mode_off">Desativada</string>
     <string name="capsule_mode_tasks">Durante tarefas</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">Aparece enquanto uma tarefa roda ou espera por você e some alguns segundos depois</string>
     <string name="capsule_mode_always_detail">Mantém um ícone do Mika na tela mesmo sem tarefas</string>
     <string name="capsule_idle_opacity">Opacidade em repouso</string>
-    <string name="capsule_idle_opacity_detail">Após alguns segundos sem toque; o que precisar da sua atenção continua totalmente visível</string>
     <string name="capsule_card_size">Tamanho do cartão</string>
-    <string name="capsule_card_size_detail">O cartão expandido e o texto escalam juntos; a cápsula recolhida não muda</string>
     <string name="capsule_card_size_small">Pequeno</string>
     <string name="capsule_card_size_normal">Normal</string>
     <string name="capsule_card_size_large">Grande</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">Verde-azulado</string>
     <string name="accent_graphite">Grafite</string>
     <string name="skin_group">Imagem de fundo</string>
-    <string name="skin_pick">Escolher nas fotos</string>
     <string name="skin_clear">Usar o fundo liso</string>
     <string name="skin_failed">Não foi possível ler essa imagem</string>
     <string name="skin_change">Escolher outra imagem</string>

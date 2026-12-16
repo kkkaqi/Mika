@@ -1,7 +1,7 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
-import android.util.Log
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.core.agent.SystemPrompt
@@ -15,7 +15,6 @@ import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.core.learn.knowledge.KnowledgeStore
 import com.wangzan101.mika.core.learn.knowledge.GuideCatalog
 import com.wangzan101.mika.core.run.record.RunSink
-import com.wangzan101.mika.record.RunStore
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.MemorySwitches
 import kotlinx.coroutines.CancellationException
@@ -30,7 +29,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import com.wangzan101.mika.core.assembly.legacyNames
 import com.wangzan101.mika.core.cap.web.WEB
 import com.wangzan101.mika.task.TaskRun.Companion.WEB_FRAME_MS
@@ -51,13 +49,11 @@ internal suspend fun TaskRun.assembleModels(snapshot: TaskModelSnapshot): RunMod
     val lightFallbacks = snapshot.lightFallbacks
 
     val (knowledge, skills) = withContext(Dispatchers.IO) {
-        // 不是主人在说话:只用随 App 带的知识,主人自己写的、学到的笔记不给
+        // 不是主人在说话:只用随 App 带的知识,学到的笔记不给
         if (guest) return@withContext KnowledgeStore(KnowledgeStore.loadBundled()) to GuideCatalog.loadBundled()
-        // 用户对某个 App/站点的补充放在私有目录 personal/apps、personal/sites 下
-        val userNotes = KnowledgeStore.loadNotes(File(service.filesDir, "personal"))
         // 自学的 App 知识里改名前写下的工具名换成现在的
         val learnedNotes = legacyNames().let { legacy -> memoryRuntime.appKnowledge().notes().mapValues { it.value.copy(text = legacy.rewrite(it.value.text)) } }
-        KnowledgeStore(KnowledgeStore.loadBundled(), userNotes, learnedNotes) to GuideCatalog.loadBundled()
+        KnowledgeStore(KnowledgeStore.loadBundled(), learnedNotes) to GuideCatalog.loadBundled()
     }
     return RunModels(model, pageLoan, light, decision, routedLight, vision, visionFallbacks, lightFallbacks,
         snapshot.mainFallbacks, knowledge, skills)
@@ -65,14 +61,14 @@ internal suspend fun TaskRun.assembleModels(snapshot: TaskModelSnapshot): RunMod
 
 internal suspend fun TaskRun.assembleRecord(a: RunAssembly): RunRecord {
     var record by a::record
-    var runStore by a::runStore
+    var runRecords by a::runRecords
     val resources = a.resources
     val traces = a.traces
     val traceTicket = a.traceTicket
     // 记录开不起来就不记,任务照跑
     val sink: RunSink = withContext(Dispatchers.IO) {
         runCatching {
-            val runs = RunStore(service).also { runStore = it }
+            val runs = (service.application as com.wangzan101.mika.MikaApp).runRecords.also { runRecords = it }
             runs.open(goal).also { opened ->
                 record = opened
                 runState._runId.value = opened.runId
@@ -81,7 +77,7 @@ internal suspend fun TaskRun.assembleRecord(a: RunAssembly): RunRecord {
                     (service.application as? com.wangzan101.mika.MikaApp)?.remoteTasks?.rememberRun(ext, opened.runId)
                 }
             }
-        }.onFailure { Log.w(TAG, "run record unavailable, running without it", it) }.getOrNull()
+        }.onFailure { MikaLog.w(TAG, "run record unavailable, running without it", it) }.getOrNull()
     } ?: RunSink.NONE
     val trace = record?.takeIf { traceTicket != null }?.let { run ->
         resources.acquire(Dispatchers.IO, traces.store::finish) { traces.start(traceTicket, run.runId) }
@@ -105,7 +101,7 @@ internal suspend fun TaskRun.assembleMemory(m: RunModels, ph: RunPhone): RunMemo
     val memory = if (switches.useMemory) withContext(Dispatchers.IO) { memoryRuntime.store() } else null
     val taskMemory = if (switches.taskMemoryEnabled) withContext(Dispatchers.IO) { memoryRuntime.taskMemory() } else null
     val profileSnapshot = if (switches.useMemory) withContext(Dispatchers.IO) {
-        runCatching { memoryRuntime.profile().snapshot() }.onFailure { Log.w(TAG, "profile unavailable", it) }.getOrDefault(emptyList())
+        runCatching { memoryRuntime.profile().snapshot() }.onFailure { MikaLog.w(TAG, "profile unavailable", it) }.getOrDefault(emptyList())
     } else emptyList()
     // 用户本次说的话:记忆的引文、按用户要求写下技能的引文都据此核对(只在内存里,任务开始清空)
     val utterances = UserUtterances()
@@ -212,13 +208,12 @@ internal suspend fun TaskRun.assemblePrompt(a: RunAssembly, priorTurns: List<Tur
     val personaLabel = if (persona != null && (personaLayer != null || assistant != PersonaPrompt.DEFAULT_NICKNAME)) {
         Redactor.text("${persona.name} · v${persona.revision}")
     } else null
-    val stepLimit = if (conditionCheck) null else FeatureFlags.get(service).taskStepLimit()
     val runSpec = RunSpec(RunId(key), goal, conversationId,
         priorTurns,
         provenance, if (conditionCheck) setOf("web", "sandbox") else null, readOnly = conditionCheck,
-        stepBudget = stepLimit, preauthorizedCallNumber = preauthorizedCallNumber,
+        preauthorizedCallNumber = preauthorizedCallNumber,
         // 条件检查只读、不装小应用,限定只给写入的那一次
         miniappScope = miniappScope.takeIf { !conditionCheck }, miniappFeed = miniappFeed.takeIf { !conditionCheck },
-        guest = guest)
+        guest = guest, replay = !env.evalHooks.skipReplay)
     return RunPrompt(userScreens, basePrompt, personaLabel, runSpec)
 }

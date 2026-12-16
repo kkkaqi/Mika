@@ -54,7 +54,6 @@
     <string name="model_reasoning_note">Mức độ cao hơn có thể giúp xử lý các tác vụ khó, nhưng có thể mất nhiều thời gian hơn và dùng nhiều token hơn. Mặc định để nhà cung cấp quyết định.</string>
     <string name="model_reasoning_unknown">Nhà cung cấp này chưa liệt kê các mức khả dụng. Lựa chọn không được hỗ trợ có thể khiến tác vụ thất bại; hãy chọn Mặc định nếu điều đó xảy ra.</string>
     <string name="model_reasoning_unavailable">Nhà cung cấp không còn liệt kê mức đã lưu. Hãy chọn Mặc định hoặc một mức khác.</string>
-    <string name="model_reasoning_inherit">Mức độ suy luận cũng đi theo mô hình chính. Hãy chọn một mô hình cụ thể cho vai trò này để đặt mức độ riêng.</string>
     <string name="model_reasoning_default">Mặc định</string>
     <string name="model_reasoning_none">Không có</string>
     <string name="model_reasoning_minimal">Tối thiểu</string>
@@ -147,16 +146,6 @@
     <string name="terminal_task_running">Mika cũng đang làm việc trong không gian làm việc này; thay đổi từ cả hai phía có thể ảnh hưởng lẫn nhau.</string>
     <string name="terminal_copy_all">Sao chép tất cả</string>
     <string name="terminal_copied">Đã sao chép</string>
-    <string name="personal_replay_title">Màn hình điện thoại</string>
-    <string name="personal_replay_close">Đóng</string>
-    <string name="personal_replay_live_screen">Màn hình điện thoại trực tiếp</string>
-    <string name="personal_replay_recorded_screen">Màn hình tác vụ đã ghi</string>
-    <string name="personal_replay_loading">Đang tải màn hình…</string>
-    <string name="personal_replay_empty">Chưa có bản ghi nào.</string>
-    <string name="personal_replay_live">Trực tiếp</string>
-    <string name="personal_replay_pause">Tạm dừng</string>
-    <string name="personal_replay_play">Phát</string>
-    <string name="personal_replay_return_live">Quay lại trực tiếp</string>
     <string name="drawer_projects">Dự án</string>
     <string name="drawer_new_project">Dự án mới</string>
     <string name="drawer_project_new_title">Dự án mới</string>

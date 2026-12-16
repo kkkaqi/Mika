@@ -38,7 +38,6 @@
     <string name="model_reasoning_note">تفکر بیشتر ممکن است به انجام کارهای دشوار کمک کند، اما زمان و توکن بیشتری مصرف کند. در حالت پیش‌فرض، ارائه‌دهنده تصمیم می‌گیرد.</string>
     <string name="model_reasoning_unknown">این ارائه‌دهنده سطح‌های موجود را اعلام نکرده است. انتخاب سطح پشتیبانی‌نشده ممکن است باعث شکست کارها شود؛ در این صورت «پیش‌فرض» را انتخاب کنید.</string>
     <string name="model_reasoning_unavailable">ارائه‌دهنده دیگر سطح ذخیره‌شده را اعلام نمی‌کند. «پیش‌فرض» یا سطح دیگری انتخاب کنید.</string>
-    <string name="model_reasoning_inherit">میزان تفکر نیز از مدل اصلی پیروی می‌کند. برای تنظیم جداگانه، مدلی مشخص برای این نقش انتخاب کنید.</string>
     <string name="model_reasoning_default">پیش‌فرض</string>
     <string name="model_reasoning_none">هیچ‌کدام</string>
     <string name="model_reasoning_minimal">حداقل</string>
@@ -131,16 +130,6 @@
     <string name="terminal_task_running">میکا در همین فضای کاری در حال کار است؛ تغییرات هر دو طرف ممکن است تداخل ایجاد کند.</string>
     <string name="terminal_copy_all">کپی همه</string>
     <string name="terminal_copied">کپی شد</string>
-    <string name="personal_replay_title">صفحه تلفن</string>
-    <string name="personal_replay_close">بستن</string>
-    <string name="personal_replay_live_screen">صفحه زنده تلفن</string>
-    <string name="personal_replay_recorded_screen">ضبط صفحه وظیفه</string>
-    <string name="personal_replay_loading">در حال بارگذاری صفحه…</string>
-    <string name="personal_replay_empty">هنوز تصویری برای پخش وجود ندارد.</string>
-    <string name="personal_replay_live">زنده</string>
-    <string name="personal_replay_pause">مکث</string>
-    <string name="personal_replay_play">پخش</string>
-    <string name="personal_replay_return_live">بازگشت به پخش زنده</string>
     <string name="drawer_projects">پروژه‌ها</string>
     <string name="drawer_new_project">پروژه جدید</string>
     <string name="drawer_project_new_title">پروژه جدید</string>

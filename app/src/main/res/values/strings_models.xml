@@ -39,10 +39,8 @@
     <string name="models_list_failed">Couldn’t list models</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Saved</string>
-    <string name="models_key_none">Not entered</string>
     <string name="models_change">Change</string>
     <string name="models_change_key">Change API key</string>
-    <string name="models_new_key_hint">Paste the new key</string>
     <string name="save">Save</string>
     <string name="models_models">Models</string>
     <string name="models_models_note">Tap a model to choose its role.</string>
@@ -186,7 +184,6 @@
 
     <!-- Settings > Models: speech-to-text usage and its picker page -->
     <string name="role_speech">Speech to text</string>
-    <string name="role_speech_what">Used while you hold to talk</string>
     <string name="speech_hint">Choose what turns your speech into text when you hold to talk.</string>
     <string name="speech_system">Built into the phone</string>
     <string name="speech_system_offline">Works offline</string>
@@ -235,7 +232,6 @@
     <string name="tool_share_audio">Share audio to app</string>
     <string name="tool_audio_transcribe">Transcribe audio</string>
     <string name="role_image">Image model</string>
-    <string name="role_image_what">Makes pictures Mika can use</string>
     <string name="image_hint">Pick a model that can make pictures, and Mika can create images in the conversation. Images stay in that conversation’s workspace.</string>
     <string name="image_none">Don’t use</string>
     <string name="image_none_sub">Mika won’t make pictures</string>

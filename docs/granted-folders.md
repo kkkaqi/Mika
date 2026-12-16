@@ -21,7 +21,7 @@
 - `copy_device_file` 将普通文件原样复制到当前工作区的 `/workspace/inbox/`，返回实际文件名和字节数。单文件最多 200 MiB，同名文件另加编号。虚拟文档需要先由其提供方导出为普通文件。
 - `read_file`：接受列表返回的 `/folders/…` 标识，按字节分页读取文本，同时返回整个文件的 SHA-256。
 - `write_file`：可以新建、替换或追加文本。新建不传版本；已有文件必须传上次读取返回的 expectedSha256，版本不一致不写入。
-- `share_file`：将工作区生成的文本文件保存到 folderPath 指定的位置；已有目标同样要求 expectedSha256。不填 folderPath 时保留原有下载目录和文件卡片行为。
+- `share_file`：将工作区生成的文本文件保存到 folderPath 指定的位置；已有目标同样要求 expectedSha256。不填 folderPath 时照常把文件交给用户(放进对话,要时存到下载目录)。
 
 脚本处理导入后返回的 `/workspace/…` 副本。需要在授权目录中直接读写文本时，给文件工具传列表返回的 `/folders/…` 标识。每份原地读写的文本最多 1 MiB。
 

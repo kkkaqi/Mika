@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.setup
 
+import com.wangzan101.mika.device.SystemPackages
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -38,7 +39,7 @@ internal object WirelessPairingNavigator {
     private val pairingTitles = setOf("Pair device with pairing code", "使用配对码配对设备", "输入配对码配对设备", "使用配對碼配對裝置")
     private val switchIds = setOf("android:id/switch_widget", "android:id/checkbox")
     private val dialogIds = setOf("alertTitle", "button1", "button2")
-    private val consentPackages = setOf("android", "com.android.systemui")
+    private val consentPackages = setOf("android", SystemPackages.SYSTEM_UI)
 
     suspend fun openPairing(
         context: Context,

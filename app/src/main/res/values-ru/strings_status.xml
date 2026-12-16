@@ -13,7 +13,6 @@
     <string name="payment_address">Адрес: %1$s</string>
     <string name="state_on">Включено</string>
     <string name="state_off">Выключено</string>
-    <string name="state_not_running">Не работает</string>
     <string name="stop_summarizing">Подводим итоги сделанного…</string>
     <string name="channel_progress">Ход задач</string>
     <string name="channel_computer">Подключение к компьютеру</string>

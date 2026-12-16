@@ -16,6 +16,7 @@ import com.wangzan101.mika.settings.AesGcmKeyCipher
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.ImageModelSettings
 import com.wangzan101.mika.settings.ImageProtocol
+import com.wangzan101.mika.settings.ImageService
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.VideoSettings
@@ -86,9 +87,10 @@ class MediaServiceScreenTest {
     }
 
     @Test fun anOldImageServiceIsAGroupThatTakesATypedModelAndCanBeDeleted() {
-        val settings = ImageModelSettings.get(context)
-        val service = settings.addService("relay.example.com", "https://relay.example.com/v1", "sk-test", ImageProtocol.OpenAiImages, "")
-        settings.setChoice(null)
+        val service = ImageService("image-service-1", "relay.example.com", "https://relay.example.com/v1", ImageProtocol.OpenAiImages)
+        prefs.edit().putString("image_settings",
+            """{"services":[{"id":"${service.id}","name":"${service.name}","baseUrl":"${service.baseUrl}","protocol":"${service.protocol.wire}"}]}""",
+        ).commit()
         compose.setContent { MikaTheme { ImageModelScreen(store(), onBack = {}) } }
         compose.onNodeWithText("relay.example.com").assertExists()
         compose.onNodeWithTag("media-manual-${service.id}").performScrollTo().performTextInput("flux")

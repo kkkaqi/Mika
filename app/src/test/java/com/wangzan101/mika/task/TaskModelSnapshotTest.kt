@@ -26,7 +26,6 @@ import com.wangzan101.mika.settings.connect
 import com.wangzan101.mika.settings.ensureConfig
 import com.wangzan101.mika.settings.removeProvider
 import com.wangzan101.mika.settings.saveGroup
-import com.wangzan101.mika.settings.setMainFallback
 import com.wangzan101.mika.settings.setFallback
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,10 +60,10 @@ class TaskModelSnapshotTest {
         val globalId = s.member(global, "global")
         assertTrue(s.choose(ModelRole.Main, RoleChoice.Model(globalId)))
         val selectedId = s.member(selected, "selected")
-        assertTrue(s.setMainFallback(0, selectedId))
+        assertTrue(s.setFallback(ModelRole.Main, 0, selectedId))
         // ensureConfig 后若一直不被用途/备援引用，下一次 prune 会删掉它；逐个建并逐个挂上。
         val backupId = s.member(backup, "backup")
-        assertTrue(s.setMainFallback(1, backupId))
+        assertTrue(s.setFallback(ModelRole.Main, 1, backupId))
         val choice = ModelChoice.Model(selectedId)
 
         val snapshot = TaskModelSnapshot.capture(s, ModelSession.of("chat"), choice)

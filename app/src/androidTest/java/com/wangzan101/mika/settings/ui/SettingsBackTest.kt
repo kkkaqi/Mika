@@ -62,7 +62,7 @@ class SettingsBackTest {
         // 熄屏和锁屏时(自动解锁、电池、精确闹钟)在手机操作里
         settings(openPage = SettingsPage.PhoneOps)
         compose.onNodeWithText("熄屏和锁屏时").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("锁屏时自动解锁").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("亮屏和解锁").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("电池用量").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("精确闹钟").performScrollTo().assertIsDisplayed()
     }

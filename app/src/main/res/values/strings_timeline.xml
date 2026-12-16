@@ -22,7 +22,6 @@
     <string name="guard_stop">Guard stopped</string>
     <string name="guard_warn">Guard warning</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">Repeating the same action</string>
     <string name="guard_no_progress">Screen isn’t changing</string>
     <string name="guard_failures">Actions keep failing</string>
     <string name="err_ref_expired">Screen changed; needs a fresh look</string>

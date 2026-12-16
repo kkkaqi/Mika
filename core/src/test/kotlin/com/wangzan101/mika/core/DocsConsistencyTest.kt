@@ -93,9 +93,10 @@ class DocsConsistencyTest {
      * 电脑/远程 API 的名字,不是发给模型的工具名。`mika_` 现在是自身工具的前缀,文档里这些
      * 远程调用名不能再靠「前缀不认识」自动放过,逐个列出来。
      */
-    /** 电脑经 MCP 调的工具名:从 core/mcp 源码里的 `"mika_…"` 字面量取,新增工具不用再回来登记。 */
+    /** 电脑经 MCP / HTTP 调的工具名:从 core/mcp、core/remote 源码里的 `"mika_…"` 字面量取,新增工具不用再回来登记。 */
     private val mcpToolNames: Set<String> by lazy {
-        File(root, "core/src/main/kotlin/com/wangzan101/mika/core/mcp").walkTopDown().filter { it.extension == "kt" }
+        listOf("mcp", "remote").asSequence().flatMap { File(root, "core/src/main/kotlin/com/wangzan101/mika/core/$it").walkTopDown() }
+            .filter { it.extension == "kt" }
             .flatMap { Regex("\"(mika_[a-z_]+)\"").findAll(it.readText()).map { m -> m.groupValues[1] } }.toSet()
     }
 

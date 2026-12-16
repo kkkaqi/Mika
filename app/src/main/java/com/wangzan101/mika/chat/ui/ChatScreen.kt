@@ -112,8 +112,6 @@ fun ChatScreen(
     screens: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
     /** 小窗目标 App 的声音被用户恢复过:声音按钮显示「静音」,否则「恢复声音」。 */
     pipSoundOn: StateFlow<Boolean> = MutableStateFlow(false),
-    /** 用户在设置里开了「允许我在小窗里直接操作」。 */
-    pipOperateEnabled: Boolean = false,
     reduceMotion: Boolean,
     /** 左上角菜单:打开侧栏。 */
     onOpenDrawer: () -> Unit,
@@ -239,7 +237,7 @@ fun ChatScreen(
     var voiceHolding by remember { mutableStateOf(false) }
     var editRequest by remember { mutableIntStateOf(0) }
     var composerHeight by rememberSaveable { mutableIntStateOf(0) }
-    // 输入框有没有焦点:空对话的星云和示例跟它同步进退(收键盘的动画不用等)
+    // 输入框有没有焦点:空对话的示例跟它同步进退(收键盘的动画不用等)
     var composerFocused by remember { mutableStateOf(false) }
     var topHeight by rememberSaveable { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -285,6 +283,11 @@ fun ChatScreen(
     val setupRow = phoneSetupRow(phoneSetupNeed, ui.conversationId, ui.exchanges)
     // 前台派出去的每件事挂在发起它那一轮下面一张卡片;找不到那一轮、此刻又在等你的几件:对话末尾各一张问题卡
     val desk = remember(ui.exchanges, ui.deskTasks) { DeskCards.of(ui.exchanges, ui.deskTasks) }
+    // 没经前台直接开跑的第一件,卡片上用对话起好的标题(起标题在开跑之后,所以多做了一步、状态变了都再读一次)
+    val lastTurn = ui.exchanges.lastOrNull()
+    val conversationTitle by produceState<String?>(null, ui.conversationId, ui.exchanges.size, lastTurn?.steps?.size, lastTurn?.status?.javaClass) {
+        value = ui.conversationId?.let { id -> vm.deskTaskTitles(listOf(id))[id] }
+    }
     val needs = ui.deskTasks.filter { it.need != null && it.taskId !in desk.carded }.map { it.taskId }
     val rowCount = chatItemCount(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs, desk)
     // 此刻露在顶栏和输入栏之间的行;在办的事卡片不在里面时,输入栏上方出一行提示
@@ -447,17 +450,14 @@ fun ChatScreen(
                 ui.exchanges.forEachIndexed { i, ex ->
                     callMarkRows(calls.before(i), highlightKey, reduceMotion)
                     timeMarkAt(ui.exchanges, i, calls)?.let { at -> item(timeMarkKey(i)) { TimeMarkLine(at, timeMarkKey(i)) } }
-                    val backgroundNote = i == ui.exchanges.lastIndex && ui.operatingPhone && !screenDocked
                     exchange(
-                        i, ex, ui.conversationId, ui.takeoverStage, vm, reduceMotion, backgroundNote, openRun, kept,
+                        i, ex, ui.conversationId, ui.takeoverStage, vm, reduceMotion, openRun, kept,
                         highlightKey = highlightKey,
                         gapAbove = turnGapAbove(ui.exchanges, i),
                         deskCards = desk.at(i),
                         onTaskDetail = openDeskTask,
-                        recover = { resume ->
-                            val label = if (resume) R.string.chat_resume_request else R.string.chat_restart_request
-                            vm.send(context.getString(label, ex.goal), check)
-                        },
+                        taskTitle = if (ex.deskReply == null) directTitle(ui.exchanges, i, conversationTitle) else "",
+                        via = viaShown(ui.exchanges, i),
                     )
                     // 「去设置」挂在发现手机没就绪的那一轮后面;配不上具体轮次时(下面)照旧挂在最后
                     if (setupRow == i) item("ps$i") { PhoneSetupLine(openPhoneSetup) }
@@ -704,7 +704,6 @@ fun ChatScreen(
             webContent = webContent,
             pipInput = pipInputLive,
             soundOn = pipSoundOn.collectAsState().value,
-            operateEnabled = pipOperateEnabled,
             reduceMotion = reduceMotion,
             topInset = topHeight.toFloat(),
             bottomInset = composerHeight.toFloat(),

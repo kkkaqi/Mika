@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">확인</string>
-    <string name="no_thanks">괜찮아요</string>
     <string name="undo">실행 취소</string>
     <string name="take_a_look">살펴보기</string>
     <string name="restore">복원</string>
     <string name="memory_about_you">나에 대해</string>
     <string name="memory_preferences">선호</string>
     <string name="memory_procedures">방법</string>
-    <string name="memory_fact">사실</string>
     <string name="search">검색</string>
     <string name="memory_unreadable">이전 메모리를 읽지 못해서 따로 보관하고 Mika가 새로 시작해요.</string>
     <string name="memory_memory">메모리</string>

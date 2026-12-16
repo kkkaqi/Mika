@@ -54,7 +54,6 @@
     <string name="model_reasoning_note">Daha yüksek çaba zor görevlerde yardımcı olabilir, ancak daha uzun sürebilir ve daha fazla token kullanabilir. Varsayılan, kararı sağlayıcıya bırakır.</string>
     <string name="model_reasoning_unknown">Bu sağlayıcı kullanılabilir düzeyleri listelemedi. Desteklenmeyen bir seçim görevlerin başarısız olmasına neden olabilir; böyle olursa Varsayılan\'ı seçin.</string>
     <string name="model_reasoning_unavailable">Sağlayıcı artık kayıtlı düzeyi listelemiyor. Varsayılan\'ı veya başka bir düzeyi seçin.</string>
-    <string name="model_reasoning_inherit">Düşünme çabası aynı zamanda ana modeli izler. Bu rol için çabayı ayrı ayarlamak üzere belirli bir model seçin.</string>
     <string name="model_reasoning_default">Varsayılan</string>
     <string name="model_reasoning_none">Yok</string>
     <string name="model_reasoning_minimal">Çok düşük</string>
@@ -147,16 +146,6 @@
     <string name="terminal_task_running">Mika da bu çalışma alanında çalışıyor; iki taraftan gelen değişiklikler birbirini etkileyebilir.</string>
     <string name="terminal_copy_all">Tümünü kopyala</string>
     <string name="terminal_copied">Kopyalandı</string>
-    <string name="personal_replay_title">Telefon ekranı</string>
-    <string name="personal_replay_close">Kapat</string>
-    <string name="personal_replay_live_screen">Canlı telefon ekranı</string>
-    <string name="personal_replay_recorded_screen">Kaydedilmiş görev ekranı</string>
-    <string name="personal_replay_loading">Ekran yükleniyor…</string>
-    <string name="personal_replay_empty">Henüz kayıt yok.</string>
-    <string name="personal_replay_live">Canlı</string>
-    <string name="personal_replay_pause">Duraklat</string>
-    <string name="personal_replay_play">Oynat</string>
-    <string name="personal_replay_return_live">Canlıya dön</string>
     <string name="drawer_projects">Projeler</string>
     <string name="drawer_new_project">Yeni proje</string>
     <string name="drawer_project_new_title">Yeni proje</string>

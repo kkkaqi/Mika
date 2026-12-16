@@ -37,7 +37,6 @@
     <string name="model_reasoning_note">深くすると難しいタスクに強くなりますが、時間とトークンが多くかかることがあります。「デフォルト」はプロバイダーにお任せします。</string>
     <string name="model_reasoning_unknown">このプロバイダーは選べるレベルを公開していません。非対応のレベルを選ぶとタスクが失敗することがあります。その場合は「デフォルト」を選んでください。</string>
     <string name="model_reasoning_unavailable">保存したレベルはプロバイダーで使えなくなりました。「デフォルト」か別のレベルを選んでください。</string>
-    <string name="model_reasoning_inherit">思考の深さはメインモデルに合わせます。この役割だけ別に設定するには、専用のモデルを選んでください。</string>
     <string name="model_reasoning_default">デフォルト</string>
     <string name="model_reasoning_none">なし</string>
     <string name="model_reasoning_minimal">最小</string>
@@ -130,16 +129,6 @@
     <string name="terminal_task_running">Mika もこのワークスペースで作業しています。同時に変更すると互いに影響する場合があります。</string>
     <string name="terminal_copy_all">すべてコピー</string>
     <string name="terminal_copied">コピーしました</string>
-    <string name="personal_replay_title">スマートフォンの画面</string>
-    <string name="personal_replay_close">閉じる</string>
-    <string name="personal_replay_live_screen">スマートフォンのライブ画面</string>
-    <string name="personal_replay_recorded_screen">録画されたタスク画面</string>
-    <string name="personal_replay_loading">画面を読み込み中…</string>
-    <string name="personal_replay_empty">再生できる画面はまだありません。</string>
-    <string name="personal_replay_live">ライブ</string>
-    <string name="personal_replay_pause">一時停止</string>
-    <string name="personal_replay_play">再生</string>
-    <string name="personal_replay_return_live">ライブに戻る</string>
     <string name="drawer_projects">プロジェクト</string>
     <string name="drawer_new_project">新しいプロジェクト</string>
     <string name="drawer_project_new_title">新しいプロジェクト</string>

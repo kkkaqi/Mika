@@ -78,9 +78,9 @@ class ChatViewModelTest {
     @Test fun readAloudReportsFailureAndAllowsRetry() = runTest {
         val errors = mutableListOf<String>()
         var attempts = 0
-        val app = com.wangzan101.mika.MikaApp()
+        val media = com.wangzan101.mika.media.ChatMedia(com.wangzan101.mika.MikaApp())
         val vm = ChatViewModel(backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()),
-            speakText = { text -> app.speak(text) { if (++attempts == 1) throw java.io.IOException("offline") } },
+            speakText = { text -> media.speak(text) { if (++attempts == 1) throw java.io.IOException("offline") } },
             voiceFailed = errors::add, shownTask = shown, activeConversations = active)
         vm.speak("你好")
         runCurrent()
@@ -131,15 +131,10 @@ class ChatViewModelTest {
             calls += "withdraw:$messageId"
             return canWithdraw
         }
-        override fun cancel() { calls += "cancel" }
-        override fun resume() { calls += "resume" }
-        override fun takeOver() { calls += "takeOver" }
-        override fun handBack() { calls += "handBack" }
-        override fun finishedMyself() { calls += "finishedMyself" }
-        override fun skip() { calls += "skip" }
-        override fun answer(text: String) { calls += "answer:$text" }
-        override fun approve(key: Int) { calls += "approve:$key" }
-        override fun decline(key: Int) { calls += "decline:$key" }
+        override fun takeOverIn(conversationId: String) { calls += "takeOver" }
+        override fun handBackIn(conversationId: String) { calls += "handBack" }
+        override fun finishedMyselfIn(conversationId: String) { calls += "finishedMyself" }
+        override fun skipIn(conversationId: String) { calls += "skip" }
         override fun show(conversationId: String) { calls += "show:$conversationId" }
         override fun cancelIn(conversationId: String) { calls += "cancel@$conversationId" }
         override fun resumeIn(conversationId: String) { calls += "resume@$conversationId" }
@@ -203,8 +198,8 @@ class ChatViewModelTest {
         assertNull(notice.recordedRun)
         assertEquals("我从通知里挑出 1 条", (notice.status as ExchangeStatus.Done).answer)
         assertEquals("run-1", reply.recordedRun)
-        // 页面上的行数和画出来的对得上:最前面一行时间,提醒那一轮只有回答那一行,普通的一轮是原话、回答两行
-        assertEquals(1 + 1 + 2, chatItemCount(vm.ui.value.exchanges, kept = null, phoneSetupRow = null, hasBlocked = false))
+        // 页面上的行数和画出来的对得上:最前面一行时间,提醒那一轮只有回答那一行,普通的一轮是原话、收起的任务那一行、回答三行
+        assertEquals(1 + 1 + 3, chatItemCount(vm.ui.value.exchanges, kept = null, phoneSetupRow = null, hasBlocked = false))
         // 对话开着的时候又写进一轮提醒:接在后面,前面的不动、不合并
         store.append("talk", Turn("", "我从通知里挑出 2 条", "succeeded", runId = "notice:n2"))
         runCurrent()
@@ -921,7 +916,6 @@ class ChatViewModelTest {
         emit(TaskState.Running(1, ""))
         var steps = vm.ui.value.exchanges.single().steps
         assertTrue(steps.isEmpty())
-        assertEquals("正在处理", liveLine(vm.ui.value.exchanges.single()))
 
         // 选了工具还没做:不按工具名列一行,等实际做了再列
         emit(TaskState.Running(1, "我先打开设置", "phone_launch_app"))
@@ -929,7 +923,6 @@ class ChatViewModelTest {
         did(1, "act", "phone_launch_app", "com.chat", "place_changed")
         steps = vm.ui.value.exchanges.single().steps
         assertEquals(StepRow(1, "打开 App · 聊天", "", StepState.Run), steps.single())
-        assertEquals("打开 App · 聊天", liveLine(vm.ui.value.exchanges.single()))
 
         // 读取:不出现「看屏幕」;连着读同一处合成一行;不知道读的是哪里的不列
         emit(TaskState.Running(2, "我先打开设置"))
@@ -944,7 +937,6 @@ class ChatViewModelTest {
         emit(TaskState.WaitingTakeover("captcha", "出现滑块验证码"))
         val ex = vm.ui.value.exchanges.single()
         assertEquals(StepState.Wait, ex.steps.last().state)
-        assertEquals("需要你处理", liveLine(ex))
         assertEquals(ExchangeStatus.NeedsTakeover("captcha", "出现滑块验证码"), ex.status)
         assertEquals(ComposerMode.Busy, vm.ui.value.composer)
 
@@ -957,7 +949,6 @@ class ChatViewModelTest {
         val vm = vm()
         vm.send("查一下团队笔记", ok)
         emit(TaskState.Running(1, "我去笔记里找找", mcpConnector = "Team notes"))
-        assertEquals("正在调用 Team notes MCP…", liveLine(vm.ui.value.exchanges.single()))
 
         acts.value = acts.value + RunEvent.Activity(0, 1, "act", "mcp_demo__search", null, "completed", mcpConnector = "Team notes")
         runCurrent()
@@ -1003,30 +994,6 @@ class ChatViewModelTest {
         assertEquals("结论。" to "来自搜索结果第一条", splitEvidence("结论。证据：来自搜索结果第一条"))
     }
 
-    /** 每一步都带着它实际做的动作:点开这一步才看得到用了哪个工具、对什么、结果如何。 */
-    @Test fun eachStepCarriesWhatItActuallyDid() = runTest {
-        val vm = vm()
-        vm.send("打开设置看电量", ok)
-        emit(TaskState.Running(0, "正在准备"))
-        did(1, "act", "phone_tap", "com.chat", "changed")
-        did(1, "act", "phone_type_text", "com.other", "unknown_code", failed = true)
-        val ex = vm.ui.value.exchanges.single()
-        assertEquals(
-            listOf(
-                // 用工具的界面说法,不带工具名
-                StepAction("点击", "聊天", "changed", false),
-                StepAction("输入文字", "com.other", "unknown_code", true),
-            ),
-            ex.stepActions.getValue(1),
-        )
-        // 只挂在有动作的那一步上
-        assertEquals(setOf(1), ex.stepActions.keys)
-        // 点开后每件事一行:做了什么 · 对什么 · 结果;错误码不给人看,说「没成功」
-        val lines = ex.stepActions.getValue(1).map(ChatCopy::actionLine)
-        assertEquals("点击 · 聊天 · ${tr(R.string.result_effective)}", lines[0])
-        assertEquals("输入文字 · com.other · ${tr(R.string.step_failed)}", lines[1])
-        lines.forEach { assertFalse(it, it.contains("phone_") || it.contains("unknown_code")) }
-    }
 
     @Test fun unverifiedIsMarkedOnTheResult() = runTest {
         val vm = vm()
@@ -1044,7 +1011,7 @@ class ChatViewModelTest {
         assertNull((vm.ui.value.exchanges.last().status as ExchangeStatus.Done).unverifiedLine)
     }
 
-    @Test fun liveLineUsesTheModelsReason() = runTest {
+    @Test fun stepsUseTheModelsReason() = runTest {
         var now = 1_000L
         val screen = MutableStateFlow(false)
         val vm = ChatViewModel(backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()), screenOpen = screen, clock = { now },
@@ -1056,22 +1023,16 @@ class ChatViewModelTest {
         runCurrent()
         var ex = vm.ui.value.exchanges.single()
         assertEquals(StepRow(1, "打开 App · cn.railway", "", StepState.Run, "打开 12306"), ex.steps.single())
-        assertEquals("打开 12306", liveLine(ex))
-        assertTrue(vm.ui.value.operatingPhone)
 
         // 模型请求在途时显示中性状态，不虚构新步骤。
         emit(TaskState.Running(2, ""))
         ex = vm.ui.value.exchanges.single()
         assertEquals(1, ex.steps.size)
-        assertEquals("正在处理", liveLine(ex))
 
         emit(TaskState.Running(2, "", "phone_tap", reason = "正在 12306 搜索上海到杭州的车次"))
-        assertEquals("正在 12306 搜索上海到杭州的车次", liveLine(vm.ui.value.exchanges.single()))
         did(2, "act", "phone_tap", "cn.railway", "changed")
 
-        // 等解锁时不算在后台操作
         emit(TaskState.Held(TaskGate.LOCKED))
-        assertFalse(vm.ui.value.operatingPhone)
 
         emit(TaskState.Running(3, "正在核实结果", reason = "正在核实结果"))
         did(3, "observe", "phone_observe", "cn.railway", title = "查询结果")
@@ -1079,7 +1040,6 @@ class ChatViewModelTest {
         emit(TaskState.Succeeded("有 3 趟\n依据:12306 查询结果页"))
         ex = vm.ui.value.exchanges.single()
         assertEquals(80_000L, ex.elapsedMs)
-        assertFalse(vm.ui.value.operatingPhone)
     }
 
     /** 顶栏副标题「正在操作 …」:最近一件有对象的事所在的 App(包名换成 App 名)。 */
@@ -1095,15 +1055,6 @@ class ChatViewModelTest {
         assertEquals("正在操作聊天" to ChatCopy.Tone.Accent, ChatCopy.subtitle(ex, vm.livePlace(ex)))
     }
 
-    // 随调用写的进度说明优先于调用里的用意
-    @Test fun liveLinePrefersNarration() = runTest {
-        val vm = ChatViewModel(backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()), shownTask = shown, activeConversations = active).also { runCurrent() }
-        vm.send("查车次", ok)
-        emit(TaskState.Running(1, "先打开 12306 看看", "phone_launch_app", reason = "打开 12306", narration = "先打开 12306 看看"))
-        assertEquals("先打开 12306 看看", liveLine(vm.ui.value.exchanges.single()))
-        emit(TaskState.Running(2, "", "phone_tap", reason = "点搜索"))
-        assertEquals("点搜索", liveLine(vm.ui.value.exchanges.single()))
-    }
 
     @Test fun streamedTextIsVisibleDuringRequestAndClearedAtCompletion() = runTest {
         val vm = vm()
@@ -1112,7 +1063,6 @@ class ChatViewModelTest {
         var ex = vm.ui.value.exchanges.single()
         assertEquals("第一段", ex.draft)
         assertTrue(ex.steps.isEmpty())
-        assertEquals("正在处理", liveLine(ex))
 
         emit(TaskState.Running(1, "", preview = "第一段和第二段"))
         assertEquals("第一段和第二段", vm.ui.value.exchanges.single().draft)
@@ -1135,19 +1085,6 @@ class ChatViewModelTest {
         assertEquals("这几处没能确认：79", done.unverifiedLine)
     }
 
-    @Test fun phoneHintOnlyWhileTheScreenIsOpen() = runTest {
-        val screen = MutableStateFlow(false)
-        val vm = ChatViewModel(backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()), screenOpen = screen, shownTask = shown, activeConversations = active).also { runCurrent() }
-        vm.send("算一下 1+1", ok)
-        emit(TaskState.Running(1, "", "run_command"))
-        // 没开过屏(文件、网页、纯对话的任务):不说在后台操作手机
-        assertFalse(vm.ui.value.operatingPhone)
-        screen.value = true
-        runCurrent()
-        assertTrue(vm.ui.value.operatingPhone)
-        emit(TaskState.Succeeded("2"))
-        assertFalse(vm.ui.value.operatingPhone)
-    }
 
     @Test fun answerPartsPrefersAStructuredEvidence() {
         assertEquals("电量 86%" to "设置 › 电池", answerParts("电量 86%\n依据:设置 › 电池"))
@@ -1156,37 +1093,6 @@ class ChatViewModelTest {
         // 给了空的就照旧从回答里拆
         assertEquals("电量 86%" to "设置 › 电池", answerParts("电量 86%\n依据:设置 › 电池", evidence = " "))
         assertEquals("没有依据" to null, answerParts("没有依据"))
-    }
-
-    // 新记录:来源由代码从证据账本里找(sources 事件),逐条列出,画面是这些读取那一步的
-    @Test fun evidenceSourceUsesRecordedSources() {
-        val events = listOf(
-            RunEvent.Media(1, 1, 1, "com.chat"),
-            RunEvent.Media(2, 2, 3, "网站 www.12306.cn"),
-            RunEvent.Sources(3, listOf(
-                com.wangzan101.mika.core.safety.verify.AnswerSource(1, "screen", "com.chat", null, 1, listOf(1)),
-                com.wangzan101.mika.core.safety.verify.AnswerSource(4, "web", "https://www.12306.cn/index", "车次查询", 3, emptyList()),
-            )),
-        )
-        val source = evidenceSource(events) { if (it == "com.chat") "聊天" else it }
-        assertEquals(EvidenceSource("www.12306.cn", listOf(1), listOf("第 1 步 · 聊天", "第 3 步 · www.12306.cn · 车次查询")), source)
-        assertEquals("来源 · www.12306.cn · 1 张截图", sourceLabel(source))
-    }
-
-    @Test fun evidenceSourceIsTheLastSavedScreen() {
-        val events = listOf(
-            RunEvent.Media(1, 1, 1, "com.chat"),
-            RunEvent.Media(2, 2, 3, "网站 www.12306.cn"),
-            RunEvent.Media(3, 3, 3, null),
-        )
-        val source = evidenceSource(events) { if (it == "com.chat") "聊天" else it }
-        assertEquals(EvidenceSource("www.12306.cn", listOf(2, 3)), source)
-        assertEquals("来源 · www.12306.cn · 2 张截图", sourceLabel(source))
-        assertEquals(EvidenceSource("聊天", listOf(1)), evidenceSource(events.take(1)) { if (it == "com.chat") "聊天" else it })
-        // 没有截图(文件、纯对话的任务)、还没取到时只写「来源」
-        assertEquals(EvidenceSource(null, emptyList()), evidenceSource(emptyList()))
-        assertEquals("来源", sourceLabel(EvidenceSource(null, emptyList())))
-        assertEquals("来源", sourceLabel(null))
     }
 
     @Test fun livePreviewVisibleOnlyWhileRunning() = runTest {
@@ -1831,8 +1737,6 @@ class ChatViewModelTest {
         assertEquals(ExchangeStatus.NeedsConfirmation("要你同意：发送", "在 聊天\n对象：张三\n内容：明天见", ConfirmationNotifier.requestKey(waiting)), ex.status)
         assertEquals(StepState.Wait, ex.steps.last().state)
         assertEquals(PipMode.NeedsYou, vm.ui.value.pip.mode)
-        assertEquals("等你同意", liveLine(ex))
-        assertFalse(vm.ui.value.operatingPhone)
         assertEquals(ComposerMode.Busy, vm.ui.value.composer)
         // 回答后回到运行
         emit(TaskState.Running(4, "", null))
@@ -2215,12 +2119,12 @@ class ChatViewModelTest {
     }
 
     @Test fun sharedFilesShowOnTheLiveExchangeAndAreRestored() = runTest {
-        val files = MutableStateFlow<List<com.wangzan101.mika.chat.SharedFile>>(emptyList())
+        val files = MutableStateFlow<List<com.wangzan101.mika.cap.sandbox.SharedFile>>(emptyList())
         val store = ConversationStore(tmp.newFolder())
         val vm = ChatViewModel(backgroundScope, state, stage, actions, store, sharedFiles = files, shownTask = shown, activeConversations = active).also { runCurrent() }
         vm.send("导出表格", ok)
         emit(TaskState.Running(1, "整理"))
-        val f = com.wangzan101.mika.chat.SharedFile("表.xlsx", 5000, "Download/Mika/表.xlsx", "content://media/1")
+        val f = com.wangzan101.mika.cap.sandbox.SharedFile("表.xlsx", 5000, "Download/Mika/表.xlsx", "content://media/1")
         files.value = listOf(f)
         runCurrent()
         assertEquals(listOf(f), vm.ui.value.exchanges.last().files)
@@ -2245,7 +2149,7 @@ class ChatViewModelTest {
 
     private fun TestScope.parallelVm(
         store: ConversationStore,
-        files: MutableStateFlow<List<com.wangzan101.mika.chat.SharedFile>> = MutableStateFlow(emptyList()),
+        files: MutableStateFlow<List<com.wangzan101.mika.cap.sandbox.SharedFile>> = MutableStateFlow(emptyList()),
         sandbox: MutableStateFlow<Boolean> = MutableStateFlow(false),
     ) = ChatViewModel(
         backgroundScope, state, stage, actions, store,
@@ -2412,8 +2316,12 @@ class ChatViewModelTest {
             otherSubtitle = { id -> deskWorkLine(id, vm.runningByShown.value, vm::runningGoal) })
         assertEquals(listOf("p"), sections.running.map { it.id })
         assertEquals(listOf("查快递"), sections.running.map { it.subtitle })
-        // 屏上就是这条聊天:不算「别的对话在跑」,但它自己在进行中
+        assertEquals(0, vm.branchTurn("r0"))
+        // 刚切回所属聊天,任务板还没接上也不能分支。
         vm.switchTo("p")
+        assertNull(vm.branchTurn("r0"))
+        assertNull(vm.retryTurn("u0"))
+        // 屏上就是这条聊天:不算「别的对话在跑」,但它自己在进行中
         runCurrent()
         assertEquals(emptyList<String>(), vm.otherRunning.value)
         assertEquals("查快递", deskWorkLine("p", vm.runningByShown.value, vm::runningGoal))
@@ -2601,17 +2509,17 @@ class ChatViewModelTest {
 
     // 导出的文件和成功标准一样是每个任务各自的:服务显示的是别的对话的任务时,不挂到屏上这个对话的卡片上
     @Test fun sharedFilesFollowScreenConversation() = runTest {
-        val files = MutableStateFlow<List<com.wangzan101.mika.chat.SharedFile>>(emptyList())
+        val files = MutableStateFlow<List<com.wangzan101.mika.cap.sandbox.SharedFile>>(emptyList())
         val vm = parallelVm(ConversationStore(tmp.newFolder()), files)
         active.value = listOf("a", "b")
         vm.switchTo("a")
         show("a", TaskState.Running(1, "整理"))
-        val mine = com.wangzan101.mika.chat.SharedFile("a.csv", 1, "Download/Mika/a.csv", "content://media/1")
+        val mine = com.wangzan101.mika.cap.sandbox.SharedFile("a.csv", 1, "Download/Mika/a.csv", "content://media/1")
         files.value = listOf(mine)
         runCurrent()
         assertEquals(listOf(mine), vm.ui.value.exchanges.last().files)
         show("b", TaskState.Running(1, "查快递"))
-        files.value = listOf(com.wangzan101.mika.chat.SharedFile("b.csv", 1, "Download/Mika/b.csv", "content://media/2"))
+        files.value = listOf(com.wangzan101.mika.cap.sandbox.SharedFile("b.csv", 1, "Download/Mika/b.csv", "content://media/2"))
         runCurrent()
         assertEquals(listOf(mine), vm.ui.value.exchanges.last().files)
     }
@@ -2707,10 +2615,10 @@ class ChatViewModelTest {
     // 那一问一答的原话、步骤(包括切走期间的)、文件都要在,不能另起一条空原话的
     @Test fun switchingBackRestoresTheRunningExchange() = runTest {
         val runStates = mapOf("a" to MutableStateFlow<TaskState>(TaskState.Running(0, "")), "b" to MutableStateFlow<TaskState>(TaskState.Running(0, "")))
-        val fileA = com.wangzan101.mika.chat.SharedFile("a.csv", 1, "Download/Mika/a.csv", "content://media/1")
+        val fileA = com.wangzan101.mika.cap.sandbox.SharedFile("a.csv", 1, "Download/Mika/a.csv", "content://media/1")
         val runFiles = mapOf("a" to listOf(fileA), "b" to emptyList())
         val goals = mapOf("a" to "第一个任务", "b" to "第二个任务")
-        val files = MutableStateFlow<List<com.wangzan101.mika.chat.SharedFile>>(emptyList())
+        val files = MutableStateFlow<List<com.wangzan101.mika.cap.sandbox.SharedFile>>(emptyList())
         // 和服务一样:换显示时先抄文件,再抄带对话编号的状态
         val immediate = object : TaskActions by actions {
             override fun show(conversationId: String) {

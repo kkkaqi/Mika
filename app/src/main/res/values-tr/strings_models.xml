@@ -39,10 +39,8 @@
     <string name="models_list_failed">Modeller listelenemedi</string>
     <string name="models_url">URL</string>
     <string name="models_key_saved">Kaydedildi</string>
-    <string name="models_key_none">Girilmedi</string>
     <string name="models_change">Değiştir</string>
     <string name="models_change_key">API anahtarını değiştir</string>
-    <string name="models_new_key_hint">Yeni anahtarı yapıştırın</string>
     <string name="save">Kaydet</string>
     <string name="models_models">Modeller</string>
     <string name="models_models_note">Rolünü seçmek için bir modele dokunun.</string>
@@ -186,7 +184,6 @@
 
     <!-- Settings > Models: speech-to-text usage and its picker page -->
     <string name="role_speech">Konuşmadan yazıya</string>
-    <string name="role_speech_what">Konuşmak için basılı tutarken kullanılır</string>
     <string name="speech_hint">Basılı tutup konuştuğunuzda sesinizi neyin yazıya çevireceğini seçin.</string>
     <string name="speech_system">Telefonda yerleşik</string>
     <string name="speech_system_offline">Çevrimdışı çalışır</string>
@@ -240,7 +237,6 @@
     <string name="image_service_delete">Bu görsel hizmetini sil</string>
     <string name="image_test_failed">Test başarısız: %1$s</string>
     <string name="role_image">Görsel modeli</string>
-    <string name="role_image_what">Mika\'nın kullanabileceği görseller oluşturur</string>
     <string name="tool_image_edit">Görseli düzenle</string>
     <string name="tool_image_generate">Görsel oluştur</string>
     <string name="tool_image_save">Görseli kaydet</string>

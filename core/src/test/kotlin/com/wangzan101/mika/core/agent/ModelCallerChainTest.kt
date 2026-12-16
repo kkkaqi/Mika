@@ -52,16 +52,6 @@ class ModelCallerChainTest {
         assertEquals(2, backup.calls)
     }
 
-    @Test fun taskBudgetDoesNotSwitch() = runTest {
-        val main = Scripted("main", ModelError.TaskBudgetExceeded(100, 100))
-        val backup = Scripted("backup", null)
-        val caller = caller(main, listOf(backup))
-        var thrown: Throwable? = null
-        try { caller.ask(history, emptyList(), step = 1) } catch (e: ModelError) { thrown = e }
-        assertEquals(true, thrown is ModelError.TaskBudgetExceeded)
-        assertEquals(0, backup.calls)
-    }
-
     @Test fun noFallbackBehavesLikeBefore() = runTest {
         val main = Scripted("main", ModelError.QuotaExceeded())
         val caller = caller(main, emptyList())
@@ -185,17 +175,6 @@ class ModelCallerChainTest {
         var thrown: Throwable? = null
         try { caller.ask(history, emptyList(), step = 1) } catch (e: ModelError) { thrown = e }
         assertSame(err, thrown)
-    }
-
-    @Test fun fallbackBudgetErrorPropagatesAsItself() = runTest {
-        // 备援报的是任务级预算:说的是整个任务,照它自己交出,不被主模型的错盖掉。
-        val budgetErr = ModelError.TaskBudgetExceeded(100, 100)
-        val main = Scripted("main", ModelError.QuotaExceeded())
-        val backup = Scripted("backup", budgetErr)
-        val caller = caller(main, listOf(backup))
-        var thrown: Throwable? = null
-        try { caller.ask(history, emptyList(), step = 1) } catch (e: ModelError) { thrown = e }
-        assertSame(budgetErr, thrown)
     }
 
     @Test fun server4xxSwitchesWithoutSameModelRetry() = runTest {

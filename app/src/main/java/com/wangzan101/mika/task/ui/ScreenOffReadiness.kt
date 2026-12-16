@@ -37,15 +37,14 @@ internal data class ScreenOffReadiness(
 }
 
 /**
- * 按任务运行时实际走的分流判断:本机开关开着走本机,否则看远程开关(见 RunPhoneStage.assembleGate)。
+ * 定时任务走本机那个占位(见 RunPhoneStage.assembleGate),所以看本机的停用标记。
  * [credentialUnlock] 是系统支不支持在锁屏上输凭据(见 CredentialUnlock);不支持且设了锁屏密码时开关怎么开都解不了。
  */
 internal fun unlockReadiness(config: DeviceAccessConfig, deviceSecure: Boolean, credentialUnlock: Boolean = true): PlanUnlockReadiness {
     if (deviceSecure && !credentialUnlock) return PlanUnlockReadiness.Unsupported
-    if (!config.localEnabled && !config.enabled) return PlanUnlockReadiness.Off
-    val blocked = if (config.localEnabled) config.localBlocked else config.blocked
+    if (!config.enabled) return PlanUnlockReadiness.Off
     return when {
-        blocked -> PlanUnlockReadiness.Blocked
+        config.localBlocked -> PlanUnlockReadiness.Blocked
         deviceSecure && config.kind == null -> PlanUnlockReadiness.NeedsCredential
         else -> PlanUnlockReadiness.Ready
     }

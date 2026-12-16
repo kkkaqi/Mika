@@ -15,7 +15,6 @@
     <string name="vendor_added">已接</string>
     <string name="vendor_separate">%1$s要單獨接一次</string>
     <string name="vendor_signin">用帳號登入</string>
-    <string name="vendor_signin_sub">不用填 Key</string>
     <string name="vendor_local">本機模型</string>
     <string name="vendor_custom">自訂介面</string>
     <string name="vendor_custom_sub">中轉、自架：填位址和 Key</string>

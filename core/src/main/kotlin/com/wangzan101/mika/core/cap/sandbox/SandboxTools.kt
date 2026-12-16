@@ -810,8 +810,10 @@ internal class SandboxTools(
                 }
             } }
         }
-        val saved = sandbox.share(f, name)
-        return ToolExecution(okObj { put("savedAs", saved) })
+        val download = a.bool("download", false)
+        val saved = sandbox.share(f, name, download)
+        // 存到「下载」时回存到哪;放进对话时回对话里显示的名字。没有对话可放时 share 自己存到「下载」,路径照样回
+        return ToolExecution(okObj { if (download || saved.startsWith("Download/")) put("savedAs", saved) else put("shown", saved) })
     }
 
     private fun notText(path: String, size: Long, type: String, why: String) = ToolExecution(buildJsonObject {

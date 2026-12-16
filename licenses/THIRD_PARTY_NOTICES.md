@@ -36,7 +36,7 @@
   filters (`calls/ui/CallHistorySection.kt`), with their unit/UI tests. Adapted to Mika's existing
   task form, theme and translations; SIM choice, outgoing review and locked dialling are unchanged.
   FlashPhone's standalone dialer layout, recording storage/playback and persisted drafts are not included.
-- Service: 实时语音经火山引擎（Volcengine）的 WebSocket 接口,凭证由用户在通话设置页填写。
+- Service: 实时语音走用户在语音目录里选的服务商（火山引擎、OpenAI Realtime，或「识别 + 对话模型 + 朗读」的标准引擎），凭证由用户自己填写。
 
 ## scrcpy
 
@@ -554,6 +554,16 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Tailscale(tsnet)及其 Go 依赖
+
+- Project: https://github.com/tailscale/tailscale
+- Version: tailscale.com v1.106.4(依赖版本见 `companions/tailscale/go.sum`)
+- Copyright: Copyright (c) 2020 Tailscale Inc & contributors.
+- License: BSD-3-Clause;Go 标准库与各依赖模块(BSD-3-Clause、MIT、Apache-2.0 等)的许可证原文全部收在
+  `app/src/main/assets/licenses/Tailscale.txt`(由 `companions/tailscale/notices.py` 按编出的程序生成)。
+- Usage: `companions/tailscale` 编译为 `libmikats.so`(arm64)随 APK 发布,远程页「用 Tailscale」时 Mika 以子进程运行它,
+  不链接它。
 
 ## models.dev
 

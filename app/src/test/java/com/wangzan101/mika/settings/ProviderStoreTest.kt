@@ -455,33 +455,33 @@ class ProviderStoreTest {
     @Test fun mainFallbackGapSlotAppendsAtEnd() {
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(1, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "a"))
         assertEquals(listOf("a"), s.roles.value.mainFallbacks)
     }
 
     @Test fun mainFallbackAppendReplaceAndClear() {
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
         assertEquals(listOf("a", "b"), s.roles.value.mainFallbacks)
         s.save(cfg("c"), "sk-c")
-        assertTrue(s.setMainFallback(0, "c"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "c"))
         assertEquals(listOf("c", "b"), s.roles.value.mainFallbacks)
-        assertTrue(s.setMainFallback(0, null))
+        assertTrue(s.setFallback(ModelRole.Main, 0, null))
         assertEquals(listOf("b"), s.roles.value.mainFallbacks)
     }
 
     @Test fun mainFallbackMoveDedupes() {
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
-        assertTrue(s.setMainFallback(0, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "b"))
         assertEquals(listOf("b", "a"), s.roles.value.mainFallbacks)
-        assertTrue(s.setMainFallback(1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
         assertEquals(listOf("a", "b"), s.roles.value.mainFallbacks)
     }
 
@@ -530,7 +530,7 @@ class ProviderStoreTest {
 
     @Test fun mainFallbackRejectsUnknownConfig() {
         val s = store()
-        assertFalse(s.setMainFallback(0, "nope"))
+        assertFalse(s.setFallback(ModelRole.Main, 0, "nope"))
         assertEquals(emptyList<String>(), s.roles.value.mainFallbacks)
     }
 
@@ -548,7 +548,7 @@ class ProviderStoreTest {
             s.saveAsMain(c, "sk-bad, sk-good")
             val pid = s.list().first { it.id == c.id }.providerId
             try {
-                val m = s.modelForConfig(c.id)!!
+                val m = s.modelForRoleConfig(ModelRole.Main, c.id)!!
                 val reply = m.complete("s", listOf(Message(Role.User, listOf(Part.Text("hi")), Author.Mika)), emptyList())
                 assertEquals("hi", reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text })
                 // 轮询位置跨注册保留(#757):先后两棒各用一把,不假设哪把先跑
@@ -558,7 +558,7 @@ class ProviderStoreTest {
                 assertEquals(setOf("Bearer sk-bad", "Bearer sk-good"), setOf(first, second))
                 // 401 的那把已标耗尽:池里只剩接手的那把可用,轮询不会再选回去
                 assertEquals(2, KeyPoolManager.shared.keyCount(pid))
-                assertEquals(1, KeyPoolManager.shared.activeKeyCount(pid))
+                assertEquals(1, (1..4).mapNotNull { KeyPoolManager.shared.getActiveKey(pid) }.toSet().size)
                 assertEquals(second?.removePrefix("Bearer "), KeyPoolManager.shared.getActiveKey(pid))
             } finally {
                 KeyPoolManager.shared.reset(pid)
@@ -579,7 +579,7 @@ class ProviderStoreTest {
             val c = cfg("auth-again").copy(baseUrl = server.url("/v1").toString().trimEnd('/'))
             s.saveAsMain(c, "sk-bad, sk-good")
             val pid = s.list().first { it.id == c.id }.providerId
-            val m = s.modelForConfig(c.id)!!
+            val m = s.modelForRoleConfig(ModelRole.Main, c.id)!!
             val ask = listOf(Message(Role.User, listOf(Part.Text("hi")), Author.Mika))
             fun unauthorized() = MockResponse().setResponseCode(401).setBody("""{"error":{"message":"bad key"}}""")
             fun ok() = MockResponse().setHeader("Content-Type", "application/json")
@@ -632,7 +632,7 @@ class ProviderStoreTest {
             assertEquals(emptySet<String>(), s.rejectedProviderKeys.value[p.id].orEmpty())
             s.addProviderKey(p.id, "k1")
             assertEquals(emptySet<String>(), s.rejectedProviderKeys.value[p.id].orEmpty())
-            assertEquals(2, KeyPoolManager.shared.activeKeyCount(p.id))
+            assertEquals(setOf("k1", "k2"), (1..4).mapNotNull { KeyPoolManager.shared.getActiveKey(p.id) }.toSet())
             assertEquals(setOf("k1", "k2"), (1..4).map { pool.nextKey() }.toSet())
         } finally {
             KeyPoolManager.shared.reset(p.id)
@@ -652,7 +652,7 @@ class ProviderStoreTest {
             val c = cfg("page-x").copy(baseUrl = server.url("/v1").toString().trimEnd('/'))
             s.saveAsMain(c, "sk-a")
             val asked = "查 " + PageValues.mark("牛奶") + " 的价格"
-            s.modelForConfig(c.id)!!.complete("s", listOf(Message(Role.User, listOf(Part.Text(asked)), Author.User)), emptyList())
+            s.modelForRoleConfig(ModelRole.Main, c.id)!!.complete("s", listOf(Message(Role.User, listOf(Part.Text(asked)), Author.User)), emptyList())
             val body = server.takeRequest().body.readUtf8()
             val wrapped = kotlinx.serialization.json.JsonPrimitive("查 " + Untrusted.wrap("牛奶", PageValues.SOURCE) + " 的价格").toString()
             assertTrue(body, wrapped in body)
@@ -666,18 +666,18 @@ class ProviderStoreTest {
         // 位子只有 0..MAX-1(UI 也只显示这些):slot == MAX 要拒(MK-1 B-D3)。
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertFalse(s.setMainFallback(MAX_MAIN_FALLBACKS, "a"))
+        assertFalse(s.setFallback(ModelRole.Main, MAX_FALLBACKS, "a"))
         assertEquals(emptyList<String>(), s.roles.value.mainFallbacks)
     }
 
     @Test fun mainFallbackChainSkipsMainItself() {
         // 旧设定若把主模型自己排进备援,组链时略过(MK-1 B-D2)。
-        // 顺序要注意:setMainFallback 会 prune 掉还没被引用的配置,所以先把 a 排上再存 b。
+        // 顺序要注意:setFallback 会 prune 掉还没被引用的配置,所以先把 a 排上再存 b。
         val s = store()
         s.saveAsMain(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
         val models = s.mainFallbackChain()
         assertEquals(1, models.size)
     }
@@ -698,7 +698,7 @@ class ProviderStoreTest {
         val p = connected(s)
         s.use(ModelRole.Main, p.id, "m1", none)
         val fbId = s.ensureConfigId(p.id, "m2", none)!!
-        assertTrue(s.setMainFallback(0, fbId))
+        assertTrue(s.setFallback(ModelRole.Main, 0, fbId))
         assertTrue(s.use(ModelRole.Main, p.id, "m2", none))
         assertEquals(emptyList<String>(), s.roles.value.mainFallbacks)
     }
@@ -707,9 +707,9 @@ class ProviderStoreTest {
         // 旧文件里主模型自己排在备援链里:重新载入时清掉,界面与实际链一致(MK-1 D2)。
         val s = store()
         s.saveAsMain(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
         val reopened = store()
         assertEquals(listOf("b"), reopened.roles.value.mainFallbacks)
     }
@@ -718,7 +718,7 @@ class ProviderStoreTest {
         // 任何路径把主模型写进备援位,存的当下就清掉,不等下次载入(审 T-1112-74a8f2 D2)。
         val s = store()
         s.saveAsMain(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         assertTrue(s.roles.value.mainFallbacks.isEmpty())
     }
 
@@ -732,9 +732,9 @@ class ProviderStoreTest {
         val fbP = s.connect("FbP", ProviderConfig.Kind.OpenAiCompat, "https://fbp.test/v1", "k",
             listOf(ListedModel("m9", reasoningEfforts = listOf("low", "high"))))
         val fbId = s.ensureConfigId(fbP.id, "m9", none)!!
-        assertTrue(s.setMainFallback(0, fbId))
+        assertTrue(s.setFallback(ModelRole.Main, 0, fbId))
         setups.clear()
-        s.modelForConfig(fbId)
+        s.modelForRoleConfig(ModelRole.Main, fbId)
         assertEquals("high", setups.last().reasoningEffort)
     }
 
@@ -748,9 +748,9 @@ class ProviderStoreTest {
         val fbP = s.connect("FbP", ProviderConfig.Kind.OpenAiCompat, "https://fbp.test/v1", "k",
             listOf(ListedModel("m9", reasoningEfforts = listOf("low"))))
         val fbId = s.ensureConfigId(fbP.id, "m9", none)!!
-        assertTrue(s.setMainFallback(0, fbId))
+        assertTrue(s.setFallback(ModelRole.Main, 0, fbId))
         setups.clear()
-        s.modelForConfig(fbId)
+        s.modelForRoleConfig(ModelRole.Main, fbId)
         assertNull(setups.last().reasoningEffort)
     }
 
@@ -1072,13 +1072,13 @@ class ProviderStoreTest {
         val s = store()
         val p = s.connect("P", ProviderConfig.Kind.OpenAiCompat, "https://p.test/v1", "k", listOf(ListedModel("m1", toolCalls = true, vision = false)))
         val o = ModelOptions.ofProvider(s.provider(p.id)!!, s.list()).single()
-        assertFalse(o.canSee)
+        assertFalse(o.capabilities.vision)
         assertTrue(s.use(ModelRole.Main, p.id, "m1", o.capabilities))
         assertFalse(s.configFor(ModelRole.Main)!!.capabilities.vision)
         assertTrue(s.setModelVision(p.id, "m1", true))
         assertTrue(s.configFor(ModelRole.Main)!!.capabilities.vision)
         val after = ModelOptions.ofProvider(s.provider(p.id)!!, s.list()).single()
-        assertTrue(after.canSee)
+        assertTrue(after.capabilities.vision)
         assertEquals(true, after.visionByUser)
     }
 

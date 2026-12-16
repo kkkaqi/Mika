@@ -22,7 +22,6 @@
     <string name="guard_stop">Koruma durdurdu</string>
     <string name="guard_warn">Koruma uyarısı</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">Aynı eylem tekrarlanıyor</string>
     <string name="guard_no_progress">Ekran değişmiyor</string>
     <string name="guard_failures">Eylemler başarısız olmaya devam ediyor</string>
     <string name="err_ref_expired">Ekran değişti; yeni bir bakış gerekir</string>
