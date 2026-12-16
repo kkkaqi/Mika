@@ -43,12 +43,21 @@ class DeskTurns(
     private val lines = HashMap<String, DeskLine>()
 
     init {
-        scope.launch { store.deletions.collect { id -> synchronized(lines) { lines.remove(id) } } }
+        scope.launch {
+            store.deletions.collect { id ->
+                synchronized(lines) {
+                    // 删除事件到达前，同一编号可能已经有了新的前台。
+                    if (lines[id]?.epoch != store.epoch(id)) lines.remove(id)
+                }
+            }
+        }
     }
 
     /** 这条对话的前台一轮;同一条对话一直是同一个。 */
     fun line(conversationId: String): DeskLine = synchronized(lines) {
-        lines.getOrPut(conversationId) { DeskLine(conversationId, store, executor, title, scope, io) }
+        val epoch = store.epoch(conversationId)
+        lines[conversationId]?.takeIf { it.epoch == epoch }
+            ?: DeskLine(conversationId, store, executor, title, scope, io, epoch).also { lines[conversationId] = it }
     }
 }
 
@@ -85,6 +94,8 @@ class DeskLine internal constructor(
     private val title: suspend (String, String) -> Unit,
     private val scope: CoroutineScope,
     private val io: CoroutineContext,
+    /** 排队前固定代次，删除对话后旧入口的迟到回复和汇报都不能重建历史。 */
+    internal val epoch: Long,
 ) {
     /** 回话队列:这条对话的每一轮回话、汇报、带附件派单的落库都排在这里。 */
     val queue = Mutex()
@@ -206,7 +217,7 @@ class DeskLine internal constructor(
 
     /** 存下一轮;存不成不抛(界面上已经有了,下次重读时以存下的为准)。 */
     suspend fun persist(turn: Turn, files: List<SharedFile> = emptyList()) {
-        withContext(io) { runCatching { store.append(conversationId, turn, files) } }
+        withContext(io) { runCatching { store.append(conversationId, turn, files, runEpoch = epoch) } }
     }
 
     private fun context(reply: StringBuilder, tasks: MutableList<String>, exec: DeskToolExecutor, sink: DeskTurnSink) = object : ReplyContext {

@@ -57,6 +57,21 @@ class DeskTurnsTest {
         assertSame(turns.line("c").queue, turns.line("c").queue)
     }
 
+    @Test fun deletingConversationInvalidatesPendingWritesEvenWhenTheIdIsReused() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val turns = turns(store)
+        val pending = turns.line("c")
+        store.append("c", Turn("old", "", DeskTurn.STATUS))
+        store.delete("c")
+        pending.persist(Turn("late", "", DeskTurn.STATUS))
+        assertEquals(false, store.exists("c"))
+
+        store.append("c", Turn("scheduled", "", DeskTurn.STATUS))
+        pending.persist(Turn("queued", "", DeskTurn.STATUS))
+        turns.line("c").persist(Turn("new", "", DeskTurn.STATUS))
+        assertEquals(listOf("scheduled", "new"), store.turns("c").map { it.userText })
+    }
+
     @Test fun wordsFromAnotherAssistantAreStoredWithWhereTheyCameFrom() = runTest {
         val store = ConversationStore(tmp.newFolder())
         store.append("c", Turn("在 Mika 里说的", "好", DeskTurn.STATUS))
