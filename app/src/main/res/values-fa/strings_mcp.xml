@@ -34,6 +34,7 @@
     <string name="external_no_model">هنوز مدلی برای Mika تنظیم نشده است. Mika را روی گوشی باز کنید و در تنظیمات یکی انتخاب کنید.</string>
     <string name="external_conversation_gone">این گفتگو روی گوشی حذف شده است.</string>
     <string name="external_conversation_replaced">گفتگوی قبلی روی گوشی حذف شده، پس این یک گفتگوی تازه است.</string>
+    <string name="external_save_failed">میکا نتوانست پاسخ را ذخیره کند. پیش از تلاش دوباره، فضای ذخیره‌سازی گوشی و وضعیت وظیفه را بررسی کنید.</string>
     <string name="external_file_gone">این فایل دیگر روی گوشی نیست.</string>
     <string name="external_no_files">این گوشی نمی‌تواند فایل دریافت کند.</string>
     <string name="mcp_external_title">گفت‌وگوها با Mika</string>
@@ -78,6 +79,7 @@
     <string name="connect_use">تغییر</string>
     <string name="mcp_cli_token_hint">توکن دسترسی: %1$s، برای اتصال با Wi-Fi یا VPN خصوصی وقتی کابل وصل نیست. آن را در یک فایل توکن خصوصی ذخیره کن؛ نمایشش نده و در گفتگو برنگردان.</string>
     <string name="connect_text_has_token">نشانی و توکن دسترسی داخلش است</string>
+    <string name="connect_text_token_only">توکن دسترسی داخلش است؛ با روشن کردن اتصال از راه دور، نشانی هم داخلش است</string>
     <string name="connect_via_usb">از راه USB</string>
     <string name="connect_via_wifi">از راه Wi-Fi</string>
     <string name="connect_via_remote">از راه دور</string>

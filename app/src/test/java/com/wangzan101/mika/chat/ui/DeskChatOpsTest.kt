@@ -12,6 +12,7 @@ import com.wangzan101.mika.chat.SharedDraft
 import com.wangzan101.mika.chat.SharedDraftStore
 import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.FailKind
+import com.wangzan101.mika.core.agent.GateReason
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
@@ -187,6 +188,7 @@ class DeskChatOpsTest {
         )
         val vm = ChatViewModel(backgroundScope, MutableStateFlow(TaskState.Idle), MutableStateFlow(Takeover.Stage.None), actions, store,
             io = io, desk = deps, sandboxReady = MutableStateFlow(true), mainModels = mainModels,
+            removeConversation = deleter(store)::delete,
             sharedDrafts = sharedDrafts, importAttachments = importAttachments, branchWorkspace = branchWorkspace,
             autoRead = autoRead, speakText = speakText).also { runCurrent() }
         return Harness(vm, store, port, sunk) { entry(it).first }
@@ -670,6 +672,55 @@ class DeskChatOpsTest {
         // 没开老路径的任务,也没交给前台模型去回
         assertTrue(calls.isEmpty())
         assertEquals(listOf("帮我订明天的日料"), brain.replies)
+    }
+
+    // 附件派给后台后,前台能答完下一句。两种分支都会复制第一轮的任务编号,要等它办完。
+    @Test fun completedReplyCannotBranchWhileAnEarlierAttachmentTaskIsPending() = runTest {
+        val file = "/workspace/inbox/合同.pdf"
+        val workspace = object : BranchWorkspace {
+            override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(1)
+            override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long) =
+                paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.COPIED, 12L) }
+        }
+        val h = harness(ScriptBrain({ _, ctx -> ctx.say("四") }), branchWorkspace = workspace,
+            importAttachments = { _, _ -> ImportResult(listOf(file to 12L), emptyList()) })
+        val vm = h.vm
+        vm.pageShown(true)
+        vm.openConversation("a")
+        vm.attach(listOf("content://x/合同.pdf"))
+        runCurrent()
+        assertTrue(vm.send("审合同", ok))
+        runCurrent()
+        val task = h.port.states.getValue("child-1")
+        task.value = TaskState.Held(GateReason.queued("排队中"))
+        assertTrue(vm.send("二加二", ok))
+        runCurrent()
+        assertEquals("四", vm.ui.value.exchanges[1].deskReply)
+        assertEquals(listOf("child-1"), h.store.turns("a").first().deskTasks)
+
+        suspend fun checkBlocked(phase: DeskTaskPhase) {
+            assertEquals(phase, vm.ui.value.deskTasks.single().state)
+            assertNull(vm.retryTurn("u1"))
+            assertNull(vm.branchTurn("r1"))
+            assertNull(vm.branchBefore(1))
+            assertNull(vm.branchFrom(1))
+            assertEquals("a", vm.ui.value.conversationId)
+        }
+        checkBlocked(DeskTaskPhase.Queued)
+        task.value = TaskState.Running(1, "读合同")
+        runCurrent()
+        checkBlocked(DeskTaskPhase.Running)
+
+        task.value = TaskState.Succeeded("已审完")
+        runCurrent()
+        assertEquals(1, vm.retryTurn("u1"))
+        assertEquals(1, vm.branchTurn("r1"))
+        val branch = vm.branchFrom(1)!!
+        assertEquals(h.store.turns("a").take(2), h.store.turns(branch))
+        vm.openConversation("a")
+        runCurrent()
+        assertEquals("审合同", vm.branchBefore(0)!!.prefill)
+        assertEquals(file, vm.ui.value.attachments.single().workspacePath)
     }
 
     // 两个 150 MiB 的附件各自不超过单个文件的上限,合计超过分支复制默认的总量:复制进子会话时两个都要收下,任务照样派出
@@ -1201,6 +1252,52 @@ class DeskChatOpsTest {
         assertEquals(listOf("child-1"), h.port.cancelled)
     }
 
+    @Test fun deletingConversationDiscardsStreamingAndQueuedReplies() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val brain = ScriptBrain({ _, ctx -> ctx.say("partial"); gate.await(); ctx.say(" done") })
+        val h = harness(brain)
+        h.store.append("c", Turn("prior", "ok", DeskTurn.STATUS))
+        h.vm.openConversation("c")
+        runCurrent()
+        assertTrue(h.vm.send("first", ok))
+        runCurrent()
+        assertEquals("partial", h.vm.ui.value.exchanges.last().deskReply)
+        assertTrue(h.vm.send("queued", ok))
+        assertEquals(listOf("first"), brain.replies)
+
+        h.vm.deleteConversation("c")
+        runCurrent()
+        assertTrue(h.store.turns("c").isEmpty())
+        gate.complete(Unit)
+        runCurrent()
+
+        assertTrue(h.store.turns("c").isEmpty())
+        assertTrue(h.store.list().none { it.id == "c" })
+    }
+
+    @Test fun lateReplyDoesNotMixWithNewHistoryAndSwitchingAwayStillSaves() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val h = harness(ScriptBrain({ _, ctx -> gate.await(); ctx.say("done") }))
+        h.store.append("c", Turn("prior", "ok", DeskTurn.STATUS))
+        h.vm.openConversation("c")
+        runCurrent()
+        assertTrue(h.vm.send("old", ok))
+        runCurrent()
+        h.vm.deleteConversation("c")
+        runCurrent()
+
+        // 定时任务在原编号下重新留下结果,用户接着说了一句就切走。
+        h.store.append("c", Turn("scheduled", "ok", "succeeded"), runEpoch = h.store.epoch("c"))
+        runCurrent()
+        h.vm.openConversation("c")
+        assertTrue(h.vm.send("new", ok))
+        h.vm.openConversation("other")
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("scheduled", "new"), h.store.turns("c").map { it.userText })
+    }
+
     @Test fun stoppingQueuedRepliesKeepsSentMessagesInOrder() = runTest {
         val gate = CompletableDeferred<Unit>()
         val brain = ScriptBrain({ _, ctx -> ctx.say("partial"); gate.await() })
@@ -1278,11 +1375,13 @@ class DeskChatOpsTest {
         store.append("child", Turn("查询明早车次", "最早一班七点发车", "succeeded"))
     }
 
+    private fun deleter(store: ConversationStore) = ConversationDeleter(
+        store, MutableStateFlow(emptyList()), cancelTasks = {}, schedulesOf = { emptyList() },
+        deleteWorkspace = {}, io = EmptyCoroutineContext,
+    )
+
     private suspend fun deleteParent(store: ConversationStore) {
-        val deleter = ConversationDeleter(
-            store, MutableStateFlow(emptyList()), cancelTasks = {}, schedulesOf = { emptyList() },
-            deleteWorkspace = {}, io = EmptyCoroutineContext,
-        )
+        val deleter = deleter(store)
         assertEquals(1, deleter.impact("parent").keptChildren)
         deleter.delete("parent")
         assertEquals("parent", store.deskParent("child"))

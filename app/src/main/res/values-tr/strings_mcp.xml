@@ -34,6 +34,7 @@
     <string name="external_no_model">Mika için henüz bir model ayarlanmadı. Telefonda Mika\'yı açıp Ayarlar\'dan bir model seçin.</string>
     <string name="external_conversation_gone">Bu konuşma telefonda silindi.</string>
     <string name="external_conversation_replaced">Önceki konuşma telefonda silindiği için bu yeni bir konuşma.</string>
+    <string name="external_save_failed">Mika yanıtı kaydedemedi. Yeniden denemeden önce telefon depolamasını ve görev durumunu kontrol edin.</string>
     <string name="external_file_gone">O dosya artık telefonda değil.</string>
     <string name="external_no_files">Bu telefon dosya alamıyor.</string>
     <string name="mcp_external_title">Mika ile sohbetler</string>
@@ -78,6 +79,7 @@
     <string name="connect_use">Geç</string>
     <string name="mcp_cli_token_hint">Erişim belirteci: %1$s; kablo yokken Wi-Fi ya da özel VPN ile bağlanırken kullan. Özel bir belirteç dosyasına kaydet; gösterme ve sohbete geri yapıştırma.</string>
     <string name="connect_text_has_token">Adres ve erişim belirteci içinde</string>
+    <string name="connect_text_token_only">Erişim belirteci içinde; uzaktan bağlantı açılınca adres de içinde</string>
     <string name="connect_via_usb">USB ile</string>
     <string name="connect_via_wifi">Wi-Fi ile</string>
     <string name="connect_via_remote">Uzaktan</string>

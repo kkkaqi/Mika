@@ -60,6 +60,21 @@ class DeskTranscriptTest {
         assertFalse(delta.urgent)
     }
 
+    @Test fun changingOnlyTheAvailableAnswersWakesTheCaller() {
+        fun asking(options: List<String>) = running(2).copy(
+            state = DeskTaskPhase.NeedsYou, need = DeskNeed("要哪个颜色?", options),
+        )
+        val original = asking(listOf("黑", "白"))
+        val cursor = DeskFeed.Cursor.decode(DeskFeed.cursor(emptyList(), listOf(original)).encode())
+        for (options in listOf(listOf("黑", "蓝"), listOf("白", "黑"), emptyList())) {
+            val current = listOf(asking(options))
+            val delta = DeskFeed.since(emptyList(), current, cursor)
+            assertTrue(delta.urgent)
+            assertEquals(DeskBoard.render(current), delta.text)
+            assertEquals("", DeskFeed.since(emptyList(), current, delta.cursor).text)
+        }
+    }
+
     @Test fun newStepsAreListedWithoutWakingTheCaller() {
         val rows = listOf(DeskTranscript.Row(asked))
         val cursor = DeskFeed.cursor(rows, listOf(running(2)))
@@ -80,6 +95,41 @@ class DeskTranscriptTest {
         assertEquals("- task_id t2 · 查价格 · needs_you · 第 1 步 → 第 2 步 · waiting on the user for: 要哪个颜色? (options: 黑 | 白)", question.text)
     }
 
+    @Test fun lateTurnBeforeAnAlreadyDeliveredReportIsNotSkipped() {
+        val seen = DeskTranscript.Row(report)
+        val cursor = DeskFeed.cursor(listOf(seen), emptyList())
+        val incoming = DeskTranscript.Row(asked)
+        val delta = DeskFeed.since(listOf(incoming, seen), emptyList(), DeskFeed.Cursor.decode(cursor.encode()))
+        assertEquals(DeskTranscript.row(incoming), delta.text)
+        assertTrue(delta.urgent)
+        assertEquals("", DeskFeed.since(listOf(incoming, seen), emptyList(), delta.cursor).text)
+    }
+
+    @Test fun editingOrReplacingATurnWithoutChangingTheCountDeliversItsNewVersion() {
+        val original = DeskTranscript.Row(asked.copy(runId = "one"))
+        val cursor = DeskFeed.cursor(listOf(original), emptyList())
+        for (turn in listOf(original.turn.copy(outcome = "改过的结果"), original.turn.copy(runId = "two"))) {
+            val row = DeskTranscript.Row(turn)
+            assertEquals(DeskTranscript.row(row), DeskFeed.since(listOf(row), emptyList(), cursor).text)
+        }
+    }
+
+    @Test fun identicalRowsWithoutRunIdsAreCountedSeparately() {
+        val row = DeskTranscript.Row(asked)
+        val cursor = DeskFeed.cursor(listOf(row), emptyList())
+        assertEquals(DeskTranscript.row(row), DeskFeed.since(listOf(row, row), emptyList(), cursor).text)
+    }
+
+    @Test fun longConversationsBoundTheCursorAndResyncAfterOlderEdits() {
+        val rows = (1..500).map { DeskTranscript.Row(asked.copy(runId = "run-$it")) }
+        val encoded = DeskFeed.cursor(rows, emptyList()).encode()
+        assertTrue(encoded.length < 1024)
+        val cursor = DeskFeed.Cursor.decode(encoded)
+        assertEquals("", DeskFeed.since(rows, emptyList(), cursor).text)
+        val changed = listOf(DeskTranscript.Row(typed)) + rows.drop(1)
+        assertTrue(DeskFeed.since(changed, emptyList(), cursor).text.startsWith("User: 再查一下价格"))
+    }
+
     @Test fun aShortenedConversationStartsOver() {
         val rows = listOf(DeskTranscript.Row(asked), DeskTranscript.Row(report))
         val cursor = DeskFeed.cursor(rows, emptyList())
@@ -91,5 +141,28 @@ class DeskTranscriptTest {
     @Test fun unreadableCursorIsNoCursor() {
         assertNull(DeskFeed.Cursor.decode("not a cursor"))
         assertNull(DeskFeed.Cursor.decode(null))
+    }
+
+    // 说了话又没回完的(后面一步的模型出错):存下的一轮 outcome 和 note 并存,说过的话和原因都要给,和界面上标成失败的一致
+    @Test fun aReplyThatStoppedHalfwayKeepsTheReason() {
+        val halfway = Turn("打开设置", "好的,我来打开。", DeskTurn.STATUS, note = "网络连接失败", deskTasks = listOf("t1"), via = "Claude")
+        assertEquals(
+            """
+            User (via Claude): 打开设置
+            Mika: 好的,我来打开。
+            Mika could not finish its reply: 网络连接失败
+              started task_id t1
+            """.trimIndent(),
+            DeskTranscript.row(DeskTranscript.Row(halfway)),
+        )
+        // 没说一个字就失败的那种还是原来的一行
+        assertEquals("User: 再查一下价格\nMika could not reply: 模型没有回应", DeskTranscript.row(DeskTranscript.Row(typed)))
+    }
+
+    @Test fun theFeedCarriesTheReasonWhenAReplyStoppedHalfway() {
+        val halfway = DeskTranscript.Row(Turn("打开设置", "好的,我来打开。", DeskTurn.STATUS, note = "网络连接失败"))
+        val delta = DeskFeed.since(listOf(halfway), emptyList(), null)
+        assertTrue(delta.urgent)
+        assertEquals("User: 打开设置\nMika: 好的,我来打开。\nMika could not finish its reply: 网络连接失败", delta.text)
     }
 }

@@ -260,17 +260,16 @@ Good to know:
 
 ## Phone with Shizuku: start it with Shizuku
 
-If Shizuku is already installed and running on your phone, you can use it to start the same built-in helper, with no pairing and no computer. In Settings › Phone control:
+If Shizuku is already installed and running on your phone, you can use it to start the same built-in helper, with no pairing and no computer. Under "Connection" in Settings › Phone control:
 
-1. Tap "Built-in helper".
-2. Under "Other ways to start", tap the "Shizuku" row and allow Mika in Shizuku's prompt. When it shows "Running · Permission granted", you're done. If Shizuku isn't running yet, tapping the row opens Shizuku; if it isn't installed, it opens the install and start guide.
-3. Once Shizuku is installed, "Prefer Shizuku" appears below it and is on by default: Mika uses Shizuku when it's ready and Wireless debugging otherwise. To never touch Wireless debugging, also turn on "Don't turn on Wireless debugging".
+1. Tap the "Shizuku" row and allow Mika in Shizuku's prompt. When it shows "Running · Permission granted", you're done. If Shizuku isn't running yet, tapping the row opens Shizuku; if it isn't installed, it opens the install and start guide.
+2. There is nothing else to choose: Mika prefers Shizuku whenever it's ready and falls back to Wireless debugging when it isn't.
 
 Good to know:
 
 - Started with Shizuku, phone control works on Wi-Fi or mobile data and doesn't need Wireless debugging.
 - **Mika never starts Shizuku itself.** After a phone restart, open Shizuku and start it first; Mika then reconnects by itself. If your phone can only start Shizuku with Wireless debugging, turn Wireless debugging on just while starting Shizuku.
-- If you see "Shizuku isn’t installed", "Shizuku is not running" or "Shizuku permission needed", follow the hint, or turn off "Prefer Shizuku" to go back to Wireless debugging only.
+- If you see "Shizuku isn’t installed", "Shizuku is not running" or "Shizuku permission needed", follow the hint; when Shizuku isn't ready, Mika falls back to Wireless debugging on its own.
 
 ---
 

@@ -106,10 +106,15 @@ object MiniMaxHailuo : VideoBackend {
 
     override fun serves(baseUrl: String) = hostOf(baseUrl)?.host in HOSTS
 
-    override fun capabilities(model: String) = VideoCapabilities(
-        durations = 6..10, aspects = setOf("16:9"), resolutions = setOf("720p", "1080p"),
-        supportsFirstFrame = true, firstFrameKeepsAspect = true, supportsAudio = false,
-    )
+    override fun capabilities(model: String): VideoCapabilities {
+        val old = model.startsWith("T2V-01") || model.startsWith("I2V-01")
+        val options = if (old) mapOf("720p" to setOf(6))
+            else mapOf("768p" to setOf(6, 10), "1080p" to setOf(6))
+        return VideoCapabilities(
+            durations = if (old) 6..6 else 6..10, aspects = setOf("16:9"), resolutions = options.keys,
+            supportsFirstFrame = true, firstFrameKeepsAspect = true, durationsByResolution = options,
+        )
+    }
 
     override fun create(endpoint: VideoEndpoint): VideoModel = Model(endpoint, capabilities(endpoint.model))
 
@@ -117,18 +122,11 @@ object MiniMaxHailuo : VideoBackend {
         private val root = origin(e.baseUrl) + "/v1"
 
         override fun submitRequest(request: VideoRequest, key: String): Request {
-            val ten = request.durationSec >= 8
-            val old = model.startsWith("T2V-01") || model.startsWith("I2V-01")
-            val resolution = when {
-                old -> "720P"
-                ten || request.resolution != "1080p" -> "768P"
-                else -> "1080P"
-            }
             return post("$root/video_generation", key, buildJsonObject {
                 put("model", model)
                 put("prompt", request.prompt)
-                put("duration", if (ten && !old) 10 else 6)
-                put("resolution", resolution)
+                put("duration", request.durationSec)
+                put("resolution", request.resolution.uppercase())
                 request.firstFrameDataUrl()?.let { put("first_frame_image", it) }
             })
         }
@@ -178,6 +176,7 @@ object ZhipuCogVideo : VideoBackend {
             durations = if (v3) 5..10 else 5..6, aspects = setOf("16:9", "9:16", "1:1"),
             resolutions = if (v3) setOf("720p", "1080p") else setOf("720p"),
             supportsFirstFrame = true, firstFrameKeepsAspect = false, supportsAudio = v3,
+            durationsByResolution = if (v3) mapOf("720p" to setOf(5, 10), "1080p" to setOf(5, 10)) else emptyMap(),
         )
     }
 
@@ -191,7 +190,7 @@ object ZhipuCogVideo : VideoBackend {
             put("prompt", request.prompt)
             put("size", sizeOf(request.aspect, request.resolution))
             if (capabilities.supportsAudio) {
-                put("duration", if (request.durationSec >= 8) 10 else 5)
+                put("duration", request.durationSec)
                 put("with_audio", true)
             }
             request.firstFrameDataUrl()?.let { put("image_url", it) }

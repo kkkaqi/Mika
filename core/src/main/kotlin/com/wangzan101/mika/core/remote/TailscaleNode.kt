@@ -94,7 +94,11 @@ class TailscaleNode(
                 redirectError(ProcessBuilder.Redirect.to(File(stateDir.parentFile, "tailscale.log")))
             }.start().also { proc ->
                 process = proc
-                stdin = proc.outputStream.bufferedWriter().also { it.write("{\"net\":$network}\n"); it.flush() }
+                stdin = proc.outputStream.bufferedWriter()
+                // 子进程可能启动后立刻退出（配置坏了、程序报错），这时管道可能已经断了：
+                // 写第一行网络信息不能把这一轮带崩，否则读不到它退出前输出的真正错误，
+                // 状态会变成 Broken pipe 而不是它报的 message。
+                send("{\"net\":$network}")
             }
         }
         var loggedOut = false
@@ -148,7 +152,9 @@ class TailscaleNode(
     }
 
     private fun send(line: String) {
-        runCatching { stdin?.apply { write(line); write("\n"); flush() } }
+        val out = stdin ?: return
+        runCatching { out.write(line); out.write("\n"); out.flush() }
+            .onFailure { runCatching { out.close() } }
     }
 
     private fun kill(p: Process) {

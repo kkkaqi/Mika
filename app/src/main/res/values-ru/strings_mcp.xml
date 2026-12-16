@@ -34,6 +34,7 @@
     <string name="external_no_model">В Mika ещё не настроена модель. Откройте Mika на телефоне и выберите её в настройках.</string>
     <string name="external_conversation_gone">Этот разговор удалён на телефоне.</string>
     <string name="external_conversation_replaced">Прежний разговор удалён на телефоне, поэтому начат новый.</string>
+    <string name="external_save_failed">Mika не удалось сохранить ответ. Перед повторной попыткой проверьте память телефона и состояние задачи.</string>
     <string name="external_file_gone">Этого файла больше нет на телефоне.</string>
     <string name="external_no_files">Этот телефон не может принимать файлы.</string>
     <string name="mcp_external_title">Разговоры с Mika</string>
@@ -78,6 +79,7 @@
     <string name="connect_use">Перейти</string>
     <string name="mcp_cli_token_hint">Токен доступа: %1$s — для подключения по Wi-Fi или частному VPN без кабеля. Сохрани его в закрытый файл токена; не показывай и не вставляй обратно в чат.</string>
     <string name="connect_text_has_token">Адрес и токен доступа внутри</string>
+    <string name="connect_text_token_only">Токен доступа внутри; адрес тоже, когда удалённое подключение включено</string>
     <string name="connect_via_usb">Через USB</string>
     <string name="connect_via_wifi">Через Wi-Fi</string>
     <string name="connect_via_remote">Удалённо</string>

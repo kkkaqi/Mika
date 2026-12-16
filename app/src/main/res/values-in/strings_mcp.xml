@@ -34,6 +34,7 @@
     <string name="external_no_model">Mika belum punya model. Buka Mika di ponsel dan pilih model di Setelan.</string>
     <string name="external_conversation_gone">Percakapan ini sudah dihapus di ponsel.</string>
     <string name="external_conversation_replaced">Percakapan sebelumnya sudah dihapus di ponsel, jadi ini percakapan baru.</string>
+    <string name="external_save_failed">Mika tidak dapat menyimpan balasan. Periksa penyimpanan ponsel dan status tugas sebelum mencoba lagi.</string>
     <string name="external_file_gone">File itu sudah tidak ada di ponsel.</string>
     <string name="external_no_files">Ponsel ini tidak bisa menerima file.</string>
     <string name="mcp_external_title">Percakapan dengan Mika</string>
@@ -78,6 +79,7 @@
     <string name="connect_use">Ganti</string>
     <string name="mcp_cli_token_hint">Token akses: %1$s, untuk terhubung lewat Wi-Fi atau VPN pribadi tanpa kabel. Simpan sebagai file token pribadi; jangan tampilkan atau tempel kembali ke obrolan.</string>
     <string name="connect_text_has_token">Sudah berisi alamat dan token akses</string>
+    <string name="connect_text_token_only">Token akses sudah termasuk; alamat juga setelah koneksi jarak jauh dinyalakan</string>
     <string name="connect_via_usb">Lewat USB</string>
     <string name="connect_via_wifi">Lewat Wi-Fi</string>
     <string name="connect_via_remote">Jarak jauh</string>

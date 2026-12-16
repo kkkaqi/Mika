@@ -34,6 +34,7 @@
     <string name="external_no_model">O Mika ainda não tem um modelo configurado. Abra o Mika no telefone e escolha um em Configurações.</string>
     <string name="external_conversation_gone">Esta conversa foi apagada no telefone.</string>
     <string name="external_conversation_replaced">A conversa anterior foi apagada no telefone, então esta é uma conversa nova.</string>
+    <string name="external_save_failed">O Mika não conseguiu guardar a resposta. Verifique o armazenamento do telefone e o estado da tarefa antes de tentar novamente.</string>
     <string name="external_file_gone">Esse arquivo não está mais no telefone.</string>
     <string name="external_no_files">Este telefone não pode receber arquivos.</string>
     <string name="mcp_external_title">Conversas com o Mika</string>
@@ -78,6 +79,7 @@
     <string name="connect_use">Trocar</string>
     <string name="mcp_cli_token_hint">Token de acesso: %1$s, para conectar por Wi-Fi ou VPN privada sem cabo. Salve-o num arquivo de token privado; não o mostre nem cole de volta na conversa.</string>
     <string name="connect_text_has_token">Inclui endereço e token de acesso</string>
+    <string name="connect_text_token_only">Inclui o token de acesso; o endereço também com a conexão remota ativada</string>
     <string name="connect_via_usb">Por USB</string>
     <string name="connect_via_wifi">Por Wi-Fi</string>
     <string name="connect_via_remote">Remotamente</string>

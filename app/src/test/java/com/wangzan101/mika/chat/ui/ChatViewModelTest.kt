@@ -2316,8 +2316,12 @@ class ChatViewModelTest {
             otherSubtitle = { id -> deskWorkLine(id, vm.runningByShown.value, vm::runningGoal) })
         assertEquals(listOf("p"), sections.running.map { it.id })
         assertEquals(listOf("查快递"), sections.running.map { it.subtitle })
-        // 屏上就是这条聊天:不算「别的对话在跑」,但它自己在进行中
+        assertEquals(0, vm.branchTurn("r0"))
+        // 刚切回所属聊天,任务板还没接上也不能分支。
         vm.switchTo("p")
+        assertNull(vm.branchTurn("r0"))
+        assertNull(vm.retryTurn("u0"))
+        // 屏上就是这条聊天:不算「别的对话在跑」,但它自己在进行中
         runCurrent()
         assertEquals(emptyList<String>(), vm.otherRunning.value)
         assertEquals("查快递", deskWorkLine("p", vm.runningByShown.value, vm::runningGoal))

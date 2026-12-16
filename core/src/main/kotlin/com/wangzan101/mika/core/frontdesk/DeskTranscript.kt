@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.Turn
+import java.security.MessageDigest
 import java.util.Base64
 
 /**
@@ -25,13 +26,17 @@ object DeskTranscript {
         return reportOf?.let { "${turn.outcome}\n[task_id $it]" } ?: turn.outcome
     }
 
-    /** 一轮写成的几行:谁说了什么、Mika 说了什么(没说成的写原因)、这一轮派出的任务、带的文件。 */
+    /** 一轮写成的几行:谁说了什么、Mika 说了什么(没说成的、说了一半没回完的写原因)、这一轮派出的任务、带的文件。 */
     fun row(row: Row): String = buildList {
         val turn = row.turn
         if (turn.userText.isNotBlank()) add("User${turn.via?.let { " (via $it)" } ?: ""}: ${turn.userText}")
         val failure = DeskTurn.failure(turn) ?: turn.note?.takeIf { !DeskTurn.isDesk(turn) && turn.outcome.isBlank() }
         when {
-            turn.outcome.isNotBlank() -> add("Mika: ${mika(turn)}")
+            // 说了话又没回完的(后面一步出错):说过的话和原因都给,和界面上标成失败的一致
+            turn.outcome.isNotBlank() -> {
+                add("Mika: ${mika(turn)}")
+                DeskTurn.failure(turn)?.let { add("Mika could not finish its reply: $it") }
+            }
             failure != null -> add("Mika could not reply: $failure")
         }
         if (turn.status == DeskTurn.STATUS) turn.deskTasks.forEach { add("  started task_id $it") }
@@ -60,13 +65,22 @@ object DeskTranscript {
  */
 object DeskFeed {
     /** 看到哪了。 */
-    data class Cursor(val turns: Int, val tasks: Map<String, Seen> = emptyMap()) {
+    data class Cursor(
+        val turns: Int,
+        val tasks: Map<String, Seen> = emptyMap(),
+        val prefix: String? = null,
+        val recent: List<String> = emptyList(),
+    ) {
         data class Seen(val steps: Int, val state: String)
 
         /** 写成对方带回来的一串字。 */
         fun encode(): String {
             val body = buildString {
                 append(turns)
+                if (prefix != null) {
+                    append(',').append(prefix)
+                    recent.forEach { append(',').append(it) }
+                }
                 tasks.forEach { (id, s) -> append(';').append(id).append('=').append(s.steps).append(':').append(s.state) }
             }
             return Base64.getUrlEncoder().withoutPadding().encodeToString(body.toByteArray(Charsets.UTF_8))
@@ -82,7 +96,11 @@ object DeskFeed {
                     val (steps, state) = rest.split(':', limit = 2)
                     id to Seen(steps.toInt(), state)
                 }
-                Cursor(parts[0].toInt().also { require(it >= 0) }, tasks)
+                val history = parts[0].split(',')
+                val count = history.first().toInt().also { require(it >= 0) }
+                val recent = history.drop(2)
+                require(recent.size <= minOf(count, WINDOW))
+                Cursor(count, tasks, history.getOrNull(1), recent)
             }.getOrNull()
         }
     }
@@ -90,15 +108,44 @@ object DeskFeed {
     /** [since] 之后的新东西。[text] 为空串时没有新东西;[urgent]:有值得马上叫醒调用方的(Mika 说了话、有事等用户、做完了)。 */
     data class Delta(val text: String, val urgent: Boolean, val cursor: Cursor)
 
+    // 对话按发话时间插入，迟到的回复不一定在末尾。只逐条记最近的版本，避免游标随历史无限增长。
+    private const val WINDOW = 32
+    private fun versions(rows: List<DeskTranscript.Row>): List<String> {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val encoder = Base64.getUrlEncoder().withoutPadding()
+        return rows.map { row ->
+            val content = "${row.turn.runId}\u0000${row.turn.atMs}\u0000${DeskTranscript.row(row)}"
+            encoder.encodeToString(digest.digest(content.toByteArray()).copyOf(12))
+        }
+    }
+
+    private fun prefixOf(versions: List<String>, count: Int): String {
+        val hash = MessageDigest.getInstance("SHA-256")
+        for (i in 0 until count) hash.update(versions[i].toByteArray())
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(hash.digest().copyOf(12))
+    }
+
     /** 此刻看到哪了。 */
     fun cursor(rows: List<DeskTranscript.Row>, views: List<DeskTaskView>): Cursor =
-        Cursor(rows.size, views.associate { it.taskId to Cursor.Seen(it.steps.size, key(it)) })
+        cursorOf(versions(rows), views)
+
+    private fun cursorOf(versions: List<String>, views: List<DeskTaskView>): Cursor = Cursor(
+        versions.size, views.associate { it.taskId to Cursor.Seen(it.steps.size, key(it)) },
+        prefixOf(versions, (versions.size - WINDOW).coerceAtLeast(0)), versions.takeLast(WINDOW),
+    )
 
     fun since(rows: List<DeskTranscript.Row>, views: List<DeskTaskView>, since: Cursor?): Delta {
-        val now = cursor(rows, views)
-        val from = since?.turns?.takeIf { it <= rows.size } ?: 0
-        val fresh = rows.drop(from)
-        val restart = since == null || since.turns > rows.size
+        val versions = versions(rows)
+        val now = cursorOf(versions, views)
+        val from = if (since == null) 0 else since.turns - since.recent.size
+        // 更早的历史变了或对话缩短就从头同步。旧游标只有条数，首次读取沿用旧规则。
+        val restart = since == null || since.turns > rows.size ||
+            (since.prefix != null && prefixOf(versions, from) != since.prefix)
+        val fresh = if (restart) rows else {
+            // 每个已读版本只匹配一次，无编号且内容相同的重复消息也要逐条交付。
+            val seen = since.recent.toMutableList()
+            rows.filterIndexed { i, _ -> i >= from && !seen.remove(versions[i]) }
+        }
         val lines = mutableListOf<String>()
         var urgent = fresh.any { it.turn.outcome.isNotBlank() || DeskTurn.failure(it.turn) != null }
         fresh.map(DeskTranscript::row).filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { lines += it.joinToString("\n") }
@@ -124,6 +171,16 @@ object DeskFeed {
 
     /** 一件事此刻的状态记成一个词,变了就算有新东西:阶段、排第几、在等的事。 */
     private fun key(v: DeskTaskView): String =
-        listOfNotNull(v.state.name, v.position?.toString(), v.need?.let { (it.prompt.orEmpty() + it.action?.name.orEmpty()).hashCode().toString(16) })
-            .joinToString(".")
+        listOfNotNull(v.state.name, v.position?.toString(), v.need?.let(::needKey)).joinToString(".")
+
+    /** 题干相同也可能换了选项。按显示顺序编码，保留每项的边界，游标里只放摘要。 */
+    private fun needKey(need: DeskNeed): String {
+        val question = buildString {
+            for (part in listOf(need.prompt.orEmpty(), need.action?.name.orEmpty()) + need.options.orEmpty()) {
+                append(part.length).append(':').append(part)
+            }
+        }
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(question.toByteArray())
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(hash.copyOf(12))
+    }
 }

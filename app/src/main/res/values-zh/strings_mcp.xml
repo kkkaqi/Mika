@@ -34,6 +34,7 @@
     <string name="external_no_model">Mika 还没设置模型，请在手机上打开 Mika 设置。</string>
     <string name="external_conversation_gone">这段对话已在手机上删除。</string>
     <string name="external_conversation_replaced">之前那段对话已在手机上删除，这是一段新对话。</string>
+    <string name="external_save_failed">Mika 没能保存这条回复。重试前请检查手机存储和任务状态。</string>
     <string name="external_file_gone">这个文件已不在手机上。</string>
     <string name="external_no_files">这台手机收不了文件。</string>
     <string name="mcp_external_title">和 Mika 的对话</string>
@@ -78,6 +79,7 @@
     <string name="connect_use">改用</string>
     <string name="mcp_cli_token_hint">访问令牌是 %1$s，没插线、用 Wi-Fi 或私有 VPN 连时用它。把令牌存成私有令牌文件，不要显示或贴回对话。</string>
     <string name="connect_text_has_token">地址和访问令牌都在里面</string>
+    <string name="connect_text_token_only">访问令牌在里面；开了远程连接才有地址</string>
     <string name="connect_via_usb">经 USB</string>
     <string name="connect_via_wifi">经 Wi-Fi</string>
     <string name="connect_via_remote">经远程</string>

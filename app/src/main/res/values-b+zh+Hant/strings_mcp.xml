@@ -34,6 +34,7 @@
     <string name="external_no_model">Mika 還沒設定模型，請在手機上打開 Mika 設定。</string>
     <string name="external_conversation_gone">這段對話已在手機上刪除。</string>
     <string name="external_conversation_replaced">之前那段對話已在手機上刪除，這是一段新對話。</string>
+    <string name="external_save_failed">Mika 沒能儲存這則回覆。重試前請檢查手機儲存空間和任務狀態。</string>
     <string name="external_file_gone">這個檔案已不在手機上。</string>
     <string name="external_no_files">這支手機收不了檔案。</string>
     <string name="mcp_external_title">和 Mika 的對話</string>
@@ -78,6 +79,7 @@
     <string name="connect_use">改用</string>
     <string name="mcp_cli_token_hint">存取權杖是 %1$s，沒插線、用 Wi-Fi 或私有 VPN 連時用它。把權杖存成私有權杖檔案，不要顯示或貼回對話。</string>
     <string name="connect_text_has_token">位址和存取權杖都在裡面</string>
+    <string name="connect_text_token_only">存取權杖在裡面；開了遠端連接才有位址</string>
     <string name="connect_via_usb">經 USB</string>
     <string name="connect_via_wifi">經 Wi-Fi</string>
     <string name="connect_via_remote">經遠端</string>

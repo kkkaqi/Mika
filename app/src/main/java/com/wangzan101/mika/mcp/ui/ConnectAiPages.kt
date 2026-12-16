@@ -145,6 +145,8 @@ internal data class ConnectAiUi(
     }
     /** 「填配置」用的地址:远程就绪用远程,否则开了 Wi-Fi 用本机地址;USB 要先在电脑上转端口,不给。 */
     val configUrl: String? get() = remoteMcp ?: if (wifi) addresses.firstOrNull()?.let { McpRuntime.url(it, port) } else null
+    /** 「发一段话」复制出去的说明里有没有地址:远程就绪时才有;没开远程时只有令牌(McpScreen 拼说明用的是同一个条件)。 */
+    val setupMessageHasAddress: Boolean get() = remoteMcp != null
 
     /** 主页顶上那张卡说什么。 */
     val hero: ConnectHero get() {
@@ -595,7 +597,8 @@ internal fun ColumnScope.ConnectAdd(ui: ConnectAiUi, a: ConnectActions) {
     WayOr()
     Way(MikaIcons.Message, stringResource(R.string.connect_way_text), "connect-way-text") {
         StepRow(null, stringResource(R.string.connect_step_message), first = true, value = {
-            Text(stringResource(R.string.connect_text_has_token), style = MikaType.Hint, color = c.ink3)
+            Text(stringResource(if (ui.setupMessageHasAddress) R.string.connect_text_has_token else R.string.connect_text_token_only),
+                style = MikaType.Hint, color = c.ink3)
         }) { Pill(stringResource(R.string.mcp_copy), { a.copy(ui.prompt); a.issue(TokenClients.FROM_MESSAGE) }, "computer-copy-ai-action") }
     }
 }

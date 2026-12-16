@@ -11,10 +11,20 @@ import java.io.IOException
 class DeskWriteFailuresTest {
     @Test fun sendConsumesOnlyItsOwnFailure() = runBlocking {
         val writes = DeskWriteFailures()
-        writes.launch(this, "client", "c", "a") { throw IOException() }.join()
+        val write = writes.launch(this, "client", "c", "a") { throw IOException() }
+        write.job.join()
+        assertTrue(write.failed)
         assertFalse(writes.take("client", "c", "b"))
         assertTrue(writes.take("client", "c", "a"))
         assertFalse(writes.take("client", "c"))
+    }
+
+    @Test fun nonIoFailuresAreRecordedToo() = runBlocking {
+        val writes = DeskWriteFailures()
+        val write = writes.launch(this, "client", "c", "a") { throw IllegalStateException("unexpected") }
+        write.job.join()
+        assertTrue(write.failed)
+        assertTrue(writes.take("client", "c", "a"))
     }
 
     @Test fun lateFailureWakesTheCorrectReaderAndIsDeliveredOnce() = runBlocking {
@@ -27,7 +37,8 @@ class DeskWriteFailuresTest {
         assertFalse(writes.take("client", "c"))
         resume.complete(Unit)
         writes.changes("client", "c").first()
-        pending.join()
+        pending.job.join()
+        assertTrue(pending.failed)
         assertFalse(writes.take("another", "c"))
         assertFalse(writes.take("client", "other"))
         assertTrue(writes.take("client", "c"))

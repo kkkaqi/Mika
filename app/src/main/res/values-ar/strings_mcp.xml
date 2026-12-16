@@ -34,6 +34,7 @@
     <string name="external_no_model">لم يُضبط نموذج لـ Mika بعد. افتح Mika على الهاتف واختر نموذجًا من الإعدادات.</string>
     <string name="external_conversation_gone">حُذفت هذه المحادثة على الهاتف.</string>
     <string name="external_conversation_replaced">حُذفت المحادثة السابقة على الهاتف، لذا هذه محادثة جديدة.</string>
+    <string name="external_save_failed">تعذّر على Mika حفظ الرد. تحقّق من مساحة التخزين على الهاتف وحالة المهمة قبل إعادة المحاولة.</string>
     <string name="external_file_gone">لم يعد هذا الملف على الهاتف.</string>
     <string name="external_no_files">لا يستطيع هذا الهاتف استقبال الملفات.</string>
     <string name="mcp_external_title">المحادثات مع Mika</string>
@@ -78,6 +79,7 @@
     <string name="connect_use">تبديل</string>
     <string name="mcp_cli_token_hint">رمز الوصول: %1$s، للاتصال عبر Wi-Fi أو VPN خاصة دون كابل. احفظه في ملف رمز خاص؛ لا تعرضه ولا تلصقه في المحادثة.</string>
     <string name="connect_text_has_token">يتضمن العنوان ورمز الوصول</string>
+    <string name="connect_text_token_only">يتضمن رمز الوصول؛ ويضيف العنوان عند تشغيل الاتصال عن بُعد</string>
     <string name="connect_via_usb">عبر USB</string>
     <string name="connect_via_wifi">عبر Wi-Fi</string>
     <string name="connect_via_remote">عن بُعد</string>
