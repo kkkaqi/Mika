@@ -62,7 +62,7 @@ class ShellService(
     // Bundle 将嵌套的 PFD 复制到 reply，但不会关掉服务端原件。写完 reply 后关闭，
     // 否则客户端关掉管道时，音频线程永远收不到 EOF。
     internal val returnedCallPipes = ThreadLocal<List<ParcelFileDescriptor>>()
-    internal data class FilePolicyState(val session: String, val revision: Long, val roots: List<String>, val recursive: List<Boolean>, val policy: DeviceFilePolicy)
+    internal data class FilePolicyState(val session: String, val revision: Long, val policy: DeviceFilePolicy)
     internal val filePolicyLock = Any()
     @Volatile internal var filePolicy: FilePolicyState? = null
     /** Mika 所在的用户:本来那份 App 装在这里;别的用户里的是另一份(分身、工作资料)。 */
@@ -582,30 +582,30 @@ class ShellService(
         }
     }
 
-    override fun setDeviceFilePolicy(protocol: Int, session: String?, revision: Long, roots: Array<out String>?, recursive: BooleanArray?): Bundle = asCallAudioShell {
+    override fun setDeviceFilePolicy(protocol: Int, session: String?, revision: Long, enabled: Boolean): Bundle = asCallAudioShell {
         synchronized(filePolicyLock) {
-            fun reply(status: String) = Bundle().apply { putString("status", status); putInt("protocol", 1); putString("session", session); putLong("revision", revision) }
-            if (protocol != 1 || session.isNullOrBlank() || session.length > 64 || revision < 0 || roots == null || recursive == null) return@synchronized reply("invalid")
-            val previous = filePolicy?.takeIf { it.session == session }
-            val paths = roots.toList()
-            val flags = recursive.toList()
-            if (previous != null && (revision < previous.revision || (revision == previous.revision && (paths != previous.roots || flags != previous.recursive)))) {
-                return@synchronized reply("stale_policy")
+            fun reply(status: String) = Bundle().apply {
+                putString("status", status); putInt("protocol", DEVICE_FILE_POLICY_PROTOCOL)
+                putString("session", session); putLong("revision", revision)
             }
-            if (previous != null && revision == previous.revision) return@synchronized reply("ok")
-            val policy = try { DeviceFilePolicy.create(roots, recursive, myUser) } catch (_: Exception) { return@synchronized reply("invalid") }
-            filePolicy = FilePolicyState(session, revision, paths, flags, policy)
+            if (protocol != DEVICE_FILE_POLICY_PROTOCOL || session.isNullOrBlank() || session.length > 64 || revision < 0)
+                return@synchronized reply("invalid")
+            val previous = filePolicy?.takeIf { it.session == session }
+            if (previous != null && revision <= previous.revision) {
+                return@synchronized reply(if (revision == previous.revision && enabled == previous.policy.enabled) "ok" else "stale_policy")
+            }
+            filePolicy = FilePolicyState(session, revision, DeviceFilePolicy(myUser, enabled))
             reply("ok")
         }
     }
 
-    override fun listFiles(path: String?, afterName: String?, limit: Int): Bundle =
-        deviceFileCall { ShellFiles.list(path, afterName, limit, myUser, it) }
+    override fun listFiles(afterName: String?, limit: Int): Bundle = deviceFileCall { ShellFiles.list(afterName, limit, it) }
 
-    override fun searchFiles(path: String?, name: String?, extension: String?, modifiedAfter: Long, modifiedBefore: Long, maxDepth: Int, maxEntries: Int, timeoutMs: Int): Bundle =
-        deviceFileCall { ShellFiles.search(path, name, extension, modifiedAfter, modifiedBefore, maxDepth, maxEntries, timeoutMs, myUser, it) }
+    override fun searchFiles(name: String?, extension: String?, modifiedAfter: Long, modifiedBefore: Long,
+        maxResults: Int, maxEntries: Int, timeoutMs: Int,
+    ): Bundle = deviceFileCall { ShellFiles.search(name, extension, modifiedAfter, modifiedBefore, maxResults, maxEntries, timeoutMs, it) }
 
-    override fun openFile(path: String?): Bundle = deviceFileCall { ShellFiles.open(path, myUser, it) }
+    override fun openFile(name: String?): Bundle = deviceFileCall { ShellFiles.open(name, it) }
 
     override fun probeCallAudio(mode: Int): Bundle = asCallAudioShell { callAudio.probe(mode) }
 

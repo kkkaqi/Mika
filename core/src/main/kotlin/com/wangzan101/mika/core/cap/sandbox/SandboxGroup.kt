@@ -104,7 +104,7 @@ internal object ReadFile : SandboxTool {
     override val def = ToolDef("read_file",
         Prompts.tool("read_file"),
         mapOf(
-            "path" to str("Workspace/skill path, or a /folders file returned by list_folder_files."),
+            "path" to str("Workspace/skill path, or a /folders file returned by list_device_files."),
             "offset" to int("Byte offset to start at (default 0).", 0),
             "limit" to int("Bytes to read, 1-262144 (default 65536).", 1, MAX_READ_BYTES),
             "startLine" to int("Read by lines instead of bytes: first line to return, 1-based. Not for /folders paths.", 1),
@@ -126,7 +126,7 @@ internal object WriteFile : SandboxTool {
     override val def = ToolDef("write_file",
         Prompts.tool("write_file"),
         mapOf(
-            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_folder_files."),
+            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_device_files."),
             "content" to str("The text to write, at most 1 MB."),
             "append" to bool("Append instead of replacing (default false)."),
             "expectedSha256" to str("sha256 from the file's latest read_file result; the write is refused if the file changed since. Required for an existing /folders file; omit only to create a new file there."),
@@ -150,7 +150,7 @@ internal object EditFile : SandboxTool {
     override val def = ToolDef("edit_file",
         Prompts.tool("edit_file"),
         mapOf(
-            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_folder_files."),
+            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_device_files."),
             "old" to str("The exact text to replace, including whitespace and line breaks."),
             "new" to str("The replacement text (may be empty to delete)."),
             "count" to int("How many times old must occur; all of them are replaced (default 1).", 1, 10_000),
@@ -312,21 +312,7 @@ internal object ViewImage : SandboxTool {
     private val ROLE: String by lazy { Prompts.role("view_image") }
 }
 
-internal object ListFolderFiles : SandboxTool {
-    override val verb = Verb.ListFolderFiles
-    override val label = "查看授权文件夹"
-    override val risk = Risk.Read
-    override val entry = Entry.Opens
-    override val def = ToolDef("list_folder_files", Prompts.tool("list_folder_files"), mapOf(
-        "path" to str("Directory path from a previous listing; omit to list user-granted folders."),
-    ), emptyList())
-    override fun available(ctx: ToolContext) = ctx.sandboxRunner?.foldersAvailable == true
-    override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { _, _ ->
-        withContext(Dispatchers.IO) { listFolders(a) }
-    }
-}
-
 internal object SandboxGroup {
-    val tools: List<AgentTool> = listOf(RunCommand, RunBundledScript, ReadFile, WriteFile, EditFile, ListFiles, SearchFiles, ShareFile, ViewImage, ListFolderFiles,
+    val tools: List<AgentTool> = listOf(RunCommand, RunBundledScript, ReadFile, WriteFile, EditFile, ListFiles, SearchFiles, ShareFile, ViewImage,
         JobStatus, JobOutput, JobStop)
 }

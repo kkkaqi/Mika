@@ -157,12 +157,12 @@ fun ChatScreen(
     val ui by vm.ui.collectAsState()
     val projects by vm.projects.collectAsState()
     val currentProject = remember(projects, ui.projectId) { ui.projectId?.let { pid -> projects.firstOrNull { it.id == pid } } }
-    var deviceBrowserConversation by remember { mutableStateOf<String?>(null) }
+    var deviceBrowserConversation by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(ui.conversationId, deviceBrowserConversation) {
         if (deviceBrowserConversation != null && deviceBrowserConversation != vm.ui.value.conversationId) deviceBrowserConversation = null
     }
     deviceBrowserConversation?.takeIf { it == ui.conversationId }?.let { id ->
-        DeviceFileBrowser(vm, id) { deviceBrowserConversation = null }
+        DeviceFileBrowser(vm, id, ui.attachments.size) { deviceBrowserConversation = null }
     }
     val pendingJump by vm.jump.collectAsState()
     val callLog by remember(ui.conversationId) { vm.calls(ui.conversationId) }.collectAsState(emptyList())

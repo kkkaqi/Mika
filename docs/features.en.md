@@ -154,7 +154,7 @@ Open the call record to review, edit, save and copy the draft. It stays encrypte
 
 ## Model groups
 
-- Put several models, from different providers if you like, into a group and pick the group like a single model for the main, vision or light role. Create one under Settings › Model › Model groups: give it a name, pick a strategy, add members and order them.
+- Put several models, from different providers if you like, into a group and pick the group like a single model for the main, vision or light role. Create one under Settings › Model › Advanced settings › Model groups: give it a name, pick a strategy, add members and order them.
 - The default strategy, "Switch in order", uses the next member only when the previous one fails (rate limits, errors, failed sign-in and so on); the same request is never sent to several providers in parallel. You can also pick "Rotate by conversation" or "Fastest recently". "Keep one model per conversation" is on by default, switching only on failure to avoid changing the prompt prefix.
 - A main-model group can only hold models that can call tools; a vision group needs at least one model that can see images. If a member fails, that request (screenshots included) may go to another provider in the group. See [Models and sign-in](models.en.md#model-groups).
 

@@ -42,8 +42,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.wangzan101.mika.memory.ui.Row
 
-internal val LibraryTitleStyle = MikaType.LargeTitle.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)
-
 /** 文件库顶栏:和其它页面一样,左边返回、标题居中、右边「多选」。 */
 @Composable
 internal fun LibraryTopBar(canSelect: Boolean, working: Boolean, onBack: () -> Unit, onSelect: () -> Unit) {

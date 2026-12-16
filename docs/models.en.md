@@ -14,7 +14,7 @@ Open "Models" (模型) in Settings (the app also walks you through this on first
 
 To configure speech synthesis, open the model in the provider details and turn on “Speech only (TTS)”. Models marked speech only appear only under Read replies aloud and are no longer used for chat; if the model is in use as a main, vision, light or fallback model, Mika first asks you to confirm which roles will be cleared. Under Settings › Models › Read replies aloud, select the model and tap "Listen" on its row to try it; its voice and speed are right below it. To use the model for chat again, open it in provider details and choose a role under “Use as”, or turn off “Speech only”; if read-aloud was using it, you’re told the read-aloud model was cleared.
 
-The first three roles: the **main model** (does the work; must support tool calling), the **vision model** (describes the UI and locates things in screenshots; off by default on a fresh install, or choose "use main model"), and the **light model** (small jobs like judging outcomes, extracting memories and understanding intent; defaults to the main model). For exactly what "Test and save" tries and where the capability tags on the model list come from, see [model configuration details](../.github/CONTRIBUTING.md#model-configuration-details) in the contributing guide.
+The roles on the page are the **main model** (does the work; must support tool calling) and the **vision model** (describes the UI and locates things in screenshots; off by default on a fresh install, or choose "use main model"). The **light model** (small jobs like judging outcomes, extracting memories and understanding intent; defaults to the main model) is optional too and sits under "Advanced settings" on the same page. For exactly what "Test and save" tries and where the capability tags on the model list come from, see [model configuration details](../.github/CONTRIBUTING.md#model-configuration-details) in the contributing guide.
 
 Whether a model can see images: if the provider's model list says, Mika goes by that; if it doesn't (many relays and self-hosted services don't), the preset's initial value applies, and a custom provider is assumed not to see. Tap a model on the provider's page and the sheet has a "Can see images" switch: what you set wins, even over the list. When the main model can see, screenshots go straight to it instead of costing a separate vision call. Picking the main model itself as the vision model (or choosing "use main model") also counts as saying the main model can see; switching away undoes it.
 
@@ -46,7 +46,7 @@ When using the official DeepSeek API, open a finished task's details and look un
 
 ## Jev decision model (optional)
 
-Configure it separately in **Settings › Models › Decision model · Jev**. It is off by default and does not change your main, vision or light model selections.
+Configure it separately in **Settings › Models › Advanced settings › Decision model · Jev**. It is off by default and does not change your main, vision or light model selections.
 
 | Provider | Complete request URL | Default model ID |
 |---|---|---|
@@ -63,7 +63,7 @@ Missing candidates, ambiguous parameters, low probabilities, errors and timeouts
 
 ## Speech to text
 
-The fourth role, used when you hold to talk; pick it under Settings › Models › Voice › Voice input. By default it uses the phone's built-in speech recognition, which shows words as you speak and costs nothing. If the phone has none, or it is not accurate enough, pick a provider's speech model: it transcribes after you finish speaking and uses your quota. The list only shows models whose names look like speech models; for anything else, type the model name in by hand under that provider. Picking runs a short test transcription of silence and only selects the model if it works; otherwise you see why right away. If the phone's recognizer never responds when you hold to talk, Mika tells you and points you here; it never switches to a paid model by itself.
+The recognition model used when you hold to talk; pick it under Settings › Models › Voice › Voice input. By default it uses the phone's built-in speech recognition, which shows words as you speak and costs nothing. If the phone has none, or it is not accurate enough, pick a provider's speech model: it transcribes after you finish speaking and uses your quota. The list only shows models whose names look like speech models; for anything else, type the model name in by hand under that provider. Picking runs a short test transcription of silence and only selects the model if it works; otherwise you see why right away. If the phone's recognizer never responds when you hold to talk, Mika tells you and points you here; it never switches to a paid model by itself.
 
 The page looks like the image and video model pages: “None” at the top; a “This phone” group with system recognition and the voice packs you've downloaded, each saying whether text appears as you speak or after, whether it needs a network and which languages it hears, with a last “Voice packs” row for downloading and deleting; then the speech-to-text models of your added providers, one group per provider. The selected row has a “Say a sentence” button on its right; afterwards the button says whether it works, and what was heard or why it failed shows under the row. An “Add provider” row at the bottom opens the directory filtered to voice. Which model takes over on errors (the fallback chain) is under Settings › Models › Advanced settings › Backup models.
 
@@ -126,7 +126,7 @@ The token usage recorded on this device is under **Settings › Models › Token
 
 ## Reasoning effort
 
-Models on ChatGPT sign-in, xAI sign-in, and the Responses API can adjust **Reasoning effort** below each role card; OpenAI-compatible, Anthropic Messages, and Gemini models can too when the provider's model list states the levels for that model. The default leaves the choice to the provider. "Use main model" inherits its effort; explicitly picking the same model lets each role use a different effort. Options come from the provider's model list when available (the Anthropic model list states each model's levels; models that only take a thinking budget get none). Without listed levels, only Responses models get generic manual options, subject to server support; OpenAI-compatible, Anthropic, and Gemini models are not guessed. Higher effort usually takes longer and uses more tokens.
+Models on ChatGPT sign-in, xAI sign-in, and the Responses API can adjust **Reasoning effort** (the "Thinking effort" rows) per role under Settings › Models › Advanced settings; OpenAI-compatible, Anthropic Messages, and Gemini models can too when the provider's model list states the levels for that model. The default leaves the choice to the provider. "Use main model" inherits its effort; explicitly picking the same model lets each role use a different effort. Options come from the provider's model list when available (the Anthropic model list states each model's levels; models that only take a thinking budget get none). Without listed levels, only Responses models get generic manual options, subject to server support; OpenAI-compatible, Anthropic, and Gemini models are not guessed. Higher effort usually takes longer and uses more tokens.
 
 To change the effort for one conversation only, tap "＋" › "Thinking effort" in that chat (shown only when the current main model has levels). It applies to the next task in this chat; "Default" follows the main model's effort in Settings. "Change model" in the same panel picks a main model just for this chat.
 
@@ -136,7 +136,7 @@ In **Settings → Models → Providers**, open your OpenAI (API key) or ChatGPT 
 
 ## Context window and compaction
 
-Open **Context and compaction** under a role in **Settings › Models**. Leave the window blank to use the selected model’s window. Leave the trigger blank for automatic compaction, or enter an absolute token count. The trigger counts the whole request, including the system prompt, tools, and messages. A window of 1,000,000 tokens has an automatic trigger of 967,000. Enter 600,000 to compact earlier. Use digits only in the fields. The dialog shows the allowed range and effective values. After compaction, the request can grow by a margin before it triggers again.
+Open **Context and compaction** for a role under **Settings › Models › Advanced settings**. Leave the window blank to use the selected model’s window. Leave the trigger blank for automatic compaction, or enter an absolute token count. The trigger counts the whole request, including the system prompt, tools, and messages. A window of 1,000,000 tokens has an automatic trigger of 967,000. Enter 600,000 to compact earlier. Use digits only in the fields. The dialog shows the allowed range and effective values. After compaction, the request can grow by a margin before it triggers again.
 
 The settings apply on the next task and are shared by roles using the same provider and model. Choose **Reset** and save to restore both defaults. If reselecting a model gives it a smaller window, the effective trigger stays within its new bounds. A window override sets the local budget. The provider still enforces its own context limit.
 
@@ -164,7 +164,7 @@ A provider can have several keys: separate them with commas, semicolons or new l
 
 ## Fallback models
 
-Under a role card in **Settings › Models** you can add fallback models for the main model and other roles, in order; they take over when the main model is unavailable.
+Under **Settings › Models › Advanced settings › Backup models** you can add fallback models for the main model and other roles, in order; they take over when the main model is unavailable.
 
 - Rate limits, server 5xx errors, network errors, an invalid key, exhausted quota, a missing or unavailable model, no tool support or an expired sign-in move on to the next fallback. Content refusals, an over-long context and malformed requests do not; the error is reported as is.
 - Once a task has switched to a fallback, the rest of that task uses it; the next task starts from the main model again. That start does not always wait for the main model: if it is still cooling down from a rate limit with more than 5 seconds left and a fallback behind it has at most 5 seconds left, the fallback is asked first; if the fallbacks cannot answer, the main model is asked once its cooldown ends.
@@ -174,7 +174,7 @@ Under a role card in **Settings › Models** you can add fallback models for the
 
 Put several models, from different providers if you like, into a group. Wherever you pick the main, vision or light model, groups are listed next to single models and can be picked directly.
 
-- **Where**: "Model groups" on the Settings › Models page. A new group gets a name (for example "Main with fallback"), a strategy and members; members can be moved up or down to set priority, paused, given their own context setting, or removed.
+- **Where**: "Model groups" under Settings › Models › Advanced settings. A new group gets a name (for example "Main with fallback"), a strategy and members; members can be moved up or down to set priority, paused, given their own context setting, or removed.
 - **Strategies**:
   - Switch in order (default): use the next model only when the previous one fails.
   - Rotate by conversation: each new conversation is assigned a member and then stays on it.

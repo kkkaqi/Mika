@@ -19,7 +19,7 @@
 
 - `kind=notifications` 读通知栏里现有的通知。通知访问连着时从监听服务读，与主动能力开没开无关；没连上时，由内置助手跑 `dumpsys notification --noredact` 去读。
 - `kind=system_audio` 录手机正在放的声音，`seconds` 为 1–600 秒。内置助手以 shell 身份向 media_projection 服务要一个投屏（不弹框），用 AudioPlaybackCapture 录，扬声器照常出声；拿不到投屏时退回 REMOTE_SUBMIX，录音期间扬声器可能没声。安卓 14 的荣耀真机上 shell 没有 MANAGE_MEDIA_PROJECTION，走的就是 REMOTE_SUBMIX。
-  - 录好的 WAV 存在「音乐/Mika」里，模型用 copy_device_file 拷进工作区，再交给 audio_transcribe 转写。
+  - 录好的 WAV 存在「音乐/Mika」里，模型用 copy_media_to_workspace 拷进工作区，再交给 audio_transcribe 转写。
   - 声明了不许被录（allowAudioPlaybackCapture=false）的 App，它的声音录不到。
 
 ## 权限：增强，不退步

@@ -109,6 +109,5 @@
     <string name="tool_task_memory_search">查找以前的任務</string>
     <string name="tool_task_memory_timeline">檢視以前任務的步驟</string>
     <string name="tool_task_memory_step">檢視以前任務的一步</string>
-    <string name="tool_list_directory_hints">檢視手機目錄</string>
     <string name="tool_update_directory_description">更新目錄說明</string>
 </resources>

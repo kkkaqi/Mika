@@ -416,29 +416,6 @@ class ConversationStore(
     @Synchronized
     fun titleByModel(conversationId: String): Boolean = autoTitleFile(conversationId).isFile
 
-    /**
-     * 一次性清掉以前起坏的标题:以前模型的回复超长时被截到正好上限存下([shouldDrop] 认这种),名字成了半句回答。
-     * 只看分开记之前的旧标题(没有模型标记的);删掉后界面退回第一句话。做过一次就记下,之后不再扫。返回清掉几个。
-     */
-    @Synchronized
-    fun dropOldCutTitles(shouldDrop: (String) -> Boolean): Int {
-        val done = File(dir, TITLES_CHECKED)
-        if (done.isFile) return 0
-        var dropped = 0
-        dir.listFiles { f -> f.name.endsWith(".title") }?.forEach { f ->
-            val id = f.name.removeSuffix(".title")
-            val title = runCatching { f.readText().trim() }.getOrNull() ?: return@forEach
-            if (autoTitleFile(id).isFile || !shouldDrop(title)) return@forEach
-            if (f.delete()) {
-                dropped++
-                touch(id) { it.copy(title = null) }
-                _changes.tryEmit(id)
-            }
-        }
-        if (dir.isDirectory) runCatching { done.writeText("1") }
-        return dropped
-    }
-
     private fun writeTitle(conversationId: String, title: String): Boolean {
         val t = title.trim()
         if (t.isEmpty() || safe(conversationId) in deleted) return false
@@ -1083,8 +1060,6 @@ class ConversationStore(
         /** 对话自己的运行设置；不是一轮对话，不进入列表、归档或导出。 */
         private const val SETTINGS_SUFFIX = ".settings.json"
         private const val DESK_PARENT_SUFFIX = ".desk_parent"
-        /** 旧标题清理做过的标记(见 [dropOldCutTitles])。 */
-        private const val TITLES_CHECKED = "titles-checked"
     }
 
     // id 来自 newConversation 或外部传入,只留安全字符,免得拼出目录外的路径

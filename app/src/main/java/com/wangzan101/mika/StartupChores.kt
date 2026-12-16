@@ -28,10 +28,6 @@ internal fun MikaApp.startupChores(): List<StartupChore> {
         StartupChore(io) {
             // 上次进程在复制或绑定分享草稿途中退出时留下的临时文件;目录至多保留一份有效草稿。正在导入的附件它会留着。
             runCatching { sharedDrafts.cleanup() }
-            // 以前起坏的对话标题(模型的回复被截到正好上限存下,成了半句回答):清掉一次,界面退回第一句话
-            runCatching {
-                conversations.dropOldCutTitles { com.wangzan101.mika.core.model.ModelName.looksCut(it, com.wangzan101.mika.core.model.ModelName.Title) }
-            }
             // 个人助手已退役:它的长期主对话搬成侧栏里一条普通对话
             runCatching { com.wangzan101.mika.chat.PersonalHistoryImport.run(filesDir, conversations, getString(R.string.personal_history_title)) }
                 .onFailure { MikaLog.w("MikaImport", "Could not import personal assistant history", it) }
