@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -65,6 +64,13 @@ class ExternalDeskEntry(
 
     /** 每个 AI 的一次调用攥多久:按它实际在多久时放弃学的,记在文件里。 */
     private val holds = ClientHolds(File(app.filesDir, "external-desk/holds.json"))
+    private val writes = DeskWriteFailures()
+
+    private fun checkWrite(caller: ExternalDesk.Caller, id: String, run: String? = null) {
+        if (writes.take(caller.key, id, run)) {
+            throw ExternalDesk.Refused("Mika could not save the reply. Check phone storage and task status before retrying.")
+        }
+    }
 
     override fun holdMs(caller: ExternalDesk.Caller): Long = holds.holdMs(caller.key)
 
@@ -89,12 +95,14 @@ class ExternalDeskEntry(
         val runId = DeskTurn.RUN_PREFIX + UUID.randomUUID()
         val startedAt = System.currentTimeMillis()
         val job = if (brain != null) {
-            scope.launch { line.queue.withLock { line.reply(brain, text, runId, startedAt, object : DeskTurnSink {}, via = caller.label) } }
+            writes.launch(scope, caller.key, id, runId) {
+                line.queue.withLock { line.reply(brain, text, runId, startedAt, object : DeskTurnSink {}, via = caller.label) }
+            }
         } else {
             // 带附件的一句和 Mika 里一样不经前台模型,直接派成一件新任务;文件先放进这段对话,再复制进那件任务
             val files = withContext(Dispatchers.IO) { importUploads(id, attachments) }
             val goal = ChatReduce.withAttachments(text, files)
-            scope.launch {
+            writes.launch(scope, caller.key, id, runId) {
                 val (tasks, failure) = line.dispatchFiles(line.remember(text), text.ifBlank { files.first().first.substringAfterLast('/') }) { child ->
                     copyInto(id, child, files)?.let { ChatReduce.withAttachments(text, it) }
                 }
@@ -104,13 +112,18 @@ class ExternalDeskEntry(
             }
         }
         val done = withTimeoutOrNull(waitMs) { job.join() } != null
+        if (done) checkWrite(caller, id, runId)
         val after = withContext(Dispatchers.IO) { snapshot(id) }
         val delta = DeskFeed.since(after.rows, after.views, before.cursor)
         return ExternalDesk.Reply(id, delta.text, delta.cursor.encode(), replying = !done, note = note)
     }
 
     override suspend fun read(caller: ExternalDesk.Caller, conversation: String, cursor: String?, waitMs: Long): ExternalDesk.Reply {
-        if (!withContext(Dispatchers.IO) { conversations.exists(conversation) }) throw ExternalDesk.Refused(tr(R.string.external_conversation_gone))
+        if (!withContext(Dispatchers.IO) { conversations.exists(conversation) }) {
+            // 首轮写入失败也没有对话文件，优先报告真正的失败原因。
+            checkWrite(caller, conversation)
+            throw ExternalDesk.Refused(tr(R.string.external_conversation_gone))
+        }
         val since = DeskFeed.Cursor.decode(cursor)
         val desk = withContext(Dispatchers.IO) { app.desks.desk(conversation) }
         val deadline = System.currentTimeMillis() + waitMs
@@ -121,12 +134,17 @@ class ExternalDeskEntry(
             while (true) {
                 if (handle == null && desk.attached.value == null) handle = desk.attach(surface)
                 val now = withContext(Dispatchers.IO) { snapshot(conversation) }
+                checkWrite(caller, conversation)
                 val delta = DeskFeed.since(now.rows, now.views, since)
                 val left = deadline - System.currentTimeMillis()
                 if (delta.urgent || left <= 0) return ExternalDesk.Reply(conversation, delta.text, delta.cursor.encode())
                 // 等对话存进新的一轮,或在办的事有变化;普通的进展攒着,到点或有要紧的再一起给
                 withTimeoutOrNull(left) {
-                    merge(conversations.changes.filter { it == conversation }.map { }, desk.active.filter { it != now.views }.map { }).first()
+                    merge(
+                        conversations.changes.filter { it == conversation }.map { },
+                        desk.active.filter { it != now.views }.map { },
+                        writes.changes(caller.key, conversation),
+                    ).first()
                 }
             }
         } finally {

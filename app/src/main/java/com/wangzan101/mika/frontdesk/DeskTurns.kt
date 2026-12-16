@@ -204,9 +204,13 @@ class DeskLine internal constructor(
     /** 后台任务 [taskId](它的子对话)最近一轮的文件和小应用:汇报那一行跟着出文件卡片、小应用卡片。 */
     suspend fun taskOutput(taskId: String): TaskOutput = withContext(io) { DeskNotifier.taskOutput(store, taskId) }
 
-    /** 存下一轮;存不成不抛(界面上已经有了,下次重读时以存下的为准)。 */
+    /** 聊天页已有现场回复；外部入口只能读落盘的对话，写失败须通知调用方。 */
     suspend fun persist(turn: Turn, files: List<SharedFile> = emptyList()) {
         withContext(io) { runCatching { store.append(conversationId, turn, files) } }
+            .onFailure {
+                if (it is CancellationException) throw it
+                if (turn.via != null) throw java.io.IOException("Could not save the external reply", it)
+            }
     }
 
     private fun context(reply: StringBuilder, tasks: MutableList<String>, exec: DeskToolExecutor, sink: DeskTurnSink) = object : ReplyContext {
