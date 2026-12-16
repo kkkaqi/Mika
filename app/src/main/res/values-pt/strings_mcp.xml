@@ -78,6 +78,7 @@
     <string name="connect_use">Trocar</string>
     <string name="mcp_cli_token_hint">Token de acesso: %1$s, para conectar por Wi-Fi ou VPN privada sem cabo. Salve-o num arquivo de token privado; não o mostre nem cole de volta na conversa.</string>
     <string name="connect_text_has_token">Inclui endereço e token de acesso</string>
+    <string name="connect_text_token_only">Inclui o token de acesso; o endereço também com a conexão remota ativada</string>
     <string name="connect_via_usb">Por USB</string>
     <string name="connect_via_wifi">Por Wi-Fi</string>
     <string name="connect_via_remote">Remotamente</string>

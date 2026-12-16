@@ -78,6 +78,7 @@
     <string name="connect_use">Ganti</string>
     <string name="mcp_cli_token_hint">Token akses: %1$s, untuk terhubung lewat Wi-Fi atau VPN pribadi tanpa kabel. Simpan sebagai file token pribadi; jangan tampilkan atau tempel kembali ke obrolan.</string>
     <string name="connect_text_has_token">Sudah berisi alamat dan token akses</string>
+    <string name="connect_text_token_only">Token akses sudah termasuk; alamat juga setelah koneksi jarak jauh dinyalakan</string>
     <string name="connect_via_usb">Lewat USB</string>
     <string name="connect_via_wifi">Lewat Wi-Fi</string>
     <string name="connect_via_remote">Jarak jauh</string>

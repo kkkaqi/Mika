@@ -78,6 +78,7 @@
     <string name="connect_use">Перейти</string>
     <string name="mcp_cli_token_hint">Токен доступа: %1$s — для подключения по Wi-Fi или частному VPN без кабеля. Сохрани его в закрытый файл токена; не показывай и не вставляй обратно в чат.</string>
     <string name="connect_text_has_token">Адрес и токен доступа внутри</string>
+    <string name="connect_text_token_only">Токен доступа внутри; адрес тоже, когда удалённое подключение включено</string>
     <string name="connect_via_usb">Через USB</string>
     <string name="connect_via_wifi">Через Wi-Fi</string>
     <string name="connect_via_remote">Удалённо</string>

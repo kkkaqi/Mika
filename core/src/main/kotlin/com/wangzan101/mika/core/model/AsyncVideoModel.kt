@@ -117,7 +117,9 @@ abstract class AsyncVideoModel(
 
     private fun check(request: VideoRequest) {
         if (request.prompt.isBlank()) throw VideoModelError.Unsupported("prompt is empty")
-        if (request.durationSec !in capabilities.durations) throw VideoModelError.Unsupported("duration ${request.durationSec}s is not supported")
+        if (request.durationSec !in capabilities.durationsFor(request.resolution)) {
+            throw VideoModelError.Unsupported("duration ${request.durationSec}s is not supported at ${request.resolution}")
+        }
         if (request.aspect !in capabilities.aspects) throw VideoModelError.Unsupported("aspect ${request.aspect} is not supported")
         if (request.resolution !in capabilities.resolutions) throw VideoModelError.Unsupported("resolution ${request.resolution} is not supported")
         if (request.firstFrame != null && !capabilities.supportsFirstFrame) throw VideoModelError.Unsupported("this model does not support a first frame")

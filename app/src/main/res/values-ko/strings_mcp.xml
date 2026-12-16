@@ -78,6 +78,7 @@
     <string name="connect_use">전환</string>
     <string name="mcp_cli_token_hint">액세스 토큰은 %1$s이며, 케이블 없이 Wi-Fi나 개인 VPN으로 연결할 때 씁니다. 비공개 토큰 파일로 저장하고, 화면에 보이거나 대화에 다시 붙이지 마세요.</string>
     <string name="connect_text_has_token">주소와 액세스 토큰 포함</string>
+    <string name="connect_text_token_only">액세스 토큰 포함. 원격 연결을 켜면 주소도 포함</string>
     <string name="connect_via_usb">USB 경유</string>
     <string name="connect_via_wifi">Wi-Fi 경유</string>
     <string name="connect_via_remote">원격 경유</string>

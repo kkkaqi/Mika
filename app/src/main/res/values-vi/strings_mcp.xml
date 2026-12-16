@@ -78,6 +78,7 @@
     <string name="connect_use">Chuyển</string>
     <string name="mcp_cli_token_hint">Mã truy cập: %1$s, dùng khi kết nối qua Wi-Fi hoặc VPN riêng mà không cắm cáp. Lưu vào tệp mã riêng tư; đừng hiển thị hay dán lại vào cuộc trò chuyện.</string>
     <string name="connect_text_has_token">Đã gồm địa chỉ và mã truy cập</string>
+    <string name="connect_text_token_only">Đã gồm mã truy cập; bật kết nối từ xa thì thêm cả địa chỉ</string>
     <string name="connect_via_usb">Qua USB</string>
     <string name="connect_via_wifi">Qua Wi-Fi</string>
     <string name="connect_via_remote">Qua từ xa</string>

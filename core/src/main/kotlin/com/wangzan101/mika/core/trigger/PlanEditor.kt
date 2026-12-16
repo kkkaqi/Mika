@@ -254,9 +254,12 @@ fun editedTrigger(
             } catch (e: Exception) {
                 invalid(PlanValidation.InvalidClock)
             }
-            // 对话可以把日历计划的首次时段设在将来；钟点、时区和星期未变时沿用这个时段。
+            // 日历计划认领时才推进排期。等空闲可能跨过执行窗口，仍要保留原钟点给这次执行记账。
             val originalStart = original?.takeIf {
-                preserveFutureCalendarStart && it.nextAtMs > nowMs && it.matchesCalendarRule(clocks, zone.id, days)
+                preserveFutureCalendarStart && it.matchesCalendarRule(clocks, zone.id, days)
+            }?.takeIf {
+                it.nextAtMs > nowMs || (it.enabled && draft.enabled && execution != null &&
+                    it.executionWindowZone == execution.first && it.executionWindows == execution.second)
             }?.nextAtMs
             nextAt = originalStart ?: nextCalendarAt(clocks, zone.id, days, nowMs)
             calendarTime = clocks.first()

@@ -78,6 +78,7 @@
     <string name="connect_use">Geç</string>
     <string name="mcp_cli_token_hint">Erişim belirteci: %1$s; kablo yokken Wi-Fi ya da özel VPN ile bağlanırken kullan. Özel bir belirteç dosyasına kaydet; gösterme ve sohbete geri yapıştırma.</string>
     <string name="connect_text_has_token">Adres ve erişim belirteci içinde</string>
+    <string name="connect_text_token_only">Erişim belirteci içinde; uzaktan bağlantı açılınca adres de içinde</string>
     <string name="connect_via_usb">USB ile</string>
     <string name="connect_via_wifi">Wi-Fi ile</string>
     <string name="connect_via_remote">Uzaktan</string>

@@ -78,6 +78,7 @@
     <string name="connect_use">改用</string>
     <string name="mcp_cli_token_hint">存取權杖是 %1$s，沒插線、用 Wi-Fi 或私有 VPN 連時用它。把權杖存成私有權杖檔案，不要顯示或貼回對話。</string>
     <string name="connect_text_has_token">位址和存取權杖都在裡面</string>
+    <string name="connect_text_token_only">存取權杖在裡面；開了遠端連接才有位址</string>
     <string name="connect_via_usb">經 USB</string>
     <string name="connect_via_wifi">經 Wi-Fi</string>
     <string name="connect_via_remote">經遠端</string>

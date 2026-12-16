@@ -78,6 +78,7 @@
     <string name="connect_use">تبديل</string>
     <string name="mcp_cli_token_hint">رمز الوصول: %1$s، للاتصال عبر Wi-Fi أو VPN خاصة دون كابل. احفظه في ملف رمز خاص؛ لا تعرضه ولا تلصقه في المحادثة.</string>
     <string name="connect_text_has_token">يتضمن العنوان ورمز الوصول</string>
+    <string name="connect_text_token_only">يتضمن رمز الوصول؛ ويضيف العنوان عند تشغيل الاتصال عن بُعد</string>
     <string name="connect_via_usb">عبر USB</string>
     <string name="connect_via_wifi">عبر Wi-Fi</string>
     <string name="connect_via_remote">عن بُعد</string>

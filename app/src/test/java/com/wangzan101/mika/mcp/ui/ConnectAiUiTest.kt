@@ -4,6 +4,8 @@ import com.wangzan101.mika.core.remote.RelayState
 import com.wangzan101.mika.core.remote.TailscaleNode
 import com.wangzan101.mika.mcp.McpServerState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -49,5 +51,13 @@ class ConnectAiUiTest {
     @Test fun configNeedsRemoteOrWifi() {
         assertNull(off.copy(usb = true, server = McpServerState.Listening(8765)).configUrl)
         assertEquals("http://192.168.1.2:8765/mcp", off.copy(wifi = true, addresses = listOf("192.168.1.2")).configUrl)
+    }
+
+    // 「发一段话」复制出去的说明:远程就绪时带地址;没开远程时只有令牌(开了 Wi-Fi 也只给令牌),标签不能说地址也在里面
+    @Test fun theSetupMessageOnlyCarriesAnAddressOnceRemoteIsReady() {
+        assertTrue(ready.setupMessageHasAddress)
+        assertFalse(off.setupMessageHasAddress)
+        assertFalse(off.copy(wifi = true, server = McpServerState.Listening(8765), addresses = listOf("192.168.1.2")).setupMessageHasAddress)
+        assertFalse(ready.copy(tailscaleOn = false).setupMessageHasAddress)
     }
 }

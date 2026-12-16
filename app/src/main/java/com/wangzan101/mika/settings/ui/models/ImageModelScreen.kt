@@ -7,11 +7,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -47,7 +44,7 @@ import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 /**
  * 设置 › 模型 › 图片模型:已接服务商里能出图的,一家一组,模型直接单选;选中的那一行右边「试画」。
@@ -63,7 +60,8 @@ fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit, onAsk: (VendorDir
     val providers by store.providers.collectAsState()
     val scope = rememberCoroutineScope()
     val c = MikaTheme.colors
-    var test by remember { mutableStateOf<MediaTest>(MediaTest.Idle) }
+    val trials = remember(scope) { MediaTrials<ImageChoice>(scope) }
+    val tests by trials.states.collectAsState()
     val eligible = providers.filter(Provider::canGenerateImages)
     val choice = state.choice?.takeIf { selected ->
         eligible.any { it.id == selected.providerId } || state.services.any { it.id == selected.providerId }
@@ -72,7 +70,7 @@ fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit, onAsk: (VendorDir
         val offered = Vendors.of(p)?.imageFor(p)?.models.orEmpty()
         MediaGroup(p.id, ModelsCopy.providerName(p), offered, offered.firstOrNull() ?: "gpt-image-1")
     } + state.services.map { s ->
-        MediaGroup(s.id, s.name, emptyList(), "gpt-image-1", onDelete = { settings.removeService(s.id); test = MediaTest.Idle })
+        MediaGroup(s.id, s.name, emptyList(), "gpt-image-1", onDelete = { settings.removeService(s.id) })
     }
 
     Page(tr(R.string.role_image), onBack) {
@@ -80,7 +78,7 @@ fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit, onAsk: (VendorDir
         GroupCard {
             RadioRow(
                 tr(R.string.image_none), selected = choice == null, first = true, subtitle = tr(R.string.image_none_sub),
-                onClick = { settings.setChoice(null); test = MediaTest.Idle },
+                onClick = { settings.setChoice(null) },
                 modifier = Modifier.testTag("image-none"),
             )
         }
@@ -88,18 +86,19 @@ fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit, onAsk: (VendorDir
             groups, choice?.providerId, choice?.model,
             onPick = { g, m ->
                 val protocol = eligible.firstOrNull { it.id == g.id }?.imageProtocol() ?: settings.service(g.id)?.protocol ?: return@MediaModelGroups
-                settings.setChoice(ImageChoice(g.id, m, protocol)); test = MediaTest.Idle
+                settings.setChoice(ImageChoice(g.id, m, protocol))
             },
-            test = test,
+            test = choice?.let { tests[it] } ?: MediaTest.Idle,
             onTest = {
-                val selected = settings.state.value.choice ?: return@MediaModelGroups
+                val selected = choice?.takeIf { it == settings.state.value.choice } ?: return@MediaModelGroups
                 val caps = settings.capabilities() ?: return@MediaModelGroups
                 val port = store.imageModel(selected, caps, settings) ?: return@MediaModelGroups
-                scope.launch {
-                    test = MediaTest.Running
-                    test = try {
+                trials.start(selected) {
+                    try {
                         val response = port.generate(ImageRequest("A small red apple on a white table", ImageAspect.Square, 1))
                         if (response.images.isEmpty()) MediaTest.Failed(tr(R.string.image_test_failed, "no image")) else MediaTest.Ok
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         MediaTest.Failed(tr(R.string.image_test_failed, e.message ?: e.javaClass.simpleName))
                     }

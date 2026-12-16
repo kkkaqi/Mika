@@ -15,10 +15,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -97,5 +100,31 @@ class DeskTurnsTest {
         assertEquals("已经开始了:点「我」进主页,读昵称和数据。", store.turns("c").single { it.runId == "d1" }.outcome)
         // 聊天页上同样是换掉,不是接在后面
         assertEquals("已经开始了:点「我」进主页,读昵称和数据。", live[1])
+    }
+
+    // 删除后旧入口的迟到回话不写回;删后复用编号时换新入口,迟到的删除通知不把新入口丢掉
+    @Test fun deletingAConversationDropsLateRepliesAndStartsAFreshLineWhenTheIdIsReused() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        store.append("c", Turn("旧话", "旧回话", DeskTurn.STATUS))
+        val turns = turns(store)
+        runCurrent()
+        val stale = turns.line("c")
+        assertEquals(0L, stale.epoch)
+
+        // 删除通知还没被收走(没 runCurrent):按旧代次写回也不该把对话写回来
+        store.delete("c")
+        val fresh = turns.line("c")
+        assertNotSame(stale, fresh)
+        assertTrue(fresh.epoch > stale.epoch)
+        stale.persist(Turn("迟到的回话", "旧", DeskTurn.STATUS))
+        assertTrue(store.turns("c").isEmpty())
+
+        // 删后新触发的计划在原编号下留下结果;新入口照常写入,旧入口的回话仍被丢弃
+        store.append("c", Turn("定时结果", "早上好", "succeeded"), runEpoch = store.epoch("c"))
+        stale.persist(Turn("迟到的回话", "旧", DeskTurn.STATUS))
+        fresh.persist(Turn("新话", "新回话", DeskTurn.STATUS))
+        assertEquals(listOf("定时结果", "新话"), store.turns("c").map { it.userText })
+        // 迟到的删除通知只丢掉旧入口,新入口还在
+        assertSame(fresh, turns.line("c"))
     }
 }

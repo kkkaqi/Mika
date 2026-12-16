@@ -57,14 +57,15 @@ object PlainData {
     }
 
     /** 按 [legacy] 解得开就是旧密文,给解出来的;解不开(认证不过、短得不像密文)为 null:本来就是明文。 */
-    internal fun plainOf(data: ByteArray, legacy: KeyCipher): ByteArray? = try {
-        legacy.decrypt(data)
-    } catch (e: AEADBadTagException) {
-        null
-    } catch (e: IllegalArgumentException) {
-        null
-    } catch (e: java.security.ProviderException) {
-        null // 比 GCM 标签还短:不可能是密文
+    internal fun plainOf(data: ByteArray, legacy: KeyCipher): ByteArray? {
+        // 旧格式至少有 12 字节 IV 和 16 字节 GCM 标签。不要用密钥库异常判断长度，
+        // 否则暂时无法解密的文件也会算作迁移成功，导致旧密钥被删。
+        if (data.size < 12 + 16) return null
+        return try {
+            legacy.decrypt(data)
+        } catch (e: AEADBadTagException) {
+            null
+        }
     }
 
     private fun legacy(alias: String): KeyCipher? =

@@ -81,6 +81,20 @@ class TailscaleNodeTest {
         assertEquals(TailscaleNode.State.Off, node.state.value)
     }
 
+    @Test fun aProcessThatExitsBeforeReadingItsNetworkStillReportsItsOwnError() {
+        val count = tmp.newFile("count")
+        val bin = tmp.newFile("dies-fast.sh").apply {
+            writeText("#!/bin/sh\necho x >> \"${count.absolutePath}\"\necho '{\"state\":\"error\",\"message\":\"boom\"}'\nexit 3\n"); setExecutable(true)
+        }
+        val node = TailscaleNode(bin, tmp.newFolder("s"), scope, { HttpResponse.empty(200) })
+        // 网络信息大过管道缓冲区，子进程不读就退出时写第一行会 Broken pipe；
+        // 不能因此跳过读取它退出前打出的错误
+        node.start("{\"pad\":\"" + "x".repeat(256 * 1024) + "\"}")
+        waitFor("restart") { count.readLines().size >= 2 }
+        assertEquals(TailscaleNode.State.Failed("boom"), node.state.value)
+        node.stop()
+    }
+
     @Test fun aBinaryThatCannotStartIsAFailureNotACrash() {
         val node = TailscaleNode(File(tmp.root, "missing"), tmp.newFolder("s"), scope, { HttpResponse.empty(200) })
         node.start("{}")

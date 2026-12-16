@@ -50,7 +50,7 @@ import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 /**
  * 设置 › 模型 › 视频模型:和图片模型页一个样子。已接服务商里能生成视频的([VideoProviders.compatible])一家一组,
@@ -90,7 +90,8 @@ private fun VideoModelPage(store: ProviderStore, settings: VideoSettings, onBack
     val providers by store.providers.collectAsState()
     val scope = rememberCoroutineScope()
     val c = MikaTheme.colors
-    var test by remember { mutableStateOf<MediaTest>(MediaTest.Idle) }
+    val trials = remember(scope) { MediaTrials<VideoChoice>(scope) }
+    val tests by trials.states.collectAsState()
     val compatible = VideoProviders.compatible(providers)
     val selection = VideoProviders.resolve(state.choice, providers, state.services)
     val target = when (selection) {
@@ -104,7 +105,7 @@ private fun VideoModelPage(store: ProviderStore, settings: VideoSettings, onBack
     val groups = compatible.map { (p, b) -> MediaGroup(p.id, ModelsCopy.providerName(p), b.models, b.modelHint) } +
         state.services.map { s ->
             val b = VideoBackends.of(s.backendId)
-            MediaGroup(s.id, s.name, b?.models.orEmpty(), b?.modelHint ?: "", onDelete = { settings.removeService(s.id); test = MediaTest.Idle })
+            MediaGroup(s.id, s.name, b?.models.orEmpty(), b?.modelHint ?: "", onDelete = { settings.removeService(s.id) })
         }
 
     Page(tr(R.string.role_video), onBack) {
@@ -113,7 +114,7 @@ private fun VideoModelPage(store: ProviderStore, settings: VideoSettings, onBack
         GroupCard {
             RadioRow(
                 tr(R.string.video_none), selected = choice == null, first = true, subtitle = tr(R.string.video_none_sub),
-                onClick = { settings.setChoice(null); test = MediaTest.Idle },
+                onClick = { settings.setChoice(null) },
                 modifier = Modifier.testTag("video-none"),
             )
         }
@@ -121,19 +122,18 @@ private fun VideoModelPage(store: ProviderStore, settings: VideoSettings, onBack
             groups, target?.id, choice?.model?.takeIf { target != null },
             onPick = { g, m ->
                 val b = backends[g.id] ?: return@MediaModelGroups
-                settings.setChoice(VideoChoice(g.id, m, b.id)); test = MediaTest.Idle
+                settings.setChoice(VideoChoice(g.id, m, b.id))
             },
-            test = test,
+            test = choice?.let { tests[it] } ?: MediaTest.Idle,
             onTest = {
-                val current = settings.state.value.choice ?: return@MediaModelGroups
+                val current = choice?.takeIf { it == settings.state.value.choice } ?: return@MediaModelGroups
                 val ready = VideoProviders.resolve(current, store.providers.value, settings.state.value.services) as? VideoSelection.Ready
                     ?: return@MediaModelGroups
                 val port = store.videoModel(current, settings)
-                if (port == null) { test = MediaTest.Failed(tr(R.string.video_test_failed, tr(R.string.video_test_no_key))); return@MediaModelGroups }
                 val caps = ready.capabilities
-                scope.launch {
-                    test = MediaTest.Running
-                    test = try {
+                trials.start(current) {
+                    if (port == null) return@start MediaTest.Failed(tr(R.string.video_test_failed, tr(R.string.video_test_no_key)))
+                    try {
                         val out = port.generate(
                             VideoRequest(
                                 "A red apple slowly rotating on a white table",
@@ -142,6 +142,8 @@ private fun VideoModelPage(store: ProviderStore, settings: VideoSettings, onBack
                             ),
                         )
                         if (out.url == null && out.bytes == null) MediaTest.Failed(tr(R.string.video_test_failed, "no video")) else MediaTest.Ok
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         MediaTest.Failed(tr(R.string.video_test_failed, e.message ?: e.javaClass.simpleName))
                     }

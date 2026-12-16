@@ -78,6 +78,7 @@
     <string name="connect_use">切り替え</string>
     <string name="mcp_cli_token_hint">アクセストークンは %1$s。ケーブルなしで Wi-Fi やプライベート VPN から接続するときに使います。非公開のトークンファイルに保存し、表示したり会話に貼り戻したりしないでください。</string>
     <string name="connect_text_has_token">アドレスとアクセストークン入り</string>
+    <string name="connect_text_token_only">アクセストークン入り。リモート接続をオンにするとアドレスも入り</string>
     <string name="connect_via_usb">USB 経由</string>
     <string name="connect_via_wifi">Wi-Fi 経由</string>
     <string name="connect_via_remote">リモート経由</string>

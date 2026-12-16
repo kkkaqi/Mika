@@ -78,6 +78,7 @@
     <string name="connect_use">تغییر</string>
     <string name="mcp_cli_token_hint">توکن دسترسی: %1$s، برای اتصال با Wi-Fi یا VPN خصوصی وقتی کابل وصل نیست. آن را در یک فایل توکن خصوصی ذخیره کن؛ نمایشش نده و در گفتگو برنگردان.</string>
     <string name="connect_text_has_token">نشانی و توکن دسترسی داخلش است</string>
+    <string name="connect_text_token_only">توکن دسترسی داخلش است؛ با روشن کردن اتصال از راه دور، نشانی هم داخلش است</string>
     <string name="connect_via_usb">از راه USB</string>
     <string name="connect_via_wifi">از راه Wi-Fi</string>
     <string name="connect_via_remote">از راه دور</string>

@@ -78,6 +78,7 @@
     <string name="connect_use">Switch</string>
     <string name="mcp_cli_token_hint">Access token: %1$s, for connecting over Wi-Fi or a private VPN when there’s no cable. Save it as a private token file; don’t print it or paste it back into the chat.</string>
     <string name="connect_text_has_token">Address and access token included</string>
+    <string name="connect_text_token_only">Access token included; the address too once remote connection is on</string>
     <string name="connect_via_usb">Via USB</string>
     <string name="connect_via_wifi">Via Wi-Fi</string>
     <string name="connect_via_remote">Remotely</string>

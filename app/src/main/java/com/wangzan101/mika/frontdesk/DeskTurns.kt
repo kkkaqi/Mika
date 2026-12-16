@@ -29,7 +29,7 @@ import kotlin.coroutines.CoroutineContext
  * 前台的一轮里和界面无关的部分,按对话一条 [DeskLine]:聊天页和外部入口(别的 AI 经 MCP 交来的话)用的是同一条,
  * 所以同一段对话只有一个回话队列,说过的话、起没起过标题也只记一份。界面上的事(气泡、卡片、停止键)由各入口自己做,
  * 经 [DeskTurnSink] 知道这一轮说到哪、派了什么。
- * 对话删掉后它的那一条一并丢掉。
+ * 对话删掉后它的那一条一并丢掉;删后复用编号时即使删除通知还没到,也换用新的一条。
  */
 class DeskTurns(
     private val store: ConversationStore,
@@ -43,12 +43,21 @@ class DeskTurns(
     private val lines = HashMap<String, DeskLine>()
 
     init {
-        scope.launch { store.deletions.collect { id -> synchronized(lines) { lines.remove(id) } } }
+        scope.launch {
+            store.deletions.collect { id ->
+                val line = synchronized(lines) { lines[id] }
+                if (line != null && line.epoch != store.epoch(id)) synchronized(lines) { if (lines[id] === line) lines.remove(id) }
+            }
+        }
     }
 
-    /** 这条对话的前台一轮;同一条对话一直是同一个。 */
-    fun line(conversationId: String): DeskLine = synchronized(lines) {
-        lines.getOrPut(conversationId) { DeskLine(conversationId, store, executor, title, scope, io) }
+    /** 同一代会话的前台一轮共用一个。删后复用编号时,即使删除通知还没到,也不接着用旧入口。 */
+    fun line(conversationId: String): DeskLine {
+        val epoch = store.epoch(conversationId)
+        return synchronized(lines) {
+            lines[conversationId]?.takeIf { it.epoch == epoch }
+                ?: DeskLine(conversationId, epoch, store, executor, title, scope, io).also { lines[conversationId] = it }
+        }
     }
 }
 
@@ -80,6 +89,8 @@ data class DeskTurnOutcome(val spoken: String, val failure: String?, val tasks: 
  */
 class DeskLine internal constructor(
     val conversationId: String,
+    /** 创建时这条对话的代次:删后旧入口的迟到写回带着它,由 [ConversationStore.append] 的 runEpoch 核对丢弃。 */
+    val epoch: Long,
     private val store: ConversationStore,
     private val executorOf: (String, DeskWords) -> DeskToolExecutor,
     private val title: suspend (String, String) -> Unit,
@@ -206,7 +217,8 @@ class DeskLine internal constructor(
 
     /** 存下一轮;存不成不抛(界面上已经有了,下次重读时以存下的为准)。 */
     suspend fun persist(turn: Turn, files: List<SharedFile> = emptyList()) {
-        withContext(io) { runCatching { store.append(conversationId, turn, files) } }
+        // 排队的回话可能等到删除后才开始,收尾时仍用发送时的代次。
+        withContext(io) { runCatching { store.append(conversationId, turn, files, runEpoch = epoch) } }
     }
 
     private fun context(reply: StringBuilder, tasks: MutableList<String>, exec: DeskToolExecutor, sink: DeskTurnSink) = object : ReplyContext {
