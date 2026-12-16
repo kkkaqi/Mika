@@ -80,6 +80,41 @@ class DeskTranscriptTest {
         assertEquals("- task_id t2 · 查价格 · needs_you · 第 1 步 → 第 2 步 · waiting on the user for: 要哪个颜色? (options: 黑 | 白)", question.text)
     }
 
+    @Test fun lateTurnBeforeAnAlreadyDeliveredReportIsNotSkipped() {
+        val seen = DeskTranscript.Row(report)
+        val cursor = DeskFeed.cursor(listOf(seen), emptyList())
+        val incoming = DeskTranscript.Row(asked)
+        val delta = DeskFeed.since(listOf(incoming, seen), emptyList(), DeskFeed.Cursor.decode(cursor.encode()))
+        assertEquals(DeskTranscript.row(incoming), delta.text)
+        assertTrue(delta.urgent)
+        assertEquals("", DeskFeed.since(listOf(incoming, seen), emptyList(), delta.cursor).text)
+    }
+
+    @Test fun editingOrReplacingATurnWithoutChangingTheCountDeliversItsNewVersion() {
+        val original = DeskTranscript.Row(asked.copy(runId = "one"))
+        val cursor = DeskFeed.cursor(listOf(original), emptyList())
+        for (turn in listOf(original.turn.copy(outcome = "改过的结果"), original.turn.copy(runId = "two"))) {
+            val row = DeskTranscript.Row(turn)
+            assertEquals(DeskTranscript.row(row), DeskFeed.since(listOf(row), emptyList(), cursor).text)
+        }
+    }
+
+    @Test fun identicalRowsWithoutRunIdsAreCountedSeparately() {
+        val row = DeskTranscript.Row(asked)
+        val cursor = DeskFeed.cursor(listOf(row), emptyList())
+        assertEquals(DeskTranscript.row(row), DeskFeed.since(listOf(row, row), emptyList(), cursor).text)
+    }
+
+    @Test fun longConversationsBoundTheCursorAndResyncAfterOlderEdits() {
+        val rows = (1..500).map { DeskTranscript.Row(asked.copy(runId = "run-$it")) }
+        val encoded = DeskFeed.cursor(rows, emptyList()).encode()
+        assertTrue(encoded.length < 1024)
+        val cursor = DeskFeed.Cursor.decode(encoded)
+        assertEquals("", DeskFeed.since(rows, emptyList(), cursor).text)
+        val changed = listOf(DeskTranscript.Row(typed)) + rows.drop(1)
+        assertTrue(DeskFeed.since(changed, emptyList(), cursor).text.startsWith("User: 再查一下价格"))
+    }
+
     @Test fun aShortenedConversationStartsOver() {
         val rows = listOf(DeskTranscript.Row(asked), DeskTranscript.Row(report))
         val cursor = DeskFeed.cursor(rows, emptyList())

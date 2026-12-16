@@ -144,7 +144,7 @@ class ExternalDeskEntry(
         }
 
     override fun file(conversation: String, id: String, offset: Long): ExternalDesk.FileChunk {
-        val item = items(conversation).firstOrNull { it.item.id == id } ?: throw ExternalDesk.Refused(tr(R.string.external_file_gone))
+        val item = items(conversation, records(conversation)).firstOrNull { it.item.id == id } ?: throw ExternalDesk.Refused(tr(R.string.external_file_gone))
         return item.read(offset)
     }
 
@@ -167,8 +167,9 @@ class ExternalDeskEntry(
     }
 
     private fun snapshot(conversation: String): Snapshot {
-        val rows = items(conversation).groupBy { it.turn }.let { byTurn ->
-            records(conversation).mapIndexed { i, (turn, _) -> DeskTranscript.Row(turn, byTurn[i].orEmpty().map { it.item }) }
+        val records = records(conversation)
+        val rows = items(conversation, records).groupBy { it.turn }.let { byTurn ->
+            records.mapIndexed { i, (turn, _) -> DeskTranscript.Row(turn, byTurn[i].orEmpty().map { it.item }) }
         }
         val views = app.desks.existing(conversation)?.active?.value.orEmpty()
         return Snapshot(rows, views)
@@ -178,7 +179,7 @@ class ExternalDeskEntry(
         runCatching { conversations.records(conversation) }.getOrDefault(emptyList())
 
     /** 对话里每一轮带的文件、图、视频、音频,编号由它在哪、叫什么定(同一个东西每次编号一样)。 */
-    private fun items(conversation: String): List<Located> = records(conversation).flatMapIndexed { i, (turn, files) ->
+    private fun items(conversation: String, records: List<Pair<Turn, List<SharedFile>>>): List<Located> = records.flatMapIndexed { i, (turn, files) ->
         val workspaces = listOf(conversation) + turn.deskTasks
         files.map { f -> Located(i, DeskTranscript.Item(idOf("f", f.uri), f.name, f.size, kindOf(f.name)), uri = f.uri) } +
             turn.photos.map { located(i, "image", it.path, workspaces) } +
