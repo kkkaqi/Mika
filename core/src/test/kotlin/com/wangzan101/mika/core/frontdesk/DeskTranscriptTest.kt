@@ -60,6 +60,21 @@ class DeskTranscriptTest {
         assertFalse(delta.urgent)
     }
 
+    @Test fun changingOnlyTheAvailableAnswersWakesTheCaller() {
+        fun asking(options: List<String>) = running(2).copy(
+            state = DeskTaskPhase.NeedsYou, need = DeskNeed("要哪个颜色?", options),
+        )
+        val original = asking(listOf("黑", "白"))
+        val cursor = DeskFeed.Cursor.decode(DeskFeed.cursor(emptyList(), listOf(original)).encode())
+        for (options in listOf(listOf("黑", "蓝"), listOf("白", "黑"), emptyList())) {
+            val current = listOf(asking(options))
+            val delta = DeskFeed.since(emptyList(), current, cursor)
+            assertTrue(delta.urgent)
+            assertEquals(DeskBoard.render(current), delta.text)
+            assertEquals("", DeskFeed.since(emptyList(), current, delta.cursor).text)
+        }
+    }
+
     @Test fun newStepsAreListedWithoutWakingTheCaller() {
         val rows = listOf(DeskTranscript.Row(asked))
         val cursor = DeskFeed.cursor(rows, listOf(running(2)))

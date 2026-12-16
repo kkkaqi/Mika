@@ -124,6 +124,16 @@ object DeskFeed {
 
     /** 一件事此刻的状态记成一个词,变了就算有新东西:阶段、排第几、在等的事。 */
     private fun key(v: DeskTaskView): String =
-        listOfNotNull(v.state.name, v.position?.toString(), v.need?.let { (it.prompt.orEmpty() + it.action?.name.orEmpty()).hashCode().toString(16) })
-            .joinToString(".")
+        listOfNotNull(v.state.name, v.position?.toString(), v.need?.let(::needKey)).joinToString(".")
+
+    /** 题干相同也可能换了选项。按显示顺序编码，保留每项的边界，游标里只放摘要。 */
+    private fun needKey(need: DeskNeed): String {
+        val question = buildString {
+            for (part in listOf(need.prompt.orEmpty(), need.action?.name.orEmpty()) + need.options.orEmpty()) {
+                append(part.length).append(':').append(part)
+            }
+        }
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(question.toByteArray())
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(hash.copyOf(12))
+    }
 }
