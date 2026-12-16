@@ -77,9 +77,11 @@ class ExternalDeskEntry(
         caller: ExternalDesk.Caller, text: String, conversation: String?, new: Boolean, attachments: List<String>, waitMs: Long,
     ): ExternalDesk.Reply {
         if (text.isBlank() && attachments.isEmpty()) throw ExternalDesk.Refused(tr(R.string.external_nothing_to_send))
-        val (id, note) = withContext(Dispatchers.IO) { pick(caller, conversation, new) }
-        val (epoch, before) = withContext(Dispatchers.IO) { conversations.epoch(id) to snapshot(id) }
-        val line = app.deskTurns.line(id)
+        val target = withContext(Dispatchers.IO) { target(caller, conversation, new) }
+        val line = target.line
+        val id = line.conversationId
+        val note = target.note
+        val before = target.before
         val brain = if (attachments.isEmpty()) {
             textDeskBrain(app, id, conversations.runMainChoice(id), via = caller.label)
                 ?: throw ExternalDesk.Refused(tr(R.string.external_no_model))
@@ -104,7 +106,7 @@ class ExternalDeskEntry(
                 }
             }
         }
-        pending.track(id, epoch, job)
+        pending.track(id, line.epoch, job)
         val done = withTimeoutOrNull(waitMs) { job.join() } != null
         val after = withContext(Dispatchers.IO) { snapshot(id) }
         val delta = DeskFeed.since(after.rows, after.views, before.cursor)
@@ -114,21 +116,34 @@ class ExternalDeskEntry(
     override suspend fun read(caller: ExternalDesk.Caller, conversation: String, cursor: String?, waitMs: Long): ExternalDesk.Reply {
         if (!withContext(Dispatchers.IO) { pending.available(conversation) }) throw ExternalDesk.Refused(tr(R.string.external_conversation_gone))
         val since = DeskFeed.Cursor.decode(cursor)
-        val desk = withContext(Dispatchers.IO) { app.desks.desk(conversation) }
         val deadline = System.currentTimeMillis() + waitMs
         // 跟着的这段时间替对方接住汇报:写进对话,不发通知;别的入口(聊天页、通话)接着时不抢
         val surface = Follower(conversation)
         var handle: AutoCloseable? = null
+        var desk: com.wangzan101.mika.core.frontdesk.FrontDesk? = null
         try {
             while (true) {
-                if (handle == null && desk.attached.value == null) handle = desk.attach(surface)
+                // 首轮回复还没落盘、也还没建前台时不替它建:一直写不进去会留下没处收的常驻前台。
+                if (desk == null) {
+                    desk = withContext(Dispatchers.IO) {
+                        app.desks.existing(conversation)
+                            ?: if (conversations.exists(conversation)) app.desks.desk(conversation) else null
+                    }
+                }
+                val currentDesk = desk
+                if (handle == null && currentDesk != null && currentDesk.attached.value == null) handle = currentDesk.attach(surface)
                 val now = withContext(Dispatchers.IO) { snapshot(conversation) }
                 val delta = DeskFeed.since(now.rows, now.views, since)
                 val left = deadline - System.currentTimeMillis()
-                if (delta.urgent || left <= 0) return ExternalDesk.Reply(conversation, delta.text, delta.cursor.encode())
+                if (delta.urgent || left <= 0) {
+                    return ExternalDesk.Reply(conversation, delta.text, delta.cursor.encode(), replying = pending.replying(conversation))
+                }
                 // 等对话存进新的一轮,或在办的事有变化;普通的进展攒着,到点或有要紧的再一起给
-                withTimeoutOrNull(left) {
-                    merge(conversations.changes.filter { it == conversation }.map { }, desk.active.filter { it != now.views }.map { }).first()
+                val changes = conversations.changes.filter { it == conversation }.map { }
+                if (currentDesk != null) {
+                    withTimeoutOrNull(left) { merge(changes, currentDesk.active.filter { it != now.views }.map { }).first() }
+                } else {
+                    withTimeoutOrNull(minOf(left, DESK_RECHECK_MS)) { changes.first() }
                 }
             }
         } finally {
@@ -150,16 +165,43 @@ class ExternalDeskEntry(
         return item.read(offset)
     }
 
-    /** 对方要接哪段对话;第二个是要原样转给用户的一句(之前那段已被删除)。 */
-    private fun pick(caller: ExternalDesk.Caller, asked: String?, new: Boolean): Pair<String, String?> {
-        if (asked != null) {
-            if (pending.available(asked) && conversations.deskParent(asked) == null) return asked to null
-            return fresh(caller) to tr(R.string.external_conversation_replaced)
+    /** 要接的对话、要原样转给用户的一句(之前那段已被删除)和起始快照;三者属于同一代对话。 */
+    private class Target(val line: DeskLine, val note: String?, val before: Snapshot)
+
+    /** 选出要接的对话并截下起始快照;检查之间对话被删过就换一段新的并说明。在 IO 上调用。 */
+    private fun target(caller: ExternalDesk.Caller, asked: String?, new: Boolean): Target {
+        val existing = when {
+            asked != null -> asked.takeIf { conversations.deskParent(it) == null }
+            new -> null
+            else -> latest.of(caller.key)
         }
-        if (new) return fresh(caller) to null
-        val last = latest.of(caller.key) ?: return fresh(caller) to null
-        if (pending.available(last)) return last to null
-        return fresh(caller) to tr(R.string.external_conversation_replaced)
+        if (existing != null) {
+            existingLine(existing)?.let { line ->
+                snapshotIfCurrent(line)?.let { return Target(line, null, it) }
+            }
+            return freshTarget(caller, tr(R.string.external_conversation_replaced))
+        }
+        return freshTarget(caller, if (asked != null) tr(R.string.external_conversation_replaced) else null)
+    }
+
+    /** 同一代的 [DeskLine]:先记代次再查是否存在，建好入口后再核对一次，期间被删过就放弃。 */
+    private fun existingLine(id: String): DeskLine? {
+        val epoch = conversations.epoch(id)
+        if (!pending.available(id)) return null
+        val line = app.deskTurns.line(id)
+        return line.takeIf { it.epoch == epoch && conversations.epoch(id) == epoch }
+    }
+
+    private fun snapshotIfCurrent(line: DeskLine): Snapshot? {
+        val id = line.conversationId
+        if (conversations.epoch(id) != line.epoch) return null
+        val snap = snapshot(id)
+        return snap.takeIf { conversations.epoch(id) == line.epoch }
+    }
+
+    private fun freshTarget(caller: ExternalDesk.Caller, note: String?): Target {
+        val line = app.deskTurns.line(fresh(caller))
+        return Target(line, note, snapshot(line.conversationId))
     }
 
     private fun fresh(caller: ExternalDesk.Caller): String = conversations.newConversation().also { latest.remember(caller.key, it) }
@@ -270,6 +312,9 @@ class ExternalDeskEntry(
         const val INBOX = "inbox"
         const val CHUNK = 128 * 1024
         const val LIST_SIZE = 20
+
+        /** 首轮回复还没落盘时多久看一眼有没有新建前台。 */
+        const val DESK_RECHECK_MS = 100L
 
         /** 从 [offset] 起读一段(最多 [CHUNK] 字节)。 */
         fun chunk(input: java.io.InputStream, offset: Long): ByteArray {

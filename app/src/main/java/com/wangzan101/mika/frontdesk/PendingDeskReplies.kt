@@ -16,6 +16,8 @@ internal class PendingDeskReplies(private val store: ConversationStore) {
         }
     }
 
+    fun replying(id: String): Boolean = counts.containsKey(id to store.epoch(id))
+
     // 先看进行中的任务，再查文件，避免恰好在两次检查间落盘并结束时漏掉。
-    fun available(id: String): Boolean = counts.containsKey(id to store.epoch(id)) || store.exists(id)
+    fun available(id: String): Boolean = replying(id) || store.exists(id)
 }

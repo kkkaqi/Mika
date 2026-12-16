@@ -44,13 +44,32 @@ class PendingDeskRepliesTest {
         val pending = PendingDeskReplies(store)
         val old = Job()
         pending.track("c", store.epoch("c"), old)
+        assertTrue(pending.replying("c"))
         store.delete("c")
+        assertFalse(pending.replying("c"))
         assertFalse(pending.available("c"))
         val next = Job()
         pending.track("c", store.epoch("c"), next)
         old.complete()
+        assertTrue(pending.replying("c"))
         assertTrue(pending.available("c"))
         next.complete()
+        assertFalse(pending.replying("c"))
         assertFalse(pending.available("c"))
+    }
+
+    @Test fun replyingIsSeparateFromWhetherTheConversationIsAvailable() {
+        val store = ConversationStore(tmp.newFolder())
+        val pending = PendingDeskReplies(store)
+        val id = store.newConversation()
+        val reply = Job()
+        pending.track(id, store.epoch(id), reply)
+        assertTrue(pending.replying(id))
+        reply.complete()
+        assertFalse(pending.replying(id))
+        assertFalse(pending.available(id))
+        store.append(id, Turn("question", "answer", DeskTurn.STATUS))
+        assertFalse(pending.replying(id))
+        assertTrue(pending.available(id))
     }
 }
