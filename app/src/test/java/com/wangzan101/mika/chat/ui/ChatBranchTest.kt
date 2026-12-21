@@ -108,6 +108,17 @@ class ChatBranchTest {
         assertEquals("继续", parts.words)
     }
 
+    @Test fun editingOnlyTheBodyKeepsAmbiguousQuoteLinesOutOfUserWords() {
+        for (passage in listOf("1. 甲\n说明\n2. 乙", "4. 甲\n5. 乙", "1. 甲\n   批注：乙\n   批注：丙")) {
+            val quote = QuoteMessage.Quote(QuoteMessage.From.Mika, passage)
+            val raw = QuoteMessage.compose(quote, "继续")
+            val parts = EditableMessageParts.parse(raw)
+            assertEquals("继续", parts.words)
+            assertEquals(raw, parts.withoutFiles())
+            assertEquals(QuoteMessage.compose(quote, "重试"), parts.compose("重试", parts.quote))
+        }
+    }
+
     @Test fun removingAttachmentLinesDoesNotClipNotesAtTheQuoteLimit() {
         val quotes = QuoteMessage.Quotes(QuoteMessage.From.You, listOf(
             QuoteMessage.AnnotatedQuote("甲".repeat(QuoteMessage.MAX_CHARS / 2), "前半段"),

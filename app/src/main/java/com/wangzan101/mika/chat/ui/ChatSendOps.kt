@@ -65,7 +65,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         _ui.update { ui ->
             val q = ui.quote ?: return@update ui
             if (index !in q.items.indices) return@update ui
-            ui.copy(quote = q.copy(items = q.items.mapIndexed { i, it -> if (i == index) it.copy(note = note) else it }))
+            ui.copy(quote = q.copy(items = q.items.mapIndexed { i, it -> if (i == index) it.withNote(note) else it }))
         }
     }
 
