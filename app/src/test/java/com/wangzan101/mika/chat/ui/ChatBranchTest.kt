@@ -1,6 +1,7 @@
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.core.agent.AttachedPage
+import com.wangzan101.mika.core.agent.QuoteMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -98,21 +99,40 @@ class ChatBranchTest {
         assertFalse(needsReattach("只是文字"))
     }
 
+    @Test fun editableMessagePartsKeepEachPassageAndNote() {
+        val first = QuoteMessage.AnnotatedQuote("明天有小雨", "哪一天？")
+        val second = QuoteMessage.AnnotatedQuote("建议带伞", "为什么？")
+        val quotes = QuoteMessage.Quotes(QuoteMessage.From.Mika, listOf(first, second))
+        val parts = EditableMessageParts.parse(QuoteMessage.compose(quotes, "继续"))
+        assertEquals(quotes, parts.quote)
+        assertEquals("继续", parts.words)
+    }
+
+    @Test fun removingAttachmentLinesDoesNotClipNotesAtTheQuoteLimit() {
+        val quotes = QuoteMessage.Quotes(QuoteMessage.From.You, listOf(
+            QuoteMessage.AnnotatedQuote("甲".repeat(QuoteMessage.MAX_CHARS / 2), "前半段"),
+            QuoteMessage.AnnotatedQuote("乙".repeat(QuoteMessage.MAX_CHARS / 2), "后半段"),
+        ))
+        val attached = com.wangzan101.mika.core.agent.AttachmentLines.compose(
+            "继续", listOf("/workspace/inbox/a.pdf" to "2 KB"),
+        )
+        val parts = EditableMessageParts.parse(QuoteMessage.compose(quotes, attached))
+        assertEquals(QuoteMessage.compose(quotes, "继续"), parts.withoutFiles())
+    }
+
     @Test fun editableMessagePartsRoundTripsMetadataWhenEditingWordsAndQuote() {
         val page = AttachedPage.Page("https://example.com/doc", "Docs", "selected")
-        val quote = com.wangzan101.mika.core.agent.QuoteMessage.Quote(
-            com.wangzan101.mika.core.agent.QuoteMessage.From.Mika,
-            "earlier answer",
-        )
+        val quote = QuoteMessage.Quote(QuoteMessage.From.Mika, "earlier answer")
+        val quotes = QuoteMessage.Quotes(quote.from, listOf(QuoteMessage.AnnotatedQuote(quote.text)))
         val inner = com.wangzan101.mika.core.agent.AttachmentLines.compose(
             com.wangzan101.mika.core.screen.user.UserScreenMessage.compose("s1", "old question"),
             listOf("/workspace/inbox/a.pdf" to "2 KB"),
         )
-        val raw = AttachedPage.compose(page, com.wangzan101.mika.core.agent.QuoteMessage.compose(quote, inner))
+        val raw = AttachedPage.compose(page, QuoteMessage.compose(quote, inner))
 
         val parts = EditableMessageParts.parse(raw)
         assertEquals(page, parts.page)
-        assertEquals(quote, parts.quote)
+        assertEquals(quotes, parts.quote)
         assertEquals(listOf("/workspace/inbox/a.pdf" to "2 KB"), parts.files)
         assertEquals(listOf("s1"), parts.screens)
         assertEquals("old question", parts.words)
@@ -129,7 +149,7 @@ class ChatBranchTest {
         // 不带附件行的这句话:网页、引用、屏幕都在,文件行另由带附件发送接回去
         val bare = EditableMessageParts.parse(parts.withoutFiles())
         assertEquals(page, bare.page)
-        assertEquals(quote, bare.quote)
+        assertEquals(quotes, bare.quote)
         assertTrue(bare.files.isEmpty())
         assertEquals(listOf("s1"), bare.screens)
         assertEquals("old question", bare.words)

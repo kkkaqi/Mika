@@ -439,7 +439,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             is ExchangeStatus.Cancelled -> st.summary != null
             else -> false
         } || ex.deskReply?.isNotBlank() == true || ex.deskTasks.isNotEmpty()
-        val preview = parts.words.ifBlank { parts.quote?.text.orEmpty() }.trim()
+        val preview = parts.words.ifBlank { parts.quote?.items?.firstOrNull()?.text.orEmpty() }.trim()
         val editing = EditingMessage(
             turnIndex = turnIndex,
             originalGoal = ex.goal,
@@ -453,7 +453,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             it.copy(
                 editing = editing,
                 input = parts.words,
-                quote = parts.quote?.let { QuoteMessage.Quotes(it.from, listOf(QuoteMessage.AnnotatedQuote(it.text))) },
+                quote = parts.quote,
                 attachments = emptyList(),
                 sharedDraft = null,
                 rejectedAttachments = emptyList(),
@@ -477,7 +477,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         val editing = ui.editing ?: return false
         val parts = EditableMessageParts.parse(editing.originalGoal)
         if (!parts.canSave(ui.input)) return false
-        return parts.composeWithQuotes(ui.input, ui.quote) != editing.originalGoal
+        return parts.compose(ui.input, ui.quote) != editing.originalGoal
     }
 
     fun saveEditOnly(): Boolean {
@@ -488,7 +488,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         if (editing.turnIndex !in ui.exchanges.indices) return false
         val parts = EditableMessageParts.parse(editing.originalGoal)
         if (!parts.canSave(ui.input)) return false
-        val newGoal = parts.composeWithQuotes(ui.input, ui.quote)
+        val newGoal = parts.compose(ui.input, ui.quote)
         val changed = newGoal != editing.originalGoal
         if (changed && !store.editTurnUserText(id, editing.turnIndex, newGoal)) {
             return false
@@ -526,7 +526,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         val current = ui.exchanges.getOrNull(editing.turnIndex) ?: return false
         val parts = EditableMessageParts.parse(editing.originalGoal)
         if (!parts.canSave(ui.input)) return false
-        val newGoal = parts.composeWithQuotes(ui.input, ui.quote)
+        val newGoal = parts.compose(ui.input, ui.quote)
         val history = if (newGoal != editing.originalGoal) (current.editHistory + editing.originalGoal).takeLast(ConversationStore.MAX_EDIT_HISTORY)
             else current.editHistory
         return resend(editing.turnIndex, newGoal, history, check) { editing.stashedDraft.applyTo(it) }

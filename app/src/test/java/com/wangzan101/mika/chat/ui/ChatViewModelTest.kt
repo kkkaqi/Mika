@@ -3001,6 +3001,22 @@ class ChatViewModelTest {
         assertEquals("那要带伞吗", saved.words)
     }
 
+    @Test fun editingOneNotePreservesTheOtherAnnotatedPassage() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val first = QuoteMessage.AnnotatedQuote("明天有小雨", "哪一天？")
+        val second = QuoteMessage.AnnotatedQuote("建议带伞", "为什么？")
+        val quotes = QuoteMessage.Quotes(QuoteMessage.From.Mika, listOf(first, second))
+        val goal = QuoteMessage.compose(quotes, "继续")
+        val vm = editingVm(Turn(goal, "好的", "succeeded"), store = store)
+        assertEquals(quotes, vm.ui.value.quote)
+        assertFalse(vm.hasPendingEditChanges())
+        vm.updateNote(1, "需要雨衣吗？")
+        assertTrue(vm.saveEditOnly())
+        val saved = store.turns(vm.ui.value.conversationId!!).single().userText
+        val updated = quotes.copy(items = listOf(first, second.copy(note = "需要雨衣吗？")))
+        assertEquals(QuoteMessage.compose(updated, "继续"), saved)
+    }
+
     // 存下的带引用的话重开时原样回来(界面据此画出引的那条);旧的话没有引用
     @Test fun quotedTurnsSurviveReopening() = runTest {
         val store = ConversationStore(tmp.newFolder())
