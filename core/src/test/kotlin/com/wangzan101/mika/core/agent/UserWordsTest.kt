@@ -52,6 +52,13 @@ class UserWordsTest {
         assertEquals("再试", UserWords.saidToDesk(resent))
     }
 
+    @Test fun quotedListNumbersArePreservedWhenTheyAreNotItemMarkers() {
+        for (passage in listOf("4. 四\n5. 五", "1. 甲\n3. 乙", "1. 一\n   批注：二\n   批注：三")) {
+            val raw = QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.You, passage), "继续")
+            assertEquals("$passage\n继续", UserWords.saidToDesk(raw))
+        }
+    }
+
     @Test fun legacyNotesStayVisibleButOnlyEditedNotesBecomeEvidence() {
         val raw = "> [Quoting your earlier reply]\n> 1. 甲\n>    批注：旧一\n> 2. 乙\n>    批注：旧二\n\n继续"
         val quotes = QuoteMessage.parseQuotes(raw).quotes!!

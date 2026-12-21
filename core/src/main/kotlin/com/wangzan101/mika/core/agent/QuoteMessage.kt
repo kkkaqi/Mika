@@ -25,10 +25,10 @@ object QuoteMessage {
     const val MAX_CHARS = 1000
 
     /** 多段编号格式里「> 1. 原文」的序号行;批注行的前缀。 */
-    private val ITEM = Regex("(\\d+)\\. (.*)")
-    // 原文行一律以「> 」开头。新批注紧跟「>」,避免把原文中碰巧同形的缩进行认作用户的话。
-    private const val USER_NOTE = ">批注："
-    private const val LEGACY_NOTE = ">    批注："
+    private val ITEM = Regex("> (\\d+)\\. (.+)")
+    private const val NOTE_MARK = "批注："
+    private const val USER_NOTE = ">$NOTE_MARK"
+    private const val LEGACY_NOTE = ">    $NOTE_MARK"
     private const val ESCAPED_CONTINUATION = ">| "
 
     data class Quote(val from: From, val text: String)
@@ -47,6 +47,9 @@ object QuoteMessage {
 
     /** 拆开的一句话:[quotes] 是多段引文(没引为 null),[words] 是用户这次说的话。 */
     data class ParsedQuotes(val quotes: Quotes?, val words: String)
+
+    private fun parsedItem(text: String, note: String, legacyNote: Boolean): AnnotatedQuote =
+        AnnotatedQuote(text, note.removePrefix(if (legacyNote) LEGACY_NOTE else USER_NOTE), legacyNote)
 
     /** 引的内容:去掉首尾空白,超过 [max] 截断加「…」。 */
     fun clip(text: String, max: Int = MAX_CHARS): String {
@@ -80,7 +83,7 @@ object QuoteMessage {
             val t = item.text.trim()
             if (t.isEmpty()) continue
             if (remaining <= 0) break
-            kept += item.copy(text = clip(item.text, remaining), note = item.note.trim())
+            kept += item.copy(text = clip(item.text, remaining), note = item.note.trim().lines().joinToString(" "))
             remaining -= t.length
         }
         if (kept.isEmpty()) return words
@@ -97,7 +100,7 @@ object QuoteMessage {
                 }
                 if (item.note.isNotBlank()) {
                     val prefix = if (item.legacyNote) LEGACY_NOTE else USER_NOTE
-                    append('\n').append(prefix).append(item.note.lines().joinToString(" "))
+                    append('\n').append(prefix).append(item.note)
                 }
             }
         }
@@ -121,47 +124,38 @@ object QuoteMessage {
         val lines = text.lines()
         val from = From.entries.firstOrNull { it.header == lines.firstOrNull()?.trim() }
             ?: return ParsedQuotes(null, text)
-        val body = lines.drop(1).takeWhile { it.startsWith(">") }
-        val itemLines = body.count { it.startsWith("> ") && ITEM.matches(it.substring(2)) }
-        val hasNote = body.any { it.startsWith(USER_NOTE) || it.startsWith(LEGACY_NOTE) }
-        // 只有一条、没有批注的行,可能是旧单条格式里首行恰好以「1. 」开头;按旧格式读,不丢那个序号。
-        // 旧单条引用里的编号列表和多段编号格式可能完全相同。无法确认是编号块时按整段原文读。
+        // 只在开头连续的引用行内识别编号。任何歧义都按整段单条引用处理，不能把剩余行交给正文。
         fun single(): ParsedQuotes {
-            val p = parse(text)
-            return ParsedQuotes(p.quote?.let { Quotes(it.from, listOf(AnnotatedQuote(it.text))) }, p.words)
+            val parsed = parse(text)
+            val item = AnnotatedQuote(parsed.quote?.text.orEmpty())
+            return ParsedQuotes(Quotes(from, listOf(item)), parsed.words)
         }
-        if (itemLines < 2 && !hasNote) return single()
         val items = mutableListOf<AnnotatedQuote>()
-        var textLines = mutableListOf<String>()
-        var note = ""
-        var legacyNote = false
-        fun finishItem() {
-            if (textLines.isNotEmpty()) items += AnnotatedQuote(textLines.joinToString("\n").trim(), note, legacyNote)
-        }
-        for (line in body) {
-            val item = ITEM.matchEntire(line.removePrefix("> "))
-            when {
-                item != null -> {
-                    finishItem()
-                    textLines = mutableListOf(item.groupValues[2])
-                    note = ""
-                    legacyNote = false
+        var i = 1
+        while (i < lines.size && lines[i].startsWith(">")) {
+            val item = ITEM.matchEntire(lines[i]) ?: return single()
+            if (item.groupValues[1] != (items.size + 1).toString()) return single()
+            val passage = StringBuilder(item.groupValues[2])
+            i++
+            while (i < lines.size) {
+                val line = lines[i]
+                when {
+                    line == ">" -> passage.append('\n')
+                    line.startsWith(LEGACY_NOTE) -> break
+                    line.startsWith(">    ") -> passage.append('\n').append(line.removePrefix(">    "))
+                    line.startsWith(ESCAPED_CONTINUATION) -> passage.append('\n').append(line.removePrefix(ESCAPED_CONTINUATION))
+                    else -> break
                 }
-                textLines.isEmpty() -> return single()
-                line.startsWith(USER_NOTE) -> note = line.removePrefix(USER_NOTE)
-                line.startsWith(LEGACY_NOTE) -> {
-                    note = line.removePrefix(LEGACY_NOTE)
-                    legacyNote = true
-                }
-                line == ">" -> textLines += ""
-                line.startsWith(ESCAPED_CONTINUATION) -> textLines += line.removePrefix(ESCAPED_CONTINUATION)
-                line.startsWith(">    ") -> textLines += line.removePrefix(">    ")
-                else -> return single()
+                i++
             }
+            // 每段最多一条批注，且必须在段尾。再次遇到批注或续行时，下一轮会退回单条引用。
+            val next = lines.getOrNull(i).orEmpty()
+            val legacy = next.startsWith(LEGACY_NOTE)
+            val note = if (legacy || next.startsWith(USER_NOTE)) lines[i++] else ""
+            items += parsedItem(passage.toString(), note, legacy)
         }
-        finishItem()
-        val words = lines.drop(body.size + 1).joinToString("\n").trim()
-        return ParsedQuotes(Quotes(from, items), words)
+        if (items.isEmpty() || items.singleOrNull()?.note?.isBlank() == true) return single()
+        return ParsedQuotes(Quotes(from, items), lines.drop(i).joinToString("\n").trim())
     }
 
     /** 去掉引用后的话;没引用的原样返回。 */
