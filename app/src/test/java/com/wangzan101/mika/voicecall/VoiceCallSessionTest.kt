@@ -1006,6 +1006,30 @@ class VoiceCallSessionTest {
         assertEquals("没听清就回到听", VoiceCallTurn.Listening, h.session.turn.value)
     }
 
+    @Test fun `typed input after a long pause gets a fresh thinking timeout`() = runTest {
+        val h = quietCall(this, idleMs = null)
+        h.rt.acceptsText = true
+        wait(1_000L)
+        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("上一轮"))
+        h.rt.emit(VolcRealtimeEvent.AssistantTextEnded)
+        runCurrent()
+        wait(VoiceCallSession.THINKING_TIMEOUT_MS + 1_000L)
+
+        h.session.sendUserText("再查一下")
+        wait(VoiceCallSession.THINKING_TIMEOUT_MS - 1)
+        assertTrue(h.session.state.value is VoiceCallState.Active)
+        wait(1)
+        assertEquals(VoiceCallState.Failed(VoiceCallError.Disconnected, 1), h.session.state.value)
+    }
+
+    @Test fun `first typed input times out even when the clock starts at zero`() = runTest {
+        val h = quietCall(this, idleMs = null)
+        h.rt.acceptsText = true
+        h.session.sendUserText("在吗")
+        wait(VoiceCallSession.THINKING_TIMEOUT_MS)
+        assertEquals(VoiceCallState.Failed(VoiceCallError.Disconnected, 1), h.session.state.value)
+    }
+
     @Test fun `a reply shown locally ends thinking without waiting for speech`() = runTest {
         lateinit var h: Harness
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt })

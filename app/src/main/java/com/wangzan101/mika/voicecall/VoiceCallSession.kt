@@ -168,7 +168,7 @@ class VoiceCallSession(
         if (_state.value !is VoiceCallState.Active) return
         markActivity(fromMika = false)
         onUserTranscript(clean, true)
-        _turn.value = VoiceCallTurn.Thinking
+        beginThinking()
         requestGate.onUserTranscript(clean, fromProvider = false)
         if (live?.sendUserText(clean) == true) return
         requestGate.acceptTyped(clean)
@@ -438,10 +438,7 @@ class VoiceCallSession(
                 is VolcRealtimeEvent.UserTranscript -> {
                     markActivity(fromMika = false)
                     onUserTranscript(event.text, event.isFinal)
-                    if (event.isFinal && event.isCurrentTurn) {
-                        _turn.value = VoiceCallTurn.Thinking
-                        thinkingSinceNanos = clockNanos()
-                    }
+                    if (event.isFinal && event.isCurrentTurn) beginThinking()
                     if (event.isFinal) requestGate.onTranscriptionObserved()
                     // 先登记当轮 final+complete 转写,之后的 function_call 才有资格过闸
                     if (event.isFinal && event.isCompleteFinal && event.isCurrentTurn && !event.hasUnresolvedPriorTurn) {
@@ -560,12 +557,17 @@ class VoiceCallSession(
         }
     }
 
+    private fun beginThinking() {
+        thinkingSinceNanos = clockNanos()
+        _turn.value = VoiceCallTurn.Thinking
+    }
+
     /** 模型进了「在想」却一直没吐字、没出音频、没再调工具:过 [THINKING_TIMEOUT_MS] 算断连,落失败给明确提示,不让人干等。 */
     private suspend fun watchThinking() {
         while (true) {
             delay(TURN_POLL_MS)
             if (_turn.value != VoiceCallTurn.Thinking) continue
-            if (thinkingSinceNanos != 0L && clockNanos() - thinkingSinceNanos >= THINKING_TIMEOUT_MS * 1_000_000L) {
+            if (clockNanos() - thinkingSinceNanos >= THINKING_TIMEOUT_MS * 1_000_000L) {
                 throw VoiceCallFailure(VoiceCallError.Disconnected)
             }
         }
