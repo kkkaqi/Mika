@@ -600,6 +600,8 @@ class VoiceCallSessionTest {
         assertEquals(0f, h.session.speakerLevel.value, 0.001f)
         h.audio.writeGate?.complete(Unit)
         runCurrent()
+        assertEquals(VoiceCallTurn.Listening, h.session.turn.value)
+        assertEquals(0f, h.session.speakerLevel.value, 0.001f)
         h.rt.emit(VolcRealtimeEvent.Audio(pcm3))
         runCurrent()
         // 提示音 + 打断瞬间已在写入的 pcm1 + 新代次 pcm3;被打断时仍在队列里的 pcm2 绝不入耳
@@ -1004,6 +1006,41 @@ class VoiceCallSessionTest {
         h.rt.emit(VolcRealtimeEvent.UserTranscriptionEmpty)
         runCurrent()
         assertEquals("没听清就回到听", VoiceCallTurn.Listening, h.session.turn.value)
+    }
+
+    @Test fun `interrupting old playback does not cancel the new typed turn timeout`() = runTest {
+        val h = quietCall(this, idleMs = null)
+        h.rt.acceptsText = true
+        h.rt.emit(VolcRealtimeEvent.Audio(ByteArray(3200)))
+        runCurrent()
+        assertEquals(VoiceCallTurn.Speaking, h.session.turn.value)
+
+        val pending = CompletableDeferred<Unit>()
+        h.audio.writeGate = pending
+        h.rt.emit(VolcRealtimeEvent.Audio(ByteArray(480)))
+        runCurrent()
+        h.session.sendUserText("再查一下")
+        h.rt.emit(VolcRealtimeEvent.AssistantInterrupted)
+        runCurrent()
+        assertEquals(VoiceCallTurn.Thinking, h.session.turn.value)
+        pending.complete(Unit)
+        runCurrent()
+        assertEquals(VoiceCallTurn.Thinking, h.session.turn.value)
+        wait(VoiceCallSession.THINKING_TIMEOUT_MS)
+        assertEquals(VoiceCallState.Failed(VoiceCallError.Disconnected, 1), h.session.state.value)
+    }
+
+    @Test fun `new playback after a typed interruption ends the timeout`() = runTest {
+        val h = quietCall(this, idleMs = null)
+        h.rt.acceptsText = true
+        h.session.sendUserText("查天气")
+        h.rt.emit(VolcRealtimeEvent.AssistantInterrupted)
+        h.rt.emit(VolcRealtimeEvent.Audio(ByteArray(480)))
+        runCurrent()
+        assertEquals(VoiceCallTurn.Speaking, h.session.turn.value)
+        wait(VoiceCallSession.THINKING_TIMEOUT_MS)
+        assertEquals(VoiceCallTurn.Listening, h.session.turn.value)
+        assertTrue(h.session.state.value is VoiceCallState.Active)
     }
 
     @Test fun `typed input after a long pause gets a fresh thinking timeout`() = runTest {
