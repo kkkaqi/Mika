@@ -99,7 +99,7 @@ class QuoteMessageTest {
         )
         val sent = QuoteMessage.compose(q, "那要带伞吗")
         assertEquals(
-            "> [Quoting your earlier reply]\n> 1. 明天上午有小雨\n>    批注：这里的明天指哪天？\n> 2. 建议带伞，午后转晴\n\n那要带伞吗",
+            "> [Quoting your earlier reply]\n> 1. 明天上午有小雨\n>批注：这里的明天指哪天？\n> 2. 建议带伞，午后转晴\n\n那要带伞吗",
             sent,
         )
         val p = QuoteMessage.parseQuotes(sent)
@@ -133,7 +133,7 @@ class QuoteMessageTest {
         )
         val sent = QuoteMessage.compose(q, "继续")
         assertEquals(
-            "> [Quoting your earlier reply]\n> 1. 1. 首先\n>    2. 其次\n>    批注：展开讲讲\n\n继续",
+            "> [Quoting your earlier reply]\n> 1. 1. 首先\n>    2. 其次\n>批注：展开讲讲\n\n继续",
             sent,
         )
         assertEquals(q, QuoteMessage.parseQuotes(sent).quotes)
