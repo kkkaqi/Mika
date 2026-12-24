@@ -80,7 +80,7 @@ class SkydiveDriver(
             if (path == null) null else {
                 val end = cursorX to cursorY
                 if (path.last() != end) path += end
-                stroke(path, (now() - dragStartedAt).coerceIn(MIN_STROKE_MS, MAX_STROKE_MS))
+                stroke(path, (now() - dragStartedAt).coerceIn(MIN_STROKE_MS, MAX_STROKE_MS), tapIfStationary = true)
             }
         }
         is Command.Scroll -> {
@@ -90,7 +90,7 @@ class SkydiveDriver(
             if (dx == 0.0 && dy == 0.0) null else {
                 val endX = (cursorX - dx).coerceIn(0.0, videoW - 1.0)
                 val endY = (cursorY - dy).coerceIn(0.0, videoH - 1.0)
-                stroke(listOf(cursorX to cursorY, endX to endY), SCROLL_MS)
+                stroke(listOf(cursorX to cursorY, endX to endY), SCROLL_MS, tapIfStationary = false)
             }
         }
         is Command.Sleep -> {
@@ -157,9 +157,11 @@ class SkydiveDriver(
      * 一笔滑动。电脑上滚轮、拖动都没有惯性,滚多少走多少;手机上松手时手指还带着速度,列表会顺着惯性再甩出去一大段。
      * 所以:按距离定时长(不再固定很短),越到终点越慢,到了终点再停一会儿才抬手,抬手时速度为零,停在哪就是哪。
      */
-    private suspend fun stroke(path: List<Pair<Double, Double>>, durationMs: Long): String? {
+    private suspend fun stroke(path: List<Pair<Double, Double>>, durationMs: Long, tapIfStationary: Boolean): String? {
         val pts = path.map { (x, y) -> toScreen(x, y) }
         if (pts.size < 2 || pts.distinct().size == 1) {
+            // 滚轮到达边界或位移不足一个像素时不落指,只有原地拖放才是点击。
+            if (!tapIfStationary) return null
             val (x, y) = pts.first()
             return screen.tapXY(x, y).code()
         }

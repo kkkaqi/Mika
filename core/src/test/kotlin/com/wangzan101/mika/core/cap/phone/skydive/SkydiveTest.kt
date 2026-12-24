@@ -55,6 +55,21 @@ class SkydiveTest {
         assertTrue("event_id" in o)
     }
 
+    @Test fun scrollWithoutScreenMovementNeverTaps() = runBlocking {
+        val screen = FakeScreen()
+        val d = SkydiveDriver(screen, 540, 1200, 1080, 2400)
+        fun at(value: Double) = Coord(value, false)
+        assertEquals(null, d.execute(Command.Scroll(null, at(240.0), at(255.0), at(0.0))))
+        assertEquals(null, d.execute(Command.Scroll(at(-200.0), null, at(539.0), at(600.0))))
+        assertEquals(null, d.execute(Command.Scroll(null, at(0.1), at(270.0), at(600.0))))
+        assertTrue(screen.calls.isEmpty())
+
+        // 原地按下再松开仍然是点击。
+        d.execute(Command.Drag(null, null))
+        d.execute(Command.Release)
+        assertEquals(listOf("tapXY 540 1200"), screen.calls)
+    }
+
     /** 坐标按画面像素给,按屏幕比例换算;拖动 = 一笔滑动;scroll 手指往反方向划。 */
     @Test fun driverMapsMouseToTouch() = runBlocking {
         val screen = FakeScreen()
