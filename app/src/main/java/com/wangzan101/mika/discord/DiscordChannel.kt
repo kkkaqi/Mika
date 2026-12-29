@@ -159,8 +159,12 @@ class DiscordChannel(
     suspend fun catchUp() {
         sink ?: return
         val account = store.current()?.takeIf { it.enabled } ?: return
-        val after = store.catchUpCursor() ?: return
-        for (message in api.messagesAfter(account.botToken, account.dmChannelId, after)) handleIncoming(message)
+        val after = store.beginCatchUp(account) ?: return
+        for (message in api.messagesAfter(account.botToken, account.dmChannelId, after)) {
+            if (store.current() != account || sink == null) return
+            handleIncoming(message)
+        }
+        store.completeCatchUp(account, after)
     }
 
     /** 连上(或续上)网关后,把上次没确认的消息再交一遍。 */
