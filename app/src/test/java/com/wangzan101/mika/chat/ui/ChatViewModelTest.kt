@@ -9,7 +9,10 @@ import com.wangzan101.mika.cap.sandbox.AttachmentLimits
 import com.wangzan101.mika.cap.sandbox.Attachments
 import com.wangzan101.mika.cap.sandbox.ImportResult
 import com.wangzan101.mika.cap.sandbox.JVM_GATE
+import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.cap.sandbox.SharedFile
+import com.wangzan101.mika.cap.sandbox.WorkspaceKey
+import com.wangzan101.mika.chat.AndroidBranchWorkspace
 import com.wangzan101.mika.chat.BranchCopyResult
 import com.wangzan101.mika.chat.BranchOrigin
 import com.wangzan101.mika.chat.BranchWorkspace
@@ -25,6 +28,10 @@ import com.wangzan101.mika.chat.SharedDraftStore
 import com.wangzan101.mika.task.ConfirmationNotifier
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.GateReason
+import com.wangzan101.mika.core.agent.GeneratedAudio
+import com.wangzan101.mika.core.agent.GeneratedPhoto
+import com.wangzan101.mika.core.agent.GeneratedVideo
+import com.wangzan101.mika.core.workspace.SandboxTree
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.R
@@ -3702,6 +3709,41 @@ class ChatViewModelTest {
         assertEquals(branch, vm.ui.value.conversationId)
         assertEquals(listOf("一"), vm.ui.value.exchanges.map { it.goal })
         assertEquals(listOf(source to branch), workspace.calls)
+    }
+
+    @Test fun retryWithAttachmentsKeepsGeneratedMediaFromEarlierTurnsReadable() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val source = store.newConversation()
+        val dirs = SandboxDirs(tmp.newFolder(), tmp.newFolder(), tmp.newFolder(), JVM_GATE, SandboxTree())
+        val workspace = dirs.workspace(WorkspaceKey.Conversation(source))
+        val files = listOf("inbox/a.pdf", "out/audio/line.wav", "out/images/cat.png", "out/video/clip.mp4")
+        for (path in files) {
+            File(workspace, path).apply { parentFile!!.mkdirs(); writeText(path) }
+        }
+        store.append(source, Turn("生成媒体", "好", "succeeded",
+            audios = listOf(GeneratedAudio("/workspace/out/audio/line.wav")),
+            photos = listOf(GeneratedPhoto("/workspace/out/images/cat.png")),
+            videos = listOf(GeneratedVideo("/workspace/out/video/clip.mp4"))))
+        store.append(source, Turn("附件:/workspace/inbox/a.pdf(11 B)", "好", "succeeded"))
+        // JVM_GATE 的附件读写需要 Unix 文件属性。只替代这一步，生成媒体走真实的工作区复制。
+        val branch = object : BranchWorkspace by AndroidBranchWorkspace(dirs) {
+            override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long): List<RetryAttachmentResult> {
+                assertEquals(listOf("/workspace/inbox/a.pdf"), paths)
+                val target = dirs.workspace(WorkspaceKey.Conversation(targetId))
+                File(workspace, "inbox/a.pdf").copyTo(File(target, "inbox/a.pdf"))
+                return listOf(RetryAttachmentResult(paths.single(), RetryAttachmentStatus.COPIED, 11))
+            }
+        }
+        val vm = ChatViewModel(backgroundScope, state, stage, actions, store, branchWorkspace = branch).also { runCurrent() }
+        vm.openConversation(source)
+
+        val retry = vm.branchBefore(1)!!
+
+        assertTrue(retry.failures.isEmpty())
+        assertEquals("/workspace/inbox/a.pdf", vm.ui.value.attachments.single().workspacePath)
+        val target = dirs.workspace(WorkspaceKey.Conversation(retry.conversationId))
+        for (path in files) assertEquals(path, File(target, path).readText())
+        assertEquals(BranchCopyResult(3), vm.branchCopy.value)
     }
 
     @Test fun retryRestoresAttachmentsInOrderAndSendsEditedTextWithoutImportingThem() = runTest {
