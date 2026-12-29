@@ -95,7 +95,7 @@ class AndroidSandboxRunTest {
     }
 
     /** 用脚本冒充启动器跑一条命令;[launcher] 里 `$last` 是命令行最后一个参数。 */
-    private fun runWith(launcher: String) = runBlocking {
+    private fun runWith(launcher: String, network: Boolean = false) = runBlocking {
         val root = Files.createTempDirectory(tmp.toPath(), "launch").toFile()
         val dirs = SandboxDirs(File(root, "files/sandbox"), File(root, "cache"), File(root, "lib"), JVM_GATE, SandboxTree())
         dirs.lib("libmikarun.so").apply {
@@ -103,7 +103,23 @@ class AndroidSandboxRunTest {
             writeText("#!/bin/sh\nfor last; do :; done\n$launcher\n")
             setExecutable(true)
         }
-        AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() }).run("c1", listOf("/bin/sh", "-lc", "job"), null, 5_000) {}
+        AndroidSandbox(dirs, { SandboxStatus.Ready(network) }, { emptyList() }).run("c1", listOf("/bin/sh", "-lc", "job"), null, 5_000) {}
+    }
+
+    @Test fun bothAccelerationProbesUseTheCommandsNetworkSetting() {
+        val launcher = """
+            while [ "$#" -gt 0 ] && [ "$1" != --net ]; do shift; done
+            echo "$2" >> "$0.net"
+            if [ "${'$'}last" = job ]; then cat "$0.net"; exit 0; fi
+            [ -z "${'$'}PROOT_NO_SECCOMP" ] && exit 1
+            exec /bin/sh -c "${'$'}last"
+        """.trimIndent()
+        for (network in listOf(false, true)) {
+            val result = runWith(launcher, network)
+            // 加速探测、关闭加速再探测、实际命令，三次启动应使用同一个联网设置。
+            val flag = if (network) "on" else "off"
+            assertEquals(listOf(flag, flag, flag), result.output.trim().lines())
+        }
     }
 
     /** 命令根本没跑起来:不管启动器用哪个退出码、有没有输出(#1429 无输出、#1602 报错退 1、#1612 只有警告退 255),都报启动失败并带上原话。 */

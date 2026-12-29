@@ -26,26 +26,26 @@ internal object ProotAcceleration {
     fun isOff(dirs: SandboxDirs): Boolean = decided[dirs.nativeDir.path] == true
 
     /** 还没试过就试。调用方要保证这期间根文件系统不会被换掉。 */
-    suspend fun settle(dirs: SandboxDirs) {
+    suspend fun settle(dirs: SandboxDirs, network: Boolean) {
         val key = dirs.nativeDir.path
         if (decided.containsKey(key) || !dirs.lib("libmikarun.so").exists()) return
         lock.withLock {
             if (decided.containsKey(key)) return
-            if (starts(dirs)) {
+            if (starts(dirs, network)) {
                 decided[key] = false
                 return
             }
             decided[key] = true
-            if (starts(dirs)) MikaLog.w(TAG, "PRoot cannot start commands with seccomp acceleration here; using plain ptrace")
+            if (starts(dirs, network)) MikaLog.w(TAG, "PRoot cannot start commands with seccomp acceleration here; using plain ptrace")
             else decided.remove(key)
         }
     }
 
     /** 按此刻的设置起一个 shell,再由它起一个程序。 */
-    private suspend fun starts(dirs: SandboxDirs): Boolean = try {
+    private suspend fun starts(dirs: SandboxDirs, network: Boolean): Boolean = try {
         val ws = File(dirs.tmp, "probe")
         dirs.ensureBindSources(ws)
-        val cmd = ProcRunner.argv(dirs, ws, "", TIMEOUT_SEC, network = true, emptyList(), listOf("/bin/sh", "-c", "/bin/echo $MARK; exit 0"))
+        val cmd = ProcRunner.argv(dirs, ws, "", TIMEOUT_SEC, network, emptyList(), listOf("/bin/sh", "-c", "/bin/echo $MARK; exit 0"))
         val o = AndroidSandbox.launch(cmd, ProcRunner.env(dirs, null, null, ""), TIMEOUT_SEC * 1000L + 5_000)
         MARK in String(o.output, Charsets.UTF_8)
     } catch (e: IOException) {

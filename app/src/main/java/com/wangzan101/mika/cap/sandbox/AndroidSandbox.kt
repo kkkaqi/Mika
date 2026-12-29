@@ -201,7 +201,7 @@ class AndroidSandbox internal constructor(
             n.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         }.orEmpty()
         // 技能脚本没同步上不挡命令:脚本跑不了时 run_bundled_script 会照实报
-        prepare()
+        prepare(network)
         val timeoutSec = ((timeoutMs + 999) / 1000).coerceIn(1, 3600).toInt()
         // 建目录到命令结束都在许可里:命令也往工作区里写,重置要等它跑完再删
         var launches = true
@@ -264,7 +264,7 @@ class AndroidSandbox internal constructor(
                 ?: throw SandboxError("path_outside_workspace", "cwd must be a directory inside /workspace.", recoverable = true)
             n.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         }.orEmpty()
-        prepare()
+        prepare(network)
         val started = java.util.concurrent.atomic.AtomicReference<Process?>(null)
         val lease = tree.lease(onRevoke = { started.get()?.let(::stopNow) })
         try {
@@ -313,7 +313,7 @@ class AndroidSandbox internal constructor(
         val network = ready.network
         val c = cols.coerceIn(1, 1000)
         val r = rows.coerceIn(1, 1000)
-        prepare()
+        prepare(network)
         val sizeFile = File(dirs.tmp, "pty-${java.util.UUID.randomUUID()}.size")
         val started = java.util.concurrent.atomic.AtomicReference<Process?>(null)
         val revoked = MutableStateFlow(false)
@@ -484,9 +484,11 @@ class AndroidSandbox internal constructor(
         return ScriptManifest.parse(bytes.toString(Charsets.UTF_8))
     }
 
-    override suspend fun prepare() {
+    override suspend fun prepare() = prepare(networkAllowed())
+
+    private suspend fun prepare(network: Boolean) {
         try { sync() } catch (e: CancellationException) { throw e } catch (e: Exception) { MikaLog.w(TAG, "skill sync failed", e) }
-        tree.shared { ProotAcceleration.settle(dirs) }
+        tree.shared { ProotAcceleration.settle(dirs, network) }
     }
 
     private val bundledClient: ByteArray? by lazy(clientScript)
