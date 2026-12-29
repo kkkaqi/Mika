@@ -489,6 +489,55 @@ class SlackStoreAndChannelTest {
         }
     }
 
+    @Test fun failedThreadCatchUpSurvivesLiveRepliesAndAChangeOfLastThread() = runTest {
+        for (failHistory in listOf(false, true)) {
+            val server = MockWebServer()
+            server.start()
+            try {
+                val dir = tmp.newFolder()
+                val account = sampleAccount()
+                val store = SlackStore(dir, passthroughCipher).apply { saveAccount(account) }
+                val received = mutableListOf<String>()
+                val api = SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/'))
+                fun open(s: SlackStore) = SlackChannel(api, s, images(false), { 1024L }, { "images failed" }).apply {
+                    start(ChannelInputSink { if (it is ChannelInput.Text) received += it.text })
+                }
+                val channel = open(store)
+                val parent = "1000.000100"
+                channel.stageIncoming(dm("top", "top").copy(ts = parent), account)
+                channel.stageIncoming(dm("first", "first", parent).copy(ts = "1001.000100"), account)
+                channel.drainIncoming(account)
+                val empty = """{"ok":true,"messages":[]}"""
+                if (!failHistory) server.enqueue(MockResponse().setBody(empty))
+                server.enqueue(MockResponse().setResponseCode(503))
+                assertEquals(failHistory, runCatching { channel.catchUp(account) }.isFailure)
+                repeat(if (failHistory) 1 else 2) { server.takeRequest() }
+
+                channel.stageIncoming(dm("live", "live", parent).copy(ts = "1003.000100"), account)
+                channel.stageIncoming(dm("latest", "latest").copy(ts = "1004.000100"), account)
+                channel.drainIncoming(account)
+                received.clear()
+                val reopened = SlackStore(dir, passthroughCipher)
+                val retry = open(reopened)
+                server.enqueue(MockResponse().setBody(empty))
+                server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                    {"type":"message","user":"U_OWNER","text":"missed","ts":"1002.000100","thread_ts":"1000.000100"},
+                    {"type":"message","user":"U_OWNER","text":"live","ts":"1003.000100","thread_ts":"1000.000100"}
+                ]}"""))
+                retry.catchUp(account)
+                retry.drainIncoming(account)
+                assertEquals(listOf("missed"), received)
+                server.takeRequest()
+                assertEquals("1001.000100", server.takeRequest().requestUrl!!.queryParameter("oldest"))
+                val completed = SlackStore(dir, passthroughCipher).catchUpState()
+                assertTrue(completed.pendingThreads.isEmpty())
+                assertEquals("1003.000100", completed.threadCursor(parent))
+            } finally {
+                server.shutdown()
+            }
+        }
+    }
+
     /** 追踪的旧消息列已被删除(thread_not_found)时不拖垮顶层私信补收,并清掉失效引用避免后续反复请求。 */
     @Test fun reconnectSkipsDeletedThreadWithoutDroppingTopLevelDm() = runTest {
         val server = MockWebServer()

@@ -37,11 +37,16 @@ internal data class SlackIncoming(val message: SlackMessage, val askId: String?)
 internal data class SlackCatchUpState(
     val dmCursor: String?,
     val threadCursors: Map<String, String> = emptyMap(),
+    val pendingThreads: Map<String, String> = emptyMap(),
     val lastDmThread: String? = null,
     val activeAskId: String? = null,
     val activeAskThreadTs: String? = null,
 ) {
-    fun threadCursor(threadTs: String): String? = threadCursors[threadTs]
+    fun threadCursor(threadTs: String): String? = pendingThreads[threadTs] ?: threadCursors[threadTs]
+    fun threadOldest(threadTs: String): String {
+        val base = threadCursor(threadTs) ?: dmCursor ?: threadTs
+        return if (slackTsAfter(threadTs, base)) threadTs else base
+    }
     fun askThread(askId: String?): String? = if (askId != null && askId == activeAskId) activeAskThreadTs else null
 }
 
@@ -60,6 +65,8 @@ private data class SlackState(
     val pendingHistoryFrom: String? = null,
     /** 私信里各个消息列收过的最大回复 ts:重连补收 replies 时只取这之后的,避免反复拉旧回复。 */
     val dmThreadCursors: Map<String, String> = emptyMap(),
+    /** 补收未结束的消息列单独保留起点，实时回复只推进 dmThreadCursors。 */
+    val pendingThreadFrom: Map<String, String> = emptyMap(),
     /** 私信里最近发出追问的编号和所在消息列(顶层追问记它自己的 ts),断线补收据此追回列里的回复。 */
     val activeAskId: String? = null,
     val activeAskThreadTs: String? = null,
@@ -158,12 +165,27 @@ class SlackStore internal constructor(
     @Synchronized internal fun catchUpCursor(): String? = state.pendingHistoryFrom ?: state.dmHistoryCursor
 
     /** 先存起点再接 Socket，失败、取消或进程重启时从同一位置补收。 */
-    @Synchronized internal fun beginCatchUp(account: SlackAccount): SlackCatchUpState {
+    @Synchronized internal fun beginCatchUp(account: SlackAccount, askId: String? = null): SlackCatchUpState {
         val snapshot = catchUpState(account)
-        if (current() == account && snapshot.dmCursor != state.pendingHistoryFrom) {
-            writeState(state.copy(pendingHistoryFrom = snapshot.dmCursor))
+        if (current() != account) return snapshot
+        val tracked = listOfNotNull(snapshot.lastDmThread, snapshot.askThread(askId))
+        val pending = state.pendingThreadFrom + tracked.associateWith(snapshot::threadOldest)
+        if (snapshot.dmCursor != state.pendingHistoryFrom || pending != state.pendingThreadFrom) {
+            writeState(state.copy(pendingHistoryFrom = snapshot.dmCursor, pendingThreadFrom = pending))
         }
-        return snapshot
+        return snapshot.copy(pendingThreads = pending)
+    }
+
+    /** 本轮从历史中新发现的消息列，也在发请求前保存起点。 */
+    @Synchronized internal fun beginThreadCatchUp(account: SlackAccount, threadTs: String, from: String) {
+        if (current() != account || threadTs in state.pendingThreadFrom) return
+        writeState(state.copy(pendingThreadFrom = state.pendingThreadFrom + (threadTs to from)))
+    }
+
+    @Synchronized internal fun completeThreadCatchUp(account: SlackAccount, completed: Map<String, String>) {
+        if (current() != account || completed.isEmpty()) return
+        val pending = state.pendingThreadFrom.filterNot { (thread, from) -> completed[thread] == from }
+        if (pending != state.pendingThreadFrom) writeState(state.copy(pendingThreadFrom = pending))
     }
 
     @Synchronized internal fun completeCatchUp(account: SlackAccount, from: String?) {
@@ -178,6 +200,7 @@ class SlackStore internal constructor(
         return SlackCatchUpState(
             dmCursor = catchUpCursor(),
             threadCursors = state.dmThreadCursors,
+            pendingThreads = state.pendingThreadFrom,
             lastDmThread = lastThread,
             activeAskId = state.activeAskId,
             activeAskThreadTs = state.activeAskThreadTs,
