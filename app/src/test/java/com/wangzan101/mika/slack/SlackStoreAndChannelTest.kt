@@ -606,6 +606,52 @@ class SlackStoreAndChannelTest {
         }
     }
 
+    @Test fun failedHistoryKeepsTheOriginalCursorAcrossLiveMessagesAndRestart() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val dir = tmp.newFolder()
+            val store = SlackStore(dir, passthroughCipher).apply { saveAccount(sampleAccount()) }
+            val received = mutableListOf<ChannelInput>()
+            val channel = SlackChannel(
+                SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/')),
+                store, images(false), { 1024L }, { "images failed" },
+            )
+            channel.start(ChannelInputSink { received += it })
+            val account = checkNotNull(store.current())
+            channel.stageIncoming(dm("Ev1", "seen live").copy(ts = "1700000000.000100"), account)
+            channel.drainIncoming(account)
+            store.acknowledge("Ev1")
+            received.clear()
+            val saved = store.beginCatchUp(account)
+            channel.stageIncoming(dm("EvLive", "new live").copy(ts = "1700000002.000100"), account)
+            server.enqueue(MockResponse().setResponseCode(503))
+            assertTrue(runCatching { channel.catchUp(account, saved) }.isFailure)
+            channel.drainIncoming(account, replayPending = true)
+            store.acknowledge("EvLive")
+            server.takeRequest()
+
+            val reopened = SlackStore(dir, passthroughCipher)
+            assertEquals("1700000000.000100", reopened.catchUpCursor())
+            val reconnected = SlackChannel(
+                SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/')),
+                reopened, images(false), { 1024L }, { "images failed" },
+            )
+            reconnected.start(ChannelInputSink { received += it })
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_OWNER","text":"new live","ts":"1700000002.000100"},
+                {"type":"message","user":"U_OWNER","text":"missed","ts":"1700000001.000100"}
+            ]}"""))
+            reconnected.catchUp(account)
+            reconnected.drainIncoming(account, replayPending = true)
+            assertEquals("1700000000.000100", server.takeRequest().requestUrl!!.queryParameter("oldest"))
+            assertEquals(listOf("new live", "missed"), received.map { (it as ChannelInput.Text).text })
+            assertEquals("1700000002.000100", SlackStore(dir, passthroughCipher).catchUpCursor())
+        } finally {
+            server.shutdown()
+        }
+    }
+
     // 离线期间积了不止一页(has_more 为真):把这一页最旧那条的 ts 当 latest 接着往前翻,更早的也照旧从旧到新收下
     @Test fun reconnectCatchesUpABacklogLongerThanOnePage() = runTest {
         val server = MockWebServer()

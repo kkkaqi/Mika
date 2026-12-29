@@ -136,7 +136,7 @@ class SlackChannel(
      *   再补查该消息列的 `conversations.replies`(单次重连最多查 [MAX_CATCHUP_THREADS] 个消息列);
      * - 顶层私信与消息列回复合并按 ts 去重并从旧到新交回 [stageIncoming],保持先后顺序与实时事件一致。
      */
-    internal suspend fun catchUp(account: SlackAccount, state: SlackCatchUpState = store.catchUpState(account)) {
+    internal suspend fun catchUp(account: SlackAccount, state: SlackCatchUpState = store.beginCatchUp(account)) {
         val after = state.dmCursor
         val activeAskId = activeAsk(account.dmChannelId)
             ?.takeIf { it.kind == Delivery.Ask.Kind.Input || it.kind == Delivery.Ask.Kind.Confirm }
@@ -198,6 +198,7 @@ class SlackChannel(
         for (message in collected.values.sortedBy { it.ts.toBigDecimalOrNull() }) {
             stageIncoming(message, account)
         }
+        store.completeCatchUp(account, after)
     }
 
     private fun threadOldest(threadTs: String, state: SlackCatchUpState): String {
