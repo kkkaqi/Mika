@@ -101,6 +101,26 @@ class SlackStoreAndChannelTest {
         files = if (image) listOf(SlackFile("F$id", "photo.png", "image/png", 10L, "https://files.slack.com/photo.png")) else emptyList(),
     )
 
+    @Test fun incompleteHistoryRetainsPrivateTimestampsBeyondTheRollingLedger() {
+        val dir = tmp.newFolder()
+        val account = sampleAccount()
+        val store = SlackStore(dir, passthroughCipher).apply { saveAccount(account) }
+        fun event(id: String, n: Int) = SlackIncoming(dm(id, "task").copy(ts = "$n.000100"), null)
+        assertTrue(store.stage(event("first", 1000), peer, account))
+        store.acknowledge("first")
+        val from = store.beginCatchUp(account).dmCursor
+        for (n in 1002..1514) {
+            assertTrue(store.stage(event("live$n", n), peer, account))
+            store.acknowledge("live$n")
+        }
+
+        val retry = SlackStore(dir, passthroughCipher)
+        assertTrue(retry.stage(event("missed", 1001), peer, account))
+        for (n in 1002..1514) assertFalse(retry.stage(event("history$n", n), peer, account))
+        retry.completeCatchUp(account, from)
+        assertEquals("1514.000100", SlackStore(dir, passthroughCipher).catchUpCursor())
+    }
+
     @Test fun storePersistsAccountUnlockChecksAndDeduplicatesMessages() {
         val dir = tmp.newFolder()
         val store = SlackStore(dir, passthroughCipher)

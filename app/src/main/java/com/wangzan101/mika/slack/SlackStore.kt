@@ -58,6 +58,8 @@ private data class SlackState(
     val dmHistoryCursor: String? = null,
     /** 已开始但尚未完整补收的顶层私信起点，实时消息只推进 dmHistoryCursor。 */
     val pendingHistoryFrom: String? = null,
+    /** 只在补收未完成时保留私信标识，避免滚动去重记录淘汰后重复投递。 */
+    val pendingHistorySeen: Set<String> = emptySet(),
     /** 私信里各个消息列收过的最大回复 ts:重连补收 replies 时只取这之后的,避免反复拉旧回复。 */
     val dmThreadCursors: Map<String, String> = emptyMap(),
     /** 私信里最近发出追问的编号和所在消息列(顶层追问记它自己的 ts),断线补收据此追回列里的回复。 */
@@ -132,7 +134,7 @@ class SlackStore internal constructor(
     @Synchronized internal fun stage(incoming: SlackIncoming, peer: ChannelPeer, account: SlackAccount): Boolean {
         if (current() != account || !accepts(peer) || hasMessage(incoming.message.eventId)) return false
         val ts = incoming.message.ts
-        if (ts.isNotBlank() && ts in state.seenTs) return false
+        if (ts.isNotBlank() && (ts in state.seenTs || (peer.group == null && ts in state.pendingHistorySeen))) return false
         val seen = if (ts.isBlank()) state.seenTs else (state.seenTs + ts).takeLast(ChannelLedger.MAX_ACKNOWLEDGED)
         val previous = state.dmHistoryCursor
         val threadTs = incoming.message.threadTs?.takeIf { it.isNotBlank() }
@@ -147,6 +149,9 @@ class SlackStore internal constructor(
             state.copy(
                 incoming = state.incoming + incoming,
                 seenTs = seen,
+                pendingHistorySeen = if (state.pendingHistoryFrom != null && peer.group == null && ts.isNotBlank()) {
+                    state.pendingHistorySeen + ts
+                } else state.pendingHistorySeen,
                 dmHistoryCursor = dmCursor,
                 dmThreadCursors = threadCursors,
             ),
@@ -168,7 +173,7 @@ class SlackStore internal constructor(
 
     @Synchronized internal fun completeCatchUp(account: SlackAccount, from: String?) {
         if (from != null && current() == account && state.pendingHistoryFrom == from) {
-            writeState(state.copy(pendingHistoryFrom = null))
+            writeState(state.copy(pendingHistoryFrom = null, pendingHistorySeen = emptySet()))
         }
     }
 

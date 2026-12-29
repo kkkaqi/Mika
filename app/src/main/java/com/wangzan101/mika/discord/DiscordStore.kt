@@ -37,6 +37,8 @@ private data class DiscordState(
     val acknowledgedMessages: List<String> = emptyList(),
     val dmHistoryCursor: String? = null,
     val pendingHistoryFrom: String? = null,
+    /** 只在补收未完成时保留私信标识，避免滚动去重记录淘汰后重复投递。 */
+    val pendingHistorySeen: Set<String> = emptySet(),
 ) {
     fun ledger() = ChannelLedger(pending, acknowledgedMessages)
     fun with(ledger: ChannelLedger) = copy(pending = ledger.pending, acknowledgedMessages = ledger.acknowledged)
@@ -99,7 +101,8 @@ class DiscordStore internal constructor(
         return isOwner(peer.peerId, peer.threadId)
     }
 
-    @Synchronized fun hasMessage(messageId: String): Boolean = state.ledger().has(messageId)
+    @Synchronized fun hasMessage(messageId: String): Boolean =
+        messageId in state.pendingHistorySeen || state.ledger().has(messageId)
 
     @Synchronized fun rememberSource(peer: ChannelPeer, messageId: String) {
         writeState(state.copy(recentSources = state.recentSources + (peerKey(peer) to messageId)))
@@ -111,7 +114,10 @@ class DiscordStore internal constructor(
     @Synchronized fun journal(entry: PendingChannelMessage): Boolean {
         if (!accepts(entry.peer) || hasMessage(entry.messageId)) return false
         val dmCursor = if (entry.peer.group == null) latestMessageId(state.dmHistoryCursor, entry.messageId) else state.dmHistoryCursor
-        writeState(state.copy(dmHistoryCursor = dmCursor).with(state.ledger().journal(entry)))
+        val seen = if (state.pendingHistoryFrom != null && entry.peer.group == null) {
+            state.pendingHistorySeen + entry.messageId
+        } else state.pendingHistorySeen
+        writeState(state.copy(dmHistoryCursor = dmCursor, pendingHistorySeen = seen).with(state.ledger().journal(entry)))
         return true
     }
 
@@ -129,7 +135,7 @@ class DiscordStore internal constructor(
 
     @Synchronized internal fun completeCatchUp(account: DiscordAccount, after: String) {
         if (current() == account && state.pendingHistoryFrom == after) {
-            writeState(state.copy(pendingHistoryFrom = null))
+            writeState(state.copy(pendingHistoryFrom = null, pendingHistorySeen = emptySet()))
         }
     }
 

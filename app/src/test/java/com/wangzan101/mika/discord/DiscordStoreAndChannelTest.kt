@@ -108,6 +108,25 @@ class DiscordStoreAndChannelTest {
         referencedMessage = quote?.let { DiscordReferencedMessage("q$id", it) },
     )
 
+    @Test fun incompleteHistoryRetainsPrivateIdsBeyondTheRollingLedger() {
+        val dir = tmp.newFolder()
+        val account = sampleAccount()
+        val store = DiscordStore(dir, passthroughCipher).apply { saveAccount(account) }
+        store.acknowledge("1000", privateMessage = true)
+        val from = checkNotNull(store.beginCatchUp(account))
+        for (n in 1002..1514) {
+            assertTrue(store.journal(PendingChannelMessage(n.toString(), peer, "task")))
+            store.acknowledge(n.toString())
+        }
+
+        val retry = DiscordStore(dir, passthroughCipher)
+        assertTrue(retry.journal(PendingChannelMessage("1001", peer, "missed")))
+        for (n in 1002..1514) assertFalse(retry.journal(PendingChannelMessage(n.toString(), peer, "task")))
+        retry.completeCatchUp(account, from)
+        assertEquals("1514", DiscordStore(dir, passthroughCipher).catchUpCursor())
+        assertFalse(retry.hasMessage("1002"))
+    }
+
     @Test fun storePersistsAccountUnlockChecksAndDeduplicatesMessages() {
         val dir = tmp.newFolder()
         val store = DiscordStore(dir, passthroughCipher)
