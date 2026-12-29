@@ -1210,6 +1210,29 @@ class BackupEngineTest {
         assertEquals(emptyList<String>(), spool.list()!!.toList())
     }
 
+    @Test fun overlappingExportsAndStartupCleanupLeaveActiveEntriesIntact() {
+        val cache = tmp.newFolder("shared-cache")
+        val prefs = tmp.newFolder("shared-prefs")
+        fun exporting(name: String): BackupEngine {
+            val files = tmp.newFolder(name)
+            files.write("note", name)
+            return BackupEngine(files, prefs, { exportCipher }, spoolRoot = cache)
+        }
+        val first = ByteArrayOutputStream()
+        val second = ByteArrayOutputStream()
+        exporting("first").export {
+            // 已暂存完毕，尚未写入 ZIP，此时第二次导出和启动清理都能看到暂存目录。
+            exporting("second").export {
+                BackupEngine.cleanStaleSpool(cache)
+                second
+            }
+            first
+        }
+        assertEquals("first", readZip(first.toByteArray()).getValue("files/note").decodeToString())
+        assertEquals("second", readZip(second.toByteArray()).getValue("files/note").decodeToString())
+        assertTrue(cache.list()!!.isEmpty())
+    }
+
     private fun readZip(zip: ByteArray): Map<String, ByteArray> {
         val entries = mutableMapOf<String, ByteArray>()
         java.util.zip.ZipInputStream(ByteArrayInputStream(zip)).use { input ->
