@@ -250,6 +250,23 @@ class DiscordStoreAndChannelTest {
         assertEquals(1, h.notices.size)
     }
 
+    @Test fun quotedStickersAreRecognizedInBothDiscordFormats() = runTest {
+        val json = Json { ignoreUnknownKeys = true }
+        for (field in listOf("sticker_items", "stickers")) {
+            val h = harness(save = everyImageSaved())
+            val quoted = json.decodeFromString<DiscordReferencedMessage>(
+                """{"id":"q","$field":[{"id":"s1","name":"wave"}]}""")
+            h.channel.handleIncoming(dm("reply", "describe this").copy(referencedMessage = quoted))
+            assertTrue(h.received.isEmpty())
+            assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
+
+            val photo = DiscordAttachment("p", "a.png", 10L, "https://cdn.example/a.png", contentType = "image/png")
+            h.channel.handleIncoming(dm("image", "this picture").copy(attachments = listOf(photo), referencedMessage = quoted))
+            assertTrue((h.received.single() as ChannelInput.Text).text.contains("discord_image_0.png"))
+            assertEquals(1, h.notices.size)
+        }
+    }
+
     /** 那句提示跟着这条消息的记录一起落盘:任务中心确认之前重投,提示和任务一起再交一遍。 */
     @Test fun mixedMessageIsReplayedTogetherWithItsNotice() = runTest {
         val h = harness()

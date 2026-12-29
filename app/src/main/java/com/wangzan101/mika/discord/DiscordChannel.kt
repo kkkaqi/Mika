@@ -124,13 +124,16 @@ class DiscordChannel(
         store.rememberSource(peer, message.id)
 
         val ownImages = message.attachments.any { it.isImage() }
-        val quoted = message.referencedMessage?.attachments.orEmpty()
+        val reference = message.referencedMessage
+        val quoted = reference?.attachments.orEmpty()
+        val quotedStickers = reference != null && (reference.stickers.isNotEmpty() || reference.stickerItems.isNotEmpty())
         val inbound = InboundMessage(
             message.id, peer, composePromptText(message, body),
             ownImages = ownImages,
             // 回复的那条带着收不了的附件(文件、语音……)时,附件进不了任务:这条消息自己没带图,就和它自己带了收不了的附件一样回提示,
             // 不丢下附件按那句话起任务(#1535 给微信修的同一形态)。自己带了图时图片本身就是内容,照常起任务
-            otherAttachments = stickers || message.attachments.any { !it.isImage() } || (!ownImages && quoted.any { !it.isImage() }),
+            otherAttachments = stickers || message.attachments.any { !it.isImage() } ||
+                (!ownImages && (quotedStickers || quoted.any { !it.isImage() })),
             quotedImages = !ownImages && quoted.any { it.isImage() },
             quotesMessage = message.referencedMessage != null,
         )
