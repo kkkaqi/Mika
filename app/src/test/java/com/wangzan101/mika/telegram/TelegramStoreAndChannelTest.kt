@@ -659,7 +659,7 @@ class TelegramStoreAndChannelTest {
         val bodies = List(3) { server.takeRequest().body.readUtf8() }
         assertTrue(bodies.toString(), bodies.all { it.contains("\"message_thread_id\":77") })
 
-        // 结果是轮次结束后才送来的,那时只剩账本里记的话题:重开也还在
+        // 没有指定回复位置的投递仍可从账本恢复最近的话题
         assertEquals(77L, TelegramStore(tmp.root.resolve("tg"), passThroughCipher).lastTopic(peer))
 
         // 普通超级群(没有话题)里的回复串:也有消息串编号,但不是话题,回复不带
@@ -673,6 +673,25 @@ class TelegramStoreAndChannelTest {
         val body = server.takeRequest().body.readUtf8()
         assertTrue(body, body.contains("\"chat_id\":-200"))
         assertFalse(body, body.contains("message_thread_id"))
+
+        // 同一人在同一群里又到常规和另一个话题发言，先前的任务重投时仍回原处。
+        server.enqueue(MockResponse().setBody(updatesBody(
+            update(62, -100, "", "@mika_test_bot general"),
+            update(63, -100, ",\"message_thread_id\":88,\"is_topic_message\":true", "@mika_test_bot next"),
+        )))
+        channel.pollOnce()
+        server.takeRequest()
+        val pending = TelegramStore(tmp.root.resolve("tg"), passThroughCipher).pending()
+        val original = pending.single { it.messageId == "tg--100-60" }.peer
+        val general = pending.single { it.messageId == "tg--100-62" }.peer
+        suspend fun reply(target: ChannelPeer, id: Int): String {
+            server.enqueue(sent(id))
+            assertEquals(SendOutcome.Delivered, channel.send(target, Delivery.Result("r$id", target.threadId, "answer")))
+            return server.takeRequest().body.readUtf8()
+        }
+        assertTrue(reply(original, 81).contains("\"message_thread_id\":77"))
+        assertFalse(reply(general, 82).contains("message_thread_id"))
+        assertTrue(reply(original.withoutReplyReference(), 83).contains("\"message_thread_id\":88"))
         reg.close()
     }
 }

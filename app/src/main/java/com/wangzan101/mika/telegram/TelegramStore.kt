@@ -144,7 +144,13 @@ class TelegramStore(
             (state.recentSources + IndexedTelegramMessage(entry.peer.threadId, entry.messageId, sourceImages))
                 .takeLast(ChannelLedger.MAX_ACKNOWLEDGED)
         }
-        val next = state.copy(recentSources = sources).with(state.ledger().journal(entry, alsoHandled))
+        // 只有真正收下的新消息才更新默认话题，重复投递不能把它切回旧话题。
+        val topics = entry.peer.replyReference?.let { ref ->
+            val key = peerKey(entry.peer)
+            val topic = ref.toLongOrNull()
+            if (topic == null) state.topics - key else state.topics + (key to topic)
+        } ?: state.topics
+        val next = state.copy(recentSources = sources, topics = topics).with(state.ledger().journal(entry, alsoHandled))
         saveState(next)
         state = next
         return true
@@ -157,16 +163,6 @@ class TelegramStore(
 
     /** 这一方最近一条消息所在的话题(话题群);不是话题群、或还没收过时为 null。 */
     @Synchronized fun lastTopic(peer: ChannelPeer): Long? = state.topics[peerKey(peer)]
-
-    /** 记下这一方刚发的消息所在的话题;不是话题群时清掉(群后来关掉话题功能,回复不再往旧话题里发)。 */
-    @Synchronized fun rememberTopic(peer: ChannelPeer, topic: Long?) {
-        val key = peerKey(peer)
-        val topics = if (topic == null) state.topics - key else state.topics + (key to topic)
-        if (topics == state.topics) return
-        val next = state.copy(topics = topics)
-        saveState(next)
-        state = next
-    }
 
     @Synchronized fun pending(): List<PendingTelegramMessage> = state.pending
 
