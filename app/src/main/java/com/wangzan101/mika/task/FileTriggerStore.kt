@@ -43,6 +43,7 @@ private data class ConditionPlanState(
     /** 当地钟点、自定义执行时段的时区跟不跟设备;旧文件没有这两个键,读成 null,第一次时区变化时定下。 */
     val followsDevice: Boolean? = null,
     val executionWindowFollowsDevice: Boolean? = null,
+    val calendarNotBeforeMs: Long? = null,
 )
 
 @Serializable
@@ -69,7 +70,7 @@ private fun ByteArray.sha256(): String =
 private fun TriggerDefinition.conditionState() = ConditionPlanState(
     notifyWhen, cooldownMs, lastValue, baselineValue, baselineAtMs, lastFiredAtMs, calendarTimes, source,
     executionWindowZone, executionWindows, preauthorizedCallNumber, miniappId, miniappFeed, channelPeer,
-    followsDevice, executionWindowFollowsDevice,
+    followsDevice, executionWindowFollowsDevice, calendarNotBeforeMs,
 )
 
 private fun TriggerSnapshot.conditionStates(): Map<String, ConditionPlanState> =
@@ -93,6 +94,7 @@ private fun TriggerDefinition.legacy() = copy(
     channelPeer = null,
     followsDevice = null,
     executionWindowFollowsDevice = null,
+    calendarNotBeforeMs = null,
 )
 
 private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): TriggerDefinition {
@@ -117,6 +119,7 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
         channelPeer = state.channelPeer,
         followsDevice = state.followsDevice,
         executionWindowFollowsDevice = state.executionWindowFollowsDevice,
+        calendarNotBeforeMs = state.calendarNotBeforeMs?.takeIf { calendarTime != null && it in 0..nextAtMs },
     )
     if (conditionGoal == null) return plan
     return plan.copy(

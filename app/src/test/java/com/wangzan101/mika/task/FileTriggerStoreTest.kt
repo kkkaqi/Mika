@@ -343,6 +343,17 @@ class FileTriggerStoreTest {
         assertEquals(edited, FileTriggerStore(file).get(original.id))
     }
 
+    @Test fun calendarLowerBoundSurvivesReopenUntilClaimWithoutChangingLegacySchema() {
+        val file = Files.createTempDirectory("trigger-start").resolve("triggers.json").toFile()
+        FileTriggerStore(file).upsert(TriggerDefinition("t", "thread", "do", 5000,
+            calendarTime = "09:00", calendarZone = "UTC", calendarNotBeforeMs = 4000))
+        assertEquals(false, file.readText().contains("calendarNotBeforeMs"))
+        val reopened = FileTriggerStore(file)
+        assertEquals(4000L, reopened.get("t")!!.calendarNotBeforeMs)
+        reopened.claimDue(5000)
+        assertEquals(null, FileTriggerStore(file).get("t")!!.calendarNotBeforeMs)
+    }
+
     @Test fun multipleClocksSurviveClaimsAndReopenWithoutChangingLegacySchema() {
         val file = Files.createTempDirectory("trigger-times").resolve("triggers.json").toFile()
         val now = java.time.Instant.parse("2026-11-10T00:00:00Z").toEpochMilli()

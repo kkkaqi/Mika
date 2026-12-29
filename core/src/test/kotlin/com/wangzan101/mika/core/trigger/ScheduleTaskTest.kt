@@ -76,6 +76,7 @@ class ScheduleTaskTest {
         assertEquals("true", created.content["scheduled"].toString())
         val plan = checkNotNull(saved)
         assertEquals(java.time.Instant.parse("2099-01-08T08:00:00Z").toEpochMilli(), plan.nextAtMs)
+        assertEquals(plan.nextAtMs, plan.calendarNotBeforeMs)
 
         val admin = EditingAdmin(plan)
         val result = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleAdmin = admin)
@@ -84,6 +85,7 @@ class ScheduleTaskTest {
 
         assertEquals("true", result.content["changed"].toString())
         assertEquals(java.time.Instant.parse("2099-01-01T08:00:00Z").toEpochMilli(), admin.plan.nextAtMs)
+        assertEquals(admin.plan.nextAtMs, admin.plan.calendarNotBeforeMs)
     }
 
     @Test fun editingAnExpiredDisabledOneShotDoesNotResumeOrRescheduleIt() = runBlocking {
