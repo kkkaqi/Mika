@@ -636,6 +636,42 @@ class SlackStoreAndChannelTest {
         }
     }
 
+    @Test fun liveStopDuringHistoryFailureSuppressesOnlyEarlierTasksOnRetry() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val dir = tmp.newFolder()
+            val account = sampleAccount()
+            val store = SlackStore(dir, passthroughCipher).apply { saveAccount(account) }
+            val api = SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/'))
+            val received = mutableListOf<ChannelInput>()
+            fun connect(box: SlackStore) = SlackChannel(api, box, images(false), { 1024L }, { "images failed" })
+                .also { it.start(ChannelInputSink { message -> received += message }) }
+            val channel = connect(store)
+            channel.stageIncoming(dm("first", "first").copy(ts = "1000.000100"), account)
+            channel.drainIncoming(account)
+            store.acknowledge("first")
+            received.clear()
+            server.enqueue(MockResponse().setResponseCode(503))
+            assertTrue(runCatching { channel.catchUp(account) }.isFailure)
+            channel.stageIncoming(dm("stop", "/stop").copy(ts = "1002.000100"), account)
+            channel.drainIncoming(account, replayPending = true)
+            store.acknowledge("stop")
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_OWNER","text":"next","ts":"1003.000100"},
+                {"type":"message","user":"U_OWNER","text":"/stop","ts":"1002.000100"},
+                {"type":"message","user":"U_OWNER","text":"old","ts":"1001.000100"}
+            ]}"""))
+            val retry = connect(SlackStore(dir, passthroughCipher))
+            retry.catchUp(account)
+            retry.drainIncoming(account, replayPending = true)
+            assertEquals(listOf("/stop", "next"), received.map { (it as ChannelInput.Text).text })
+        } finally {
+            server.shutdown()
+        }
+    }
+
     @Test fun failedHistoryKeepsTheOriginalCursorAcrossLiveMessagesAndRestart() = runTest {
         val server = MockWebServer()
         server.start()

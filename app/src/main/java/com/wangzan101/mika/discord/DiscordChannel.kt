@@ -116,6 +116,7 @@ class DiscordChannel(
                     quotesMessage = message.referencedMessage != null)) return
         }
         if (!store.accepts(peer) || store.hasMessage(message.id)) return
+        if (peer.group == null && store.alreadyStopped(message.id)) return
 
         if (ChannelPairing.isPairingCommand(body)) {
             store.acknowledge(message.id)

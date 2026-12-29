@@ -49,6 +49,7 @@ internal data class SlackCatchUpState(
 private data class SlackState(
     /** 每个对话最近一条用户消息所在的消息列(thread_ts):回复挂在同一列下面;不在列里就为空。 */
     val recentThreads: Map<String, String> = emptyMap(),
+    val dmStoppedThrough: String? = null,
     val pending: List<PendingChannelMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
     val incoming: List<SlackIncoming> = emptyList(),
@@ -221,9 +222,15 @@ class SlackStore internal constructor(
         // 频道里的回复挂在 @Mika 那条消息的消息列里,不刷屏
         val threadTs = incoming.message.threadTs ?: incoming.message.ts.takeIf { pending.peer.group != null && it.isNotBlank() }
         val threads = if (threadTs.isNullOrBlank()) state.recentThreads - key else state.recentThreads + (key to threadTs)
-        writeState(state.copy(incoming = state.incoming - incoming, recentThreads = threads).with(state.ledger().journal(pending)))
+        val ts = incoming.message.ts
+        val stop = if (pending.stopsDirectMessages() && slackTsAfter(ts, state.dmStoppedThrough.orEmpty())) ts else state.dmStoppedThrough
+        writeState(state.copy(incoming = state.incoming - incoming, recentThreads = threads, dmStoppedThrough = stop)
+            .with(state.ledger().journal(pending)))
         return true
     }
+
+    @Synchronized internal fun alreadyStopped(ts: String): Boolean =
+        state.dmStoppedThrough?.let { ts.toBigDecimalOrNull() != null && !slackTsAfter(ts, it) } == true
 
     @Synchronized fun lastThread(peer: ChannelPeer): String? = state.recentThreads[peerKey(peer)]
 

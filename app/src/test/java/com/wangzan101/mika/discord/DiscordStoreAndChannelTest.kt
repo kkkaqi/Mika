@@ -327,6 +327,33 @@ class DiscordStoreAndChannelTest {
         }
     }
 
+    @Test fun liveStopDuringHistoryFailureSuppressesOnlyEarlierTasksOnRetry() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val dir = tmp.newFolder()
+            val store = DiscordStore(dir, passthroughCipher).apply { saveAccount(sampleAccount()) }
+            val received = mutableListOf<ChannelInput>()
+            val api = DiscordApi(OkHttpClient(), baseUrl = server.url("/api/v10").toString().trimEnd('/'))
+            fun connect(box: DiscordStore) = DiscordChannel(api, box, images(false), { 1024L }, { "images failed" })
+                .also { it.start(ChannelInputSink { input -> received += input }) }
+            val channel = connect(store)
+            channel.handleIncoming(dm("1000", "first"))
+            channel.acknowledge("1000")
+            received.clear()
+            server.enqueue(MockResponse().setResponseCode(503))
+            assertTrue(runCatching { channel.catchUp() }.isFailure)
+            channel.handleIncoming(dm("1002", "/stop"))
+            channel.acknowledge("1002")
+
+            server.enqueue(MockResponse().setBody(historyPage(listOf(1003, 1002, 1001))))
+            connect(DiscordStore(dir, passthroughCipher)).catchUp()
+            assertEquals(listOf("/stop", "task 1003"), received.map { (it as ChannelInput.Text).text })
+        } finally {
+            server.shutdown()
+        }
+    }
+
     @Test fun historyFailureAndNewLiveMessageDoNotSkipOfflineMessagesAfterRestart() = runTest {
         val server = MockWebServer()
         server.start()
