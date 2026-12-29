@@ -34,7 +34,6 @@ import com.wangzan101.mika.core.trigger.ConditionOutcome
 import com.wangzan101.mika.core.trigger.TriggerSnapshot
 import com.wangzan101.mika.core.trigger.TriggerWindow
 import com.wangzan101.mika.core.trigger.TriggerWindowState
-import com.wangzan101.mika.core.trigger.rescheduledTo
 import com.wangzan101.mika.core.trigger.TriggerEdit
 import com.wangzan101.mika.core.trigger.EditedSchedule
 import com.wangzan101.mika.core.trigger.afterCheck
@@ -206,9 +205,7 @@ object TriggerRuntime {
 
     @Synchronized fun reschedule(context: Context, id: String, nextAtMs: Long) {
         val store = store(context)
-        store.get(id)?.let { trigger ->
-            store.upsert(trigger.rescheduledTo(nextAtMs, store.windows()))
-        }
+        store.reschedule(id, nextAtMs)
         engine(context, store).rearm(System.currentTimeMillis())
     }
 

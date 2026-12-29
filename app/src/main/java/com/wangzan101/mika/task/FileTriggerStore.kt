@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.trigger.MemoryTriggerStore
 import com.wangzan101.mika.core.trigger.normalizedCallNumber
 import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.TriggerEdit
+import com.wangzan101.mika.core.trigger.rescheduleEdit
 import com.wangzan101.mika.core.trigger.TriggerSnapshot
 import com.wangzan101.mika.core.trigger.TriggerSource
 import com.wangzan101.mika.core.trigger.TriggerStore
@@ -145,6 +146,11 @@ class FileTriggerStore(
     @Synchronized override fun upsert(trigger: TriggerDefinition) { memory.upsert(trigger); save() }
     @Synchronized fun edit(id: String, edit: TriggerEdit): TriggerDefinition? =
         memory.edit(id, edit)?.also { save() }
+    @Synchronized fun reschedule(id: String, nextAtMs: Long) {
+        val trigger = memory.get(id) ?: return
+        // 和表单编辑一样，让仍在检查的旧时段失效，不影响已派发的动作。
+        edit(id, trigger.rescheduleEdit(nextAtMs))
+    }
     @Synchronized override fun remove(id: String) { memory.remove(id); save() }
     @Synchronized override fun get(id: String) = memory.get(id)
     @Synchronized override fun all() = memory.all()
