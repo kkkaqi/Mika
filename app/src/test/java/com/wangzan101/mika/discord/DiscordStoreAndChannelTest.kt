@@ -15,6 +15,7 @@ import com.wangzan101.mika.core.run.SendOutcome
 import com.wangzan101.mika.channel.ChannelGroupPolicy
 import com.wangzan101.mika.channel.groupPeer
 import com.wangzan101.mika.settings.KeyCipher
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -464,6 +465,23 @@ class DiscordStoreAndChannelTest {
         assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
         h.channel.handleIncoming(guild("g2", owner, "<@bot1>"))
         assertEquals(1, h.notices.size)
+    }
+
+    @Test fun guildStickerItemsInGatewayPayloadAreNotBareMentions() = runTest {
+        val h = harness()
+        h.store.groups.set(ChannelGroupPolicy(allowGroupMentions = true))
+        val payload = """
+            {
+                "id":"g1", "channel_id":"chan1", "guild_id":"guild1",
+                "author":{"id":"owner1","username":"alice"}, "content":"<@bot1>",
+                "sticker_items":[{"id":"s1","name":"wave","format_type":1}]
+            }
+        """.trimIndent()
+        val json = Json { ignoreUnknownKeys = true }
+        val message = json.decodeFromString(DiscordMessage.serializer(), payload)
+        h.channel.handleIncoming(message)
+        assertTrue(h.received.isEmpty())
+        assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
     }
 
     @Test fun groupRepliesGoToTheGuildChannel() = runTest {

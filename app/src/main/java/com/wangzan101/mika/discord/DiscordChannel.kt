@@ -100,8 +100,8 @@ class DiscordChannel(
     suspend fun handleIncoming(message: DiscordMessage) {
         val input = sink ?: return
         if (message.author.bot) return
-        // 贴纸不在 attachments 里(协议放在 stickers):「@Mika + 一个贴纸」是带了收不了的东西,不当成只 @ 了一下忽略
-        val stickers = message.stickers.isNotEmpty()
+        // 贴纸在 sticker_items 或旧字段 stickers 里，不能把「@Mika + 贴纸」当成只 @ 了一下。
+        val stickers = message.stickerItems.isNotEmpty() || message.stickers.isNotEmpty()
         val peer: ChannelPeer
         val body: String
         if (message.guildId == null) {
