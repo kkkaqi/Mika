@@ -1061,6 +1061,18 @@ class BackupEngineTest {
         assertEquals(listOf("release", "restored"), calls)
     }
 
+    @Test fun importScratchNamesCannotOverwriteRealFiles() {
+        val source = tmp.newFolder("names-source")
+        val names = listOf("note", "note.import-old", "note.import-tmp")
+        names.forEach { source.write(it, "new $it") }
+        val zip = exportBytes(source, tmp.newFolder("names-source-prefs"))
+        val dest = tmp.newFolder("names-target")
+        names.forEach { dest.write(it, "old $it") }
+        engine(dest, tmp.newFolder("names-target-prefs"), importCipher).import(zip.inputStream(), replace = true)
+        assertEquals(names.toSet(), dest.list().orEmpty().toSet())
+        names.forEach { assertEquals("new $it", File(dest, it).readText()) }
+    }
+
     /** 换文件换到一半失败:已经换上的新文件撤掉、旧文件原样回来,还没轮到的也不动;排除障碍后再导入照常成功,不留暂存和留底文件。 */
     @Test fun replaceFailureRestoresTheFilesAlreadyReplaced() {
         val srcFiles = tmp.newFolder("undo-src-files")
@@ -1076,7 +1088,7 @@ class BackupEngineTest {
         dstFiles.write("local-only.json", "OLD ONLY")
         dstFiles.write("stuck/inner", "x")
         fun leftovers() = dstFiles.walkTopDown()
-            .filter { it.isFile && (it.name.endsWith(".import-tmp") || it.name.endsWith(".import-old")) }.toList()
+            .filter { it.isFile && (it.name.endsWith(".import-tmp") || it.name.endsWith(".import-old") || it.name.endsWith(".tmp")) }.toList()
         try {
             engine(dstFiles, dstPrefs, importCipher).import(ByteArrayInputStream(zip), replace = true)
             fail("a target that cannot be replaced must fail the import")

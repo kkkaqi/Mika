@@ -15,6 +15,7 @@ import kotlinx.serialization.json.put
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Base64
@@ -448,16 +449,22 @@ class BackupEngine(
                         else -> bytes
                     }
                     target.parentFile?.mkdirs()
-                    val tmp = File(target.parentFile, "${target.name}.import-tmp")
-                    tmp.writeBytes(out)
+                    // 同目录下的任意后缀都可能是真实数据。暂存和留底都独占新文件，不占用用户文件名。
+                    val tmp = Files.createTempFile(target.parentFile!!.toPath(), "mika-import-", ".tmp").toFile()
                     staged += tmp to target
+                    tmp.writeBytes(out)
                 }
                 released = true
                 beforeReplace()
                 // 旧文件先改名留底,新的全部就位、过时的也都挪开之后才删;中途失败就把已就位的撤掉、留底的改回原名
                 fun setAside(file: File, failure: String) {
-                    val kept = File(file.parentFile, "${file.name}.import-old")
-                    if (!file.renameTo(kept)) throw BackupException("$failure ${file.name}")
+                    val kept = Files.createTempFile(file.parentFile!!.toPath(), "mika-old-", ".tmp").toFile()
+                    try {
+                        Files.move(file.toPath(), kept.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    } catch (e: java.io.IOException) {
+                        kept.delete()
+                        throw BackupException("$failure ${file.name}: ${e.message}")
+                    }
                     aside += kept to file
                 }
                 staged.forEach { (tmp, target) ->
