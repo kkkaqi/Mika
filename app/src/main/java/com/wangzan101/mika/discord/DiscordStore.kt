@@ -100,9 +100,6 @@ class DiscordStore internal constructor(
         return isOwner(peer.peerId, peer.threadId)
     }
 
-    @Synchronized internal fun alreadyStopped(messageId: String): Boolean =
-        state.dmStoppedThrough?.let { messageId.toULongOrNull() != null && MESSAGE_ORDER.compare(messageId, it) <= 0 } == true
-
     @Synchronized fun hasMessage(messageId: String): Boolean = state.ledger().has(messageId)
 
     @Synchronized fun rememberSource(peer: ChannelPeer, messageId: String) {
@@ -120,6 +117,9 @@ class DiscordStore internal constructor(
     }
 
     @Synchronized fun pending(): List<PendingChannelMessage> = state.pending
+
+    @Synchronized internal fun alreadyStopped(messageId: String): Boolean =
+        state.dmStoppedThrough?.let { messageId.toULongOrNull() != null && MESSAGE_ORDER.compare(messageId, it) <= 0 } == true
 
     /** 未补完时从原位置重试，实时私信仍可推进已落盘的最大消息编号。 */
     @Synchronized fun catchUpCursor(): String? = state.pendingHistoryFrom ?: state.dmHistoryCursor
