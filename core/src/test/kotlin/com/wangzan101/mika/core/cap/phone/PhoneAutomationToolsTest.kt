@@ -179,6 +179,29 @@ class PhoneAutomationToolsTest {
         }
     }
 
+    @Test fun collectCountsFixedHeadersOnceForItemLimitsAndTruncation() = runTest {
+        suspend fun collect(pages: Int, limit: Int): JsonObject {
+            val dispatcher = toolDispatcher(FakeScreen())
+            dispatcher.ctx.sub = pagedSub(listOf(
+                listOf("固定提示", "第一条", "第二条"),
+                listOf("固定提示", "第三条", "第四条"),
+                listOf("固定提示", "第五条", "第六条"),
+            ))
+            val args = Args(PhoneCollect.def, Json.parseToJsonElement(
+                """{"direction":"down","pages":$pages,"maxItems":$limit}""").jsonObject)
+            return PhoneCollect.execute(args, dispatcher.ctx).content
+        }
+        val full = collect(3, 6)
+        assertEquals(JsonPrimitive(3), full["pagesInspected"])
+        assertEquals(JsonPrimitive(6), full["items"])
+        assertTrue(full["text"]!!.jsonPrimitive.content.contains("第五条"))
+        assertEquals(JsonPrimitive(true), full["truncated"])
+        val exact = collect(2, 5)
+        assertEquals(JsonPrimitive(5), exact["items"])
+        assertEquals(JsonPrimitive(false), exact["truncated"])
+        assertEquals(JsonPrimitive("page_limit"), collect(2, 6)["stoppedBecause"])
+    }
+
     @Test fun collectExplainsPageLimitWhenLastPageStillHadNewRows() = runTest {
         val dispatcher = toolDispatcher(FakeScreen())
         dispatcher.ctx.sub = pagedSub(listOf(listOf("甲", "乙"), listOf("乙", "丙")))
