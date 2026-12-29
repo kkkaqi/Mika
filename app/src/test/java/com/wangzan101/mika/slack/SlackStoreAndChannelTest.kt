@@ -300,6 +300,36 @@ class SlackStoreAndChannelTest {
         }
     }
 
+    @Test fun liveStopArrivingDuringCatchUpFollowsTheOfflineTask() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val store = SlackStore(tmp.newFolder(), passthroughCipher).apply { saveAccount(sampleAccount()) }
+            val received = mutableListOf<ChannelInput>()
+            val channel = SlackChannel(
+                SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/')),
+                store, images(false), { 1024L }, { "images failed" },
+            )
+            channel.start(ChannelInputSink { received += it })
+            val account = checkNotNull(store.current())
+            channel.stageIncoming(dm("Ev1", "seen live").copy(ts = "1700000000.000100"), account)
+            channel.drainIncoming(account)
+            store.acknowledge("Ev1")
+            received.clear()
+            val saved = store.catchUpState(account)
+            channel.stageIncoming(dm("EvLive", "/stop").copy(ts = "1700000002.000100"), account)
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_OWNER","text":"/stop","ts":"1700000002.000100"},
+                {"type":"message","user":"U_OWNER","text":"start task","ts":"1700000001.000100"}
+            ]}"""))
+            channel.catchUp(account, saved)
+            channel.drainIncoming(account, replayPending = true)
+            assertEquals(listOf("start task", "/stop"), received.map { (it as ChannelInput.Text).text })
+        } finally {
+            server.shutdown()
+        }
+    }
+
     @Test fun reconnectCatchesUpOwnerMessagesAfterTheLastOneSeenAndDedupesByTs() = runTest {
         val server = MockWebServer()
         server.start()
