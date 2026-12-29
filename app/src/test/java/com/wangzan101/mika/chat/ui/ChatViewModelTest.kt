@@ -853,6 +853,71 @@ class ChatViewModelTest {
         assertEquals(1, vm.ui.value.attachments.size)
     }
 
+    @Test fun savedStateRestoresProjectOfCurrentAndParkedDraftsBeforeFirstSend() = runTest {
+        val chatDir = tmp.newFolder("chats")
+        val projectDir = tmp.newFolder("projects")
+        val projects = com.wangzan101.mika.chat.ProjectStore(projectDir)
+        val first = projects.create("项目一").getOrThrow()
+        val second = projects.create("项目二").getOrThrow()
+        val original = ChatViewModel(backgroundScope, state, stage, actions, ConversationStore(chatDir),
+            projectStore = projects).also { runCurrent() }
+        original.newConversation(first.id)
+        original.input("稍后发送")
+        val parked = original.ui.value.conversationId!!
+        original.newConversation(second.id)
+        original.input("当前草稿")
+        val current = original.ui.value.conversationId!!
+        val saved = original.saveDraftTexts()
+
+        val chats = ConversationStore(chatDir)
+        val reopened = com.wangzan101.mika.chat.ProjectStore(projectDir)
+        val resolver = com.wangzan101.mika.chat.WorkspaceResolver(chats, reopened)
+        val restored = ChatViewModel(backgroundScope, state, stage, actions, chats,
+            projectStore = reopened, workspaceResolver = resolver).also { runCurrent() }
+        restored.restoreDraftTexts(saved)
+
+        assertEquals("当前草稿", restored.ui.value.input)
+        assertEquals(second.id, restored.ui.value.projectId)
+        assertEquals(second.id, resolver.projectIdOf(current))
+        assertEquals(first.id, resolver.projectIdOf(parked))
+        assertNull(chats.projectId(parked))
+        restored.openConversation(parked)
+        assertEquals("稍后发送", restored.ui.value.input)
+        assertEquals(first.id, restored.ui.value.projectId)
+        assertTrue(restored.send("稍后发送", ok))
+        assertEquals(first.id, chats.projectId(parked))
+    }
+
+    @Test fun savedStateIgnoresDeletedProjectAndRespectsExistingBindingAndLegacyText() = runTest {
+        val chats = ConversationStore(tmp.newFolder())
+        val projects = com.wangzan101.mika.chat.ProjectStore(tmp.newFolder())
+        val original = projects.create("原项目").getOrThrow()
+        val bound = projects.create("已绑定").getOrThrow()
+        fun fresh() = ChatViewModel(backgroundScope, state, stage, actions, chats, projectStore = projects,
+            workspaceResolver = com.wangzan101.mika.chat.WorkspaceResolver(chats, projects)).also { runCurrent() }
+        val old = fresh()
+        old.newConversation(original.id)
+        old.input("文字")
+        val id = old.ui.value.conversationId!!
+        val saved = old.saveDraftTexts()
+        assertTrue(projects.delete(original.id))
+
+        val restored = fresh()
+        restored.restoreDraftTexts(saved)
+        assertEquals("文字", restored.ui.value.input)
+        assertNull(restored.ui.value.projectId)
+        assertNull(restored.workspaceResolver!!.projectIdOf(id))
+
+        assertTrue(chats.setProject(id, bound.id))
+        val rebound = fresh()
+        rebound.restoreDraftTexts(saved)
+        assertEquals(bound.id, rebound.ui.value.projectId)
+        val legacy = fresh()
+        legacy.restoreDraftTexts(listOf(id, id, "旧版文字"))
+        assertEquals("旧版文字", legacy.ui.value.input)
+        assertEquals(bound.id, legacy.ui.value.projectId)
+    }
+
     @Test fun androidSavedStateRestoresTextsButDoesNotOverwriteLiveDrafts() = runTest {
         val store = ConversationStore(tmp.newFolder())
         val vm = vm(store)
