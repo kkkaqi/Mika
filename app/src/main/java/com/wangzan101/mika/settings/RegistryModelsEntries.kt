@@ -62,7 +62,7 @@ internal fun buildModelsAndVoiceEntries(deps: MikaSettingsDeps): List<SettingEnt
         addAll(voiceTtsEntries(vs))
     }
     deps.voiceCatalog?.let { vc ->
-        addAll(voiceCatalogEntries(vc))
+        addAll(voiceCatalogEntries(vc, deps.voiceSettings))
     }
     deps.callSettings?.let { cs ->
         addAll(callEntries(cs))
@@ -981,7 +981,7 @@ private fun voiceTtsEntries(vs: VoiceSettings): List<SettingEntry> = listOf(
     ),
 )
 
-private fun voiceCatalogEntries(vc: VoiceCatalogStore): List<SettingEntry> = listOf(
+private fun voiceCatalogEntries(vc: VoiceCatalogStore, settings: VoiceSettings?): List<SettingEntry> = listOf(
     SettingEntry(
         definition = SettingDefinition(
             id = "voice.stt",
@@ -1049,8 +1049,11 @@ private fun voiceCatalogEntries(vc: VoiceCatalogStore): List<SettingEntry> = lis
             }
         },
         write = { n ->
-            if (n == "off") vc.setTtsSelection(null)
-            else vc.setTtsSelection(VoiceModelRef(n.substringBefore(':'), n.substringAfter(':'), VoiceCapability.TTS))
+            val ref = if (n == "off") null else VoiceModelRef(n.substringBefore(':'), n.substringAfter(':'), VoiceCapability.TTS)
+            val before = vc.state.value
+            vc.setTtsSelection(ref)
+            // Match the read-aloud picker. Legacy settings still own the voice until migration succeeds.
+            if (before.legacyMigrationComplete && before.selections.tts != ref) settings?.setVoice("")
             SettingActionResult(newDisplay = n)
         },
     ),
