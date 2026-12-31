@@ -460,6 +460,24 @@ class DeskToolExecutorTest {
         assertTrue(port.steered.isEmpty() && port.answered.isEmpty() && port.cancelled.isEmpty() && port.withFiles.isEmpty())
     }
 
+    @Test fun retryRequiresLaterRoundOfSameTurn() = runBlocking {
+        val desk = executor()
+        desk.execute(DeskTools.DISPATCH, args("words" to "查一下包裹到哪了"))
+        port.states.getValue("t1").value = TaskState.WaitingInput("请提供运单号")
+        val input = args("words" to "明天早上叫我起床")
+        suspend fun send(turn: DeskToolExecutor.DispatchTurn) =
+            desk.execute(DeskTools.DISPATCH, input, com.wangzan101.mika.core.run.RunProvenance(), turn).str("status")
+        val first = DeskToolExecutor.DispatchTurn()
+        assertEquals("waiting_for_answer", send(first))
+        assertEquals("waiting_for_answer", send(first))
+        val second = DeskToolExecutor.DispatchTurn()
+        assertEquals("waiting_for_answer", send(second))
+        assertEquals(1, port.dispatched.size)
+        second.nextRound()
+        assertEquals("started", send(second))
+        assertEquals(2, port.dispatched.size)
+    }
+
     /** 有任务在等用户回答时派新任务(#1675):先退回问是不是回答,什么也不派;前台认定无关、同一句再派才放行。 */
     @Test
     fun dispatchWhileAQuestionWaitsIsCheckedOnceBeforeStartingNewWork() {

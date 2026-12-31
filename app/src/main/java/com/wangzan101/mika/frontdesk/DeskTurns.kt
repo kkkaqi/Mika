@@ -258,8 +258,10 @@ class DeskLine internal constructor(
     ) = object : ReplyContext {
         /** 新一步开始了、这一步还没说话:它一开口就换掉前面几步说的(一轮只留一句回话,见 [ReplyContext.nextRound])。 */
         private var fresh = false
+        private val dispatchTurn = DeskToolExecutor.DispatchTurn()
 
         override suspend fun nextRound() {
+            dispatchTurn.nextRound()
             fresh = reply.isNotEmpty()
         }
 
@@ -283,7 +285,7 @@ class DeskLine internal constructor(
         }
 
         override suspend fun callTool(name: String, arguments: JsonObject): JsonObject {
-            val result = exec.execute(name, arguments, provenance)
+            val result = exec.execute(name, arguments, provenance, dispatchTurn)
             val status = result.string("status")
             val taskId = result.string("task_id")
             if (name == DeskTools.DISPATCH && taskId != null && (status == "started" || status == "queued")) {

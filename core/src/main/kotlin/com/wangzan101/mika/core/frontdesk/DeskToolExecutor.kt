@@ -46,8 +46,20 @@ class DeskToolExecutor(
     /** 查重和登记要连着做,否则同一句话并发派两次会都派出去。 */
     private val dispatching = Mutex()
 
-    /** 每次追问都会创建新的 WaitingInput。只有同一任务的同一次追问才放行重复派单。 */
-    private class HeldDispatch(val taskId: String, val question: TaskState.WaitingInput, val words: String)
+    /** 一次用户输入对应一个实例。只有模型收到上一轮的工具结果后才允许重试。 */
+    class DispatchTurn {
+        internal var round = 0
+            private set
+        fun nextRound() { round++ }
+    }
+
+    private class HeldDispatch(
+        val taskId: String, val question: TaskState.WaitingInput, val words: String, val turn: DispatchTurn?,
+    ) {
+        private val round = turn?.round
+        fun retryAllowed(current: DispatchTurn?): Boolean =
+            current === turn && (current == null || current.round != round)
+    }
     private var heldForAnswer: HeldDispatch? = null
 
     suspend fun execute(name: String, args: JsonObject): JsonObject = when (name) {
@@ -68,8 +80,10 @@ class DeskToolExecutor(
     }
 
     /** 来源只作用于这次调用。同一对话的手机输入和外部消息会复用这个执行器。 */
-    suspend fun execute(name: String, args: JsonObject, provenance: RunProvenance): JsonObject = when (name) {
-        DeskTools.DISPATCH -> dispatch(args, provenance)
+    suspend fun execute(
+        name: String, args: JsonObject, provenance: RunProvenance, turn: DispatchTurn? = null,
+    ): JsonObject = when (name) {
+        DeskTools.DISPATCH -> dispatch(args, provenance, turn)
         DeskTools.ANSWER -> answer(args, provenance.ownerTask)
         else -> execute(name, args)
     }
@@ -113,7 +127,9 @@ class DeskToolExecutor(
     private fun withResultStatus(result: JsonObject, passed: String?): JsonObject =
         if (passed == null) result else JsonObject(result + (DeskTools.RESULT_OF to JsonPrimitive(passed)))
 
-    private suspend fun dispatch(args: JsonObject, provenance: RunProvenance = RunProvenance()): JsonObject {
+    private suspend fun dispatch(
+        args: JsonObject, provenance: RunProvenance = RunProvenance(), turn: DispatchTurn? = null,
+    ): JsonObject {
         val fragment = args.scalar("words").orEmpty()
         val words = verifiedWords(args) ?: return wordsRejected()
         val note = args.scalar("note").orEmpty()
@@ -128,8 +144,10 @@ class DeskToolExecutor(
             }
             waitingQuestion()?.let { (id, question) ->
                 val previous = heldForAnswer
-                if (previous == null || previous.taskId != id || previous.question !== question || previous.words != words) {
-                    heldForAnswer = HeldDispatch(id, question, words)
+                if (previous == null || previous.taskId != id || previous.question !== question ||
+                    previous.words != words || !previous.retryAllowed(turn)
+                ) {
+                    heldForAnswer = HeldDispatch(id, question, words, turn)
                     return@withLock waitingForAnswer(id, question)
                 }
             }
