@@ -1444,12 +1444,18 @@ private fun findProvider(store: ProviderStore, ref: String): Provider? {
     val q = ref.trim()
     if (q.isEmpty()) return null
     val all = store.providers.value
-    return all.firstOrNull { it.id.equals(q, ignoreCase = true) }
-        ?: all.firstOrNull { it.name.equals(q, ignoreCase = true) }
-        ?: all.firstOrNull { it.nickname?.equals(q, ignoreCase = true) == true }
-        ?: all.firstOrNull { it.kind.name.equals(q, ignoreCase = true) }
-        ?: all.firstOrNull { slugOf(it.name) == slugOf(q) }
-        ?: all.singleOrNull { it.name.contains(q, ignoreCase = true) || (it.nickname?.contains(q, ignoreCase = true) == true) }
+    all.singleOrNull { it.id.equals(q, ignoreCase = true) }?.let { return it }
+    val named = all.filter { it.name.equals(q, true) || it.nickname.equals(q, true) }
+    if (named.isNotEmpty()) return named.singleOrNull()
+    val kind = all.filter { it.kind.name.equals(q, true) }
+    if (kind.isNotEmpty()) return kind.singleOrNull()
+    // Non-ASCII names can collapse to the same empty slug.
+    val slug = slugOf(q)
+    if (slug.isNotEmpty()) {
+        val matches = all.filter { slugOf(it.name) == slug }
+        if (matches.isNotEmpty()) return matches.singleOrNull()
+    }
+    return all.singleOrNull { it.name.contains(q, true) || it.nickname?.contains(q, true) == true }
 }
 
 private fun resolveProviderModel(store: ProviderStore, raw: String): Pair<Provider, String>? {

@@ -37,6 +37,21 @@ class SelfConfigImplTest {
         override fun decrypt(data: ByteArray): ByteArray = data.copyOf()
     }
 
+    @Test fun removeProviderRequiresUniqueName() {
+        val fx = fullFixture()
+        fun add(name: String, host: String) = fx.providers.connect(
+            name = name, kind = ProviderConfig.Kind.OpenAiResponses, baseUrl = host,
+            apiKey = "test", models = listOf(ListedModel("m")),
+        )
+        val first = add("智谱", "https://a.example/v1")
+        val second = add("火山引擎", "https://b.example/v1")
+        fx.config.apply("providers.remove", "通义", confirmed = true)
+        assertNotNull(fx.providers.provider(first.id))
+        fx.config.apply("providers.remove", "火山", confirmed = true)
+        assertNull(fx.providers.provider(second.id))
+        assertNotNull(fx.providers.provider(first.id))
+    }
+
     private fun fullFixture(
         supportedDevBuild: Boolean = true,
     ): Fixture {
