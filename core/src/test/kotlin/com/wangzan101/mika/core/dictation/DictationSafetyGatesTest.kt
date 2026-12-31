@@ -96,6 +96,16 @@ class DictationSafetyGatesTest {
     }
 
     @Test
+    fun numbersKeepOrderMultiplicityAndFinalCorrection() {
+        assertFalse(gates.evaluate("转 125 给 9981", "转 9981 给 125").accepted)
+        assertFalse(gates.evaluate("买 2 份送 2 份", "买 2 份送一份").accepted)
+        val raw = "book for 3 actually make it 5"
+        assertFalse(gates.evaluate(raw, "Book for 3.").accepted)
+        assertFalse(gates.evaluate(raw, "Book.").accepted)
+        assertTrue(gates.evaluate(raw, "Book for 5.").accepted)
+    }
+
+    @Test
     fun allowsDroppedNumberOnSelfCorrectionButRejectsFabricatedNumber() {
         val raw = "book the table for 3 actually make it 5"
         val ok = gates.evaluate(raw, "Book the table for 5.")

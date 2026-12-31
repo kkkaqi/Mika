@@ -67,26 +67,22 @@ class DictationSafetyGates {
         }
 
         // Gate 4: Number preservation
-        val rawNumbers = extractNumbers(trimmedRaw).toSet()
-        val candidateNumbers = extractNumbers(trimmedCandidate).toSet()
-        if (!selfCorrected) {
-            if (rawNumbers != candidateNumbers) {
-                return GateVerdict(
-                    accepted = false,
-                    text = raw,
-                    rejectionReason = "number_mismatch",
-                    gateName = "number_mismatch",
-                )
+        val rawNumbers = extractNumbers(trimmedRaw)
+        val candidateNumbers = extractNumbers(trimmedCandidate)
+        if (selfCorrected) {
+            // Only the superseded prefix may lose numbers. Keep order and multiplicity.
+            val remaining = rawNumbers.iterator()
+            for (number in candidateNumbers) {
+                if (!remaining.asSequence().any { it == number }) {
+                    return GateVerdict(false, raw, "number_fabricated", "number_fabricated")
+                }
             }
-        } else {
-            if (candidateNumbers.any { it !in rawNumbers }) {
-                return GateVerdict(
-                    accepted = false,
-                    text = raw,
-                    rejectionReason = "number_fabricated",
-                    gateName = "number_fabricated",
-                )
+            val corrected = extractNumbers(textAfterLastSelfCorrectionMarker(trimmedRaw))
+            if (candidateNumbers.takeLast(corrected.size) != corrected) {
+                return GateVerdict(false, raw, "number_mismatch", "number_mismatch")
             }
+        } else if (rawNumbers != candidateNumbers) {
+            return GateVerdict(false, raw, "number_mismatch", "number_mismatch")
         }
 
         // Gate 5: Personal dictionary preservation
