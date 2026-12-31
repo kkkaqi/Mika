@@ -1321,8 +1321,8 @@ class SelfDiagImpl(private val deps: MikaDiagDeps) : SelfDiag {
         val lowErr = errorText.lowercase(Locale.ROOT)
         return when {
             mcpConnector != null || lowTool.startsWith("mcp") || "mcp " in lowErr -> "mcp"
-            origin == "schedule" || "schedule" in lowErr -> "schedules"
-            origin in setOf("wechat", "telegram", "discord", "slack") -> "channels"
+            origin == "trigger" || origin == "schedule" || "schedule" in lowErr -> "schedules"
+            origin in setOf("channel", "wechat", "telegram", "discord", "slack") -> "channels"
             "sandbox" in lowTool || "run_command" in lowTool || "sandbox" in lowErr -> "sandbox"
             "web_" in lowTool || "browser" in lowTool -> "web"
             "phone" in lowTool || "tap" == lowTool || "accessibility" in lowErr || "无障碍" in errorText -> "phone"

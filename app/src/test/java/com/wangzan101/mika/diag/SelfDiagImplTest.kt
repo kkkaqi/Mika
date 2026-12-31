@@ -299,6 +299,20 @@ class SelfDiagImplTest {
         assertTrue(mcpStore.health.value[fetchCfg.id]?.ok == true)
     }
 
+    @Test fun recentFailuresRecognizesPersistedRunOrigins() = runBlocking {
+        val now = 1_700_000_000_000L
+        val runs = object : RunDiagPort {
+            override fun listSummaries() = listOf("trigger", "channel", "schedule", "slack").map { origin ->
+                RunSummary(id = origin, goal = "test", startedAtMs = now, outcome = "failed", origin = origin)
+            }
+            override fun summary(runId: String) = listSummaries().find { it.id == runId }
+            override fun events(runId: String) = emptyList<RunEvent>()
+        }
+        val diag = SelfDiagImpl(MikaDiagDeps(selfConfig = null, runs = runs, clock = { now }))
+        assertEquals(setOf("trigger", "schedule"), diag.recentFailures(1, "schedules", 10).map { it.runId }.toSet())
+        assertEquals(setOf("channel", "slack"), diag.recentFailures(1, "channels", 10).map { it.runId }.toSet())
+    }
+
     @Test fun simulatedFailures_accessibilityOffPausedStateScheduleFailureAndAuditCorrelation() = runBlocking {
         val now = 1_700_000_000_000L
         val audit = SettingsAuditLog(File(tmp.root, "audit3"))
