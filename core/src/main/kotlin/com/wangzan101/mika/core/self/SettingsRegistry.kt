@@ -142,6 +142,7 @@ sealed interface SettingWriteOutcome {
         val summary: String,
         val currentDisplay: String,
         val proposedDisplay: String,
+        val confirm: () -> SettingWriteOutcome,
     ) : SettingWriteOutcome
 
     data class Invalid(val id: String, val name: String, val reason: String) : SettingWriteOutcome
@@ -216,7 +217,12 @@ class SettingsRegistry(
     override fun get(id: String): SettingSnapshot? =
         findEntry(id)?.let(::snapshotOf)
 
-    override fun apply(id: String, value: String, confirmed: Boolean, source: String): SettingWriteOutcome {
+    override fun apply(id: String, value: String, confirmed: Boolean, source: String): SettingWriteOutcome =
+        applyChecked(id, value, confirmed, source, expected = null)
+
+    private fun applyChecked(
+        id: String, value: String, confirmed: Boolean, source: String, expected: String?,
+    ): SettingWriteOutcome {
         val normalizedId = id.trim().lowercase(Locale.ROOT)
         val entry = findEntry(id)
         val canonicalId = entry?.definition?.id?.trim()?.lowercase(Locale.ROOT) ?: normalizedId
@@ -262,6 +268,12 @@ class SettingsRegistry(
         }
 
         val normalized = validation.normalized
+        // 等待确认期间名称可能已指向另一条记录。复核后只把这次校验过的值交给写入方。
+        if (expected != null && expected != normalized) {
+            val reason = "The target changed while awaiting confirmation. Review the change again."
+            logAudit(def, def.sensitivity, oldDisplay, "[blocked]", SettingsAuditOutcome.BlockedGuardrail, def.effect, reason, source)
+            return SettingWriteOutcome.Blocked(def.id, def.name, reason)
+        }
         val effSensitivity = entry.effectiveSensitivity?.invoke(oldDisplay, normalized) ?: def.sensitivity
         // 外部来源不能代填密钥。破坏性操作走下方的机主确认流程。
         if (source !in OWNER_WRITE_SOURCES && isSecretBearing(def, effSensitivity)) {
@@ -292,6 +304,7 @@ class SettingsRegistry(
                 summary = scrubSecretValue(summary, value, isSecret),
                 currentDisplay = oldDisplay,
                 proposedDisplay = proposedDisplay,
+                confirm = { applyChecked(def.id, value, true, source, expected = normalized) },
             )
         }
 

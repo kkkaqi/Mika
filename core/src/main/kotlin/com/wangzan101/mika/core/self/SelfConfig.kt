@@ -320,7 +320,7 @@ internal object SettingsSet : AgentTool {
                         "User did not confirm changing '${first.name}' (${first.id}). No setting was modified.",
                     )
                 }
-                when (val second = cfg.apply(id, value, confirmed = true, source = source)) {
+                when (val second = first.confirm()) {
                     is SettingWriteOutcome.Applied -> {
                         val attempt = ctx.fixTracker.recordFixAttempt(canonicalId, value) as AttemptDecision.Allowed
                         appliedExecution(second, attempt)

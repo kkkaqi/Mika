@@ -220,6 +220,31 @@ class SettingsToolsTest {
         assertEquals("confirmed_and_applied", audit.last().outcome)
     }
 
+    @Test fun confirmationCannotBeReusedForAnotherTarget() = runBlocking {
+        var target = "A"
+        var removed: String? = null
+        val reg = SettingsRegistry(entriesProvider = {
+            listOf(SettingEntry(
+                definition = SettingDefinition("schedules.remove", "Remove", "schedules", "Remove by goal",
+                    SettingType.Action, SettingSensitivity.Destructive, SettingEffect.Immediate),
+                read = { target },
+                validate = { _, _ -> SettingValidation.Ok(target) },
+                write = { removed = it; SettingActionResult(it) },
+            ))
+        })
+        val tools = toolDispatcher(FakeScreen(), selfConfig = reg)
+        tools.ctx.ask = object : AskPort {
+            override suspend fun awaitAnswer(prompt: String, options: List<String>?) = error("expected owner")
+            override suspend fun awaitOwnerAnswer(prompt: String, options: List<String>?): String {
+                target = "B"
+                return "Confirm"
+            }
+        }
+        val reply = tools.execute(Part.ToolCall("1", SETTINGS_SET, """{"id":"schedules.remove","value":"daily"}"""), ActionPass())
+        assertFalse(reply.content["ok"]!!.jsonPrimitive.boolean)
+        assertEquals(null, removed)
+    }
+
     @Test fun readOnlyIsBlocked() = runBlocking {
         val reg = testRegistry()
         val tools = toolDispatcher(FakeScreen(), selfConfig = reg)
