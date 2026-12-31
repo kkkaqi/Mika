@@ -170,13 +170,22 @@ internal fun Composer(
         it.enabled && (voice as? com.wangzan101.mika.voice.dictation.DictationVoiceSource)?.active() == true
     }
     val dictationController = if (dictationCfg != null) remember(context) { DictationController.shared(context) } else null
-    val dictationUi = dictationController?.uiState?.collectAsState()?.value
+    var dictationUndo by remember(draftKey, editing, dictationController) { mutableStateOf<DictationDraftUndo?>(null) }
+    LaunchedEffect(text) {
+        if (dictationUndo?.restore(text) == null) dictationUndo = null
+    }
     val tapToTalk = dictationCfg?.inputMode == DictationConfig.INPUT_TAP
     val allowDirectVoiceSend = dictationCfg == null || (!dictationCfg.reviewBeforeSend && dictationCfg.autoSend)
     val effectiveVoiceText: (String) -> Unit = if (dictationCfg != null && dictationCfg.autoSend && !dictationCfg.reviewBeforeSend && onVoiceSend != null) {
         { spoken -> onVoiceSend(spoken) }
     } else {
-        onVoiceText
+        { spoken ->
+            val result = dictationController?.uiState?.value
+            dictationUndo = if (result != null && result.canUndo && result.cleanedText == spoken) {
+                DictationDraftUndo(text, spoken, result.rawText)
+            } else null
+            onVoiceText(spoken)
+        }
     }
     // 「松开 发送」和发送键一样直接发出
     val vh = androidx.compose.runtime.key(draftKey) {
@@ -258,15 +267,16 @@ internal fun Composer(
                 else stringResource(R.string.voice_listening)
                 VoiceFloat(vh, vState, title, haze, reduceMotion)
             }
-            if (dictationController != null && dictationUi != null && dictationUi.canUndo && text.isNotEmpty() && text == dictationUi.cleanedText) {
+            val restored = dictationUndo?.restore(text)
+            if (restored != null) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 4.dp),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextLink(stringResource(R.string.dictation_undo_cleanup)) {
-                        val reverted = dictationController.undo()
-                        onText(reverted.cleanedText)
+                        dictationUndo = null
+                        onText(restored)
                     }
                 }
             }
@@ -288,7 +298,13 @@ internal fun Composer(
                         }
                         BasicTextField(
                             shownValue,
-                            { v -> fieldValue = v; if (v.text != text) onText(v.text) },
+                            { v ->
+                                fieldValue = v
+                                if (v.text != text) {
+                                    dictationUndo = null
+                                    onText(v.text)
+                                }
+                            },
                             Modifier.fillMaxWidth().testTag("composer-field").focusRequester(field)
                                 .alpha(if (converting) 0f else 1f)
                                 .onFocusChanged { fieldFocused = it.isFocused; onFieldFocusChanged(it.isFocused) },
