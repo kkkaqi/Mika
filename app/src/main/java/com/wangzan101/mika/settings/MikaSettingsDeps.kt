@@ -319,11 +319,7 @@ data class MikaSettingsDeps(
                 else -> null
             }
 
-            private fun isChannelBound(id: String): Boolean = when (id.lowercase()) {
-                "wechat" -> app.wechat.store.account() != null
-                "telegram" -> app.telegram.store.account() != null
-                else -> runtime(id)?.state?.value !is ChannelConnectionState.NeedsBinding
-            }
+            private fun isChannelBound(id: String): Boolean = runtime(id)?.isBound() == true
 
             override fun list(): List<ChannelInfo> = listOf(
                 "wechat" to "WeChat",
@@ -333,8 +329,9 @@ data class MikaSettingsDeps(
             ).map { (id, label) ->
                 val rt = runtime(id)!!
                 val st = rt.state.value
-                val bound = isChannelBound(id)
-                val enabled = bound && st !is ChannelConnectionState.Off && st !is ChannelConnectionState.NeedsBinding
+                val bound = rt.isBound()
+                // The monitor can remain Off while the saved preference is already enabled.
+                val enabled = bound && rt.isEnabled()
                 val statusText = when (st) {
                     is ChannelConnectionState.Failed -> "Failed: ${com.wangzan101.mika.core.run.record.Redactor.text(st.message)}"
                     else -> st::class.simpleName ?: "Unknown"
