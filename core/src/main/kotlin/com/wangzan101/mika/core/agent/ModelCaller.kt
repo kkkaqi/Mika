@@ -368,7 +368,14 @@ internal class ModelCaller(
         // Pre-flight check: exclude any malformed non-JSON tool schemas before calling any adapter.
         recordExclusions(ToolSchemaGuard.findInvalidJsonTools(specs.filterNot { it.name in excludedTools }, tools::capabilityOf, ::isProtectedTool))
         while (true) {
-            val activeSpecs = if (excludedTools.isEmpty()) specs else specs.filterNot { it.name in excludedTools }
+            val activeSpecs = if (excludedTools.isEmpty()) specs else specs.mapNotNull { spec ->
+                when {
+                    isToolExcluded(spec.name) -> null
+                    spec.name == DO_STEPS_TOOL -> allowedBatchTools(tools.batchable(), ::isToolExcluded)
+                        .takeIf { it.isNotEmpty() }?.let { BatchRunner.spec(it) }
+                    else -> spec
+                }
+            }
             val overhead = TokenEstimate.of(systemPrompt) + activeSpecs.sumOf { TokenEstimate.of(it.name + it.description + it.parametersJsonSchema) }
             val current = ContextRecovery.ensure(history, compressor.current(history, contextTokens))
             val currentTokens = requestTokens(current, using, overhead, compressor.scale)
