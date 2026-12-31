@@ -7,8 +7,14 @@ import android.content.pm.PackageManager
 import com.wangzan101.mika.core.dictation.DictationAttemptStore
 import com.wangzan101.mika.core.dictation.DictationEngine
 import com.wangzan101.mika.core.dictation.DictationTier
+import com.wangzan101.mika.core.dictation.CleanupProvider
+import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.ListedModel
+import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.settings.KeyCipher
+import com.wangzan101.mika.settings.ProviderConfig
+import com.wangzan101.mika.settings.ProviderStore
+import com.wangzan101.mika.settings.connect
 import com.wangzan101.mika.voice.Recorder
 import com.wangzan101.mika.voice.SpeechEngineSpec
 import com.wangzan101.mika.voice.SpeechEvent
@@ -47,6 +53,15 @@ class DictationSettingsAndControllerTest {
             prefs = prefs,
             cipher = PlainCipher(),
         )
+
+    @Test
+    fun missingGoogleCleanupNeverUsesLightModel() {
+        val store = ProviderStore(tmp.newFolder(), PlainCipher())
+        val p = store.connect("Other", ProviderConfig.Kind.OpenAiResponses, "https://other.example/v1",
+            "test", listOf(ListedModel("m")))
+        assertTrue(store.use(ModelRole.Light, p.id, "m", Capabilities(true, false, 128_000, false)))
+        assertNull(DictationController.buildCleanupCaller(newDictationSettings(), store, CleanupProvider.Google))
+    }
 
     @Test
     fun dictationSettingsDefaultsMatchSpec() {

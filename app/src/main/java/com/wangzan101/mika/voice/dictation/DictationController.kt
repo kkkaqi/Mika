@@ -26,12 +26,7 @@ import com.wangzan101.mika.core.dictation.DictationLadder
 import com.wangzan101.mika.core.dictation.DictationLanguages
 import com.wangzan101.mika.core.dictation.DictationSafetyGates
 import com.wangzan101.mika.core.dictation.DictationTier
-import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.ListedModel
-import com.wangzan101.mika.core.model.Message
-import com.wangzan101.mika.core.model.ModelRole
-import com.wangzan101.mika.core.model.Part
-import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.diag.MikaLog
@@ -40,7 +35,6 @@ import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.activeApiKey
 import com.wangzan101.mika.settings.hasKey
-import com.wangzan101.mika.settings.modelFor
 import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import com.wangzan101.mika.voice.ondevice.OnDeviceEngines
 import kotlinx.coroutines.CancellationException
@@ -744,7 +738,7 @@ class DictationController(
             }
         }
 
-        private fun buildCleanupCaller(
+        internal fun buildCleanupCaller(
             settings: DictationSettings,
             providers: ProviderStore?,
             provider: CleanupProvider,
@@ -757,18 +751,7 @@ class DictationController(
             CleanupProvider.Google -> {
                 if (providers != null && findGoogleProvider(providers) != null) {
                     { system, user -> callGoogleFastCleanup(providers, system, user) }
-                } else {
-                    val light = providers?.modelFor(ModelRole.Light)
-                    if (light == null) null
-                    else { system, user ->
-                        val reply = light.complete(
-                            system = system,
-                            messages = listOf(Message(Role.User, listOf(Part.Text(user)), Author.User)),
-                            tools = emptyList(),
-                        )
-                        reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.trim()
-                    }
-                }
+                } else null // Only the selected service may receive the transcript.
             }
         }
 
