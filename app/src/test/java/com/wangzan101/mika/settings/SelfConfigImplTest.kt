@@ -359,6 +359,18 @@ class SelfConfigImplTest {
         assertNull(fx.providers.provider(fx.openAi.id))
     }
 
+    @Test fun invalidContextDoesNotResetStoredTimeout() {
+        val config = fullFixture().config
+        val key = "model.context.main"
+        assertTrue(config.apply(key, """{"readTimeoutSeconds":180}""") is SettingWriteOutcome.Applied)
+        for (value in listOf("\"abc\"", "true", "1.5", "{}", "[]")) {
+            assertTrue(config.apply(key, """{"readTimeoutSeconds":$value}""") is SettingWriteOutcome.Invalid)
+            assertTrue(config.get(key)!!.currentValue.contains("180"))
+        }
+        assertTrue(config.apply(key, """{"readTimeoutSeconds":null}""") is SettingWriteOutcome.Applied)
+        assertFalse(config.get(key)!!.currentValue.contains("180"))
+    }
+
     @Test fun apiKeysProxyAndEnvSecretsNeverLeakIntoReturnsOrAuditFile() {
         val fx = fullFixture()
         val secretKey = "sk-rotated-openai-top-secret-xyz987"

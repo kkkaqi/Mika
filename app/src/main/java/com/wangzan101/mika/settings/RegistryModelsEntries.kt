@@ -1661,6 +1661,14 @@ private fun validateModelContext(store: ProviderStore, role: ModelRole, raw: Str
     }
     val obj = parseJsonObj(t)
         ?: return SettingValidation.Invalid("Pass 'default' or JSON {\"windowTokens\": int|null, \"triggerTokens\": int|null, \"readTimeoutSeconds\": int|null}.")
+    for (key in listOf("windowTokens", "triggerTokens", "readTimeoutSeconds")) {
+        val value = obj[key] ?: continue
+        if (value === kotlinx.serialization.json.JsonNull) continue
+        if (value !is JsonPrimitive || value.isString || value.intOrNull == null) {
+            return SettingValidation.Invalid("$key must be an integer or null.")
+        }
+    }
+
     val cur = store.provider(cfg.providerId)?.contextSettings?.get(cfg.model) ?: ModelContextSettings()
     val window = if ("windowTokens" in obj) obj.intOrNull("windowTokens") else cur.windowTokens
     val trigger = if ("triggerTokens" in obj) obj.intOrNull("triggerTokens") else cur.triggerTokens
