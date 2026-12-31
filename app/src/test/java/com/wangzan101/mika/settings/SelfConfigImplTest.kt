@@ -396,6 +396,15 @@ class SelfConfigImplTest {
         assertFalse(rawAudit.contains("env-secret-value-777"))
     }
 
+    @Test fun mediaModelNamesPreserveNamespace() {
+        val config = fullFixture().config
+        val backend = com.wangzan101.mika.core.model.VideoBackends.all.first().id
+        config.apply("model.image", "OpenAI/black-forest-labs/FLUX.1-dev/openai-images")
+        assertTrue(config.get("model.image")!!.currentValue.contains("black-forest-labs/FLUX.1-dev"))
+        config.apply("model.video", "OpenAI/Wan-AI/Wan2.1-T2V-14B/$backend")
+        assertTrue(config.get("model.video")!!.currentValue.contains("Wan-AI/Wan2.1-T2V-14B"))
+    }
+
     @Test fun mcpServerLifecycleAddEditToggleTokenAndDestructiveRemove() {
         val fx = fullFixture()
         val mcpSecret = "mcp-bearer-secret-token-5555"

@@ -753,21 +753,18 @@ private fun imageModelEntry(image: ImageModelSettings, providers: ProviderStore?
         if (trimmed.equals("off", ignoreCase = true) || trimmed.equals("none", ignoreCase = true)) {
             return@SettingEntry SettingValidation.Ok("off")
         }
-        val parts = trimmed.split('/').map { it.trim() }.filter { it.isNotEmpty() }
-        if (parts.size < 2 || parts.size > 3) {
+        val parts = trimmed.split('/').map { it.trim() }
+        if (parts.size < 2 || parts.any { it.isEmpty() || '|' in it }) {
             return@SettingEntry SettingValidation.Invalid("Format: 'off' or '<provider>/<model>' or '<provider>/<model>/<protocol>'.")
         }
         val p = providers?.let { findProvider(it, parts[0]) }
         val legacy = image.service(parts[0]) ?: image.state.value.services.firstOrNull { it.name.equals(parts[0], ignoreCase = true) }
         val pid = p?.id ?: legacy?.id
             ?: return@SettingEntry SettingValidation.Invalid("Provider '${parts[0]}' not found.")
-        val protocol = if (parts.size == 3) {
-            ImageProtocol.of(parts[2].lowercase(Locale.ROOT))
-                ?: return@SettingEntry SettingValidation.Invalid("Unknown image protocol '${parts[2]}'. Allowed: ${ImageProtocol.entries.joinToString(", ") { it.wire }}.")
-        } else {
-            legacy?.protocol ?: defaultImageProtocol(p)
-        }
-        SettingValidation.Ok("$pid|${parts[1]}|${protocol.wire}", displayValue = "${p?.name ?: legacy?.name ?: pid}/${parts[1]} (${protocol.wire})")
+        val explicit = parts.last().takeIf { parts.size > 2 }?.let { ImageProtocol.of(it.lowercase(Locale.ROOT)) }
+        val protocol = explicit ?: legacy?.protocol ?: defaultImageProtocol(p)
+        val model = parts.drop(1).dropLast(if (explicit == null) 0 else 1).joinToString("/")
+        SettingValidation.Ok("$pid|$model|${protocol.wire}", displayValue = "${p?.name ?: legacy?.name ?: pid}/$model (${protocol.wire})")
     },
     write = { normalized ->
         if (normalized == "off") {
@@ -804,22 +801,19 @@ private fun videoModelEntry(video: VideoSettings, providers: ProviderStore?): Se
         if (trimmed.equals("off", ignoreCase = true) || trimmed.equals("none", ignoreCase = true)) {
             return@SettingEntry SettingValidation.Ok("off")
         }
-        val parts = trimmed.split('/').map { it.trim() }.filter { it.isNotEmpty() }
-        if (parts.size < 2 || parts.size > 3) {
+        val parts = trimmed.split('/').map { it.trim() }
+        if (parts.size < 2 || parts.any { it.isEmpty() || '|' in it }) {
             return@SettingEntry SettingValidation.Invalid("Format: 'off' or '<provider>/<model>' or '<provider>/<model>/<backend>'.")
         }
         val p = providers?.let { findProvider(it, parts[0]) }
         val legacy = video.service(parts[0]) ?: video.state.value.services.firstOrNull { it.name.equals(parts[0], ignoreCase = true) }
         val pid = p?.id ?: legacy?.id
             ?: return@SettingEntry SettingValidation.Invalid("Provider '${parts[0]}' not found.")
-        val backendId = if (parts.size == 3) {
-            VideoBackends.of(parts[2])?.id
-                ?: return@SettingEntry SettingValidation.Invalid("Unknown video backend '${parts[2]}'. Allowed: ${VideoBackends.all.joinToString(", ") { it.id }}.")
-        } else {
-            legacy?.backendId ?: p?.baseUrl?.let { VideoBackends.forBaseUrl(it)?.id }
-                ?: return@SettingEntry SettingValidation.Invalid("Specify a video backend: '<provider>/<model>/<backend>'. Allowed: ${VideoBackends.all.joinToString(", ") { it.id }}.")
-        }
-        SettingValidation.Ok("$pid|${parts[1]}|$backendId", displayValue = "${p?.name ?: legacy?.name ?: pid}/${parts[1]} ($backendId)")
+        val explicit = parts.last().takeIf { parts.size > 2 }?.let { VideoBackends.of(it)?.id }
+        val model = parts.drop(1).dropLast(if (explicit == null) 0 else 1).joinToString("/")
+        val backendId = explicit ?: legacy?.backendId ?: p?.baseUrl?.let { VideoBackends.forBaseUrl(it)?.id }
+            ?: return@SettingEntry SettingValidation.Invalid("Specify a video backend: '<provider>/<model>/<backend>'. Allowed: ${VideoBackends.all.joinToString(", ") { it.id }}.")
+        SettingValidation.Ok("$pid|$model|$backendId", displayValue = "${p?.name ?: legacy?.name ?: pid}/$model ($backendId)")
     },
     write = { normalized ->
         if (normalized == "off") {
@@ -1456,11 +1450,7 @@ private fun resolveProviderModel(store: ProviderStore, raw: String): Pair<Provid
     val t = raw.trim()
     if (t.isEmpty()) return null
     // Try explicit provider/model or provider:model
-    val sep = when {
-        '/' in t -> '/'
-        ':' in t -> ':'
-        else -> null
-    }
+    val sep = t.firstOrNull { it == '/' || it == ':' }
     if (sep != null) {
         val left = t.substringBefore(sep).trim()
         val right = t.substringAfter(sep).trim()
