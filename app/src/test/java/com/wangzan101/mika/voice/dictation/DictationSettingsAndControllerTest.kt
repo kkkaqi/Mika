@@ -37,6 +37,27 @@ class DictationSettingsAndControllerTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
+    @Test fun cancellationAfterHeadersStopsBodyRead() = runBlocking {
+        okhttp3.mockwebserver.MockWebServer().use { server ->
+            server.enqueue(okhttp3.mockwebserver.MockResponse().setBody("late")
+                .setBodyDelay(2, java.util.concurrent.TimeUnit.SECONDS))
+            val call = okhttp3.OkHttpClient().newCall(okhttp3.Request.Builder().url(server.url("/")).build())
+            val reading = CompletableDeferred<Unit>()
+            val pending = async {
+                with(DictationController) {
+                    call.awaitCancellable { response ->
+                        reading.complete(Unit)
+                        response.body?.string()
+                    }
+                }
+            }
+            withTimeout(5_000L) { reading.await() }
+            pending.cancel()
+            withTimeout(1_000L) { pending.join() }
+            assertTrue(call.isCanceled())
+        }
+    }
+
     private class PlainCipher : KeyCipher {
         override fun encrypt(plain: ByteArray): ByteArray = plain.reversedArray()
         override fun decrypt(data: ByteArray): ByteArray = data.reversedArray()

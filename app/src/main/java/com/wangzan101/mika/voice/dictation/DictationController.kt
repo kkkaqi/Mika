@@ -576,7 +576,7 @@ class DictationController(
                     .header("x-goog-api-key", apiKey)
                     .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
                     .build()
-                httpClient.newCall(request).awaitCancellable().use { resp ->
+                httpClient.newCall(request).awaitCancellable { resp ->
                     val bodyStr = resp.body?.string().orEmpty()
                     if (!resp.isSuccessful) {
                         throw IllegalStateException("Gemini STT HTTP ${resp.code}")
@@ -617,7 +617,7 @@ class DictationController(
                     .header("Authorization", "Bearer $apiKey")
                     .post(multipart)
                     .build()
-                httpClient.newCall(request).awaitCancellable().use { resp ->
+                httpClient.newCall(request).awaitCancellable { resp ->
                     val bodyStr = resp.body?.string().orEmpty()
                     if (!resp.isSuccessful) {
                         throw IllegalStateException("Groq STT HTTP ${resp.code}")
@@ -811,7 +811,7 @@ class DictationController(
                 .header("x-goog-api-key", apiKey)
                 .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
-            httpClient.newCall(request).awaitCancellable().use { resp ->
+            httpClient.newCall(request).awaitCancellable { resp ->
                 val bodyStr = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
                     throw IllegalStateException("Gemini cleanup HTTP ${resp.code}")
@@ -846,7 +846,7 @@ class DictationController(
                     .header("Authorization", "Bearer $apiKey")
                     .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
                     .build()
-                httpClient.newCall(req).awaitCancellable().use { resp ->
+                httpClient.newCall(req).awaitCancellable { resp ->
                     val bodyStr = resp.body?.string().orEmpty()
                     if (!resp.isSuccessful) throw IllegalStateException("Groq cleanup HTTP ${resp.code}")
                     val root = json.parseToJsonElement(bodyStr).jsonObject
@@ -881,7 +881,7 @@ class DictationController(
             return out.toByteArray()
         }
 
-        private suspend fun okhttp3.Call.awaitCancellable(): okhttp3.Response =
+        internal suspend fun <T> okhttp3.Call.awaitCancellable(read: (okhttp3.Response) -> T): T =
             suspendCancellableCoroutine { cont ->
                 cont.invokeOnCancellation { runCatching { cancel() } }
                 enqueue(object : okhttp3.Callback {
@@ -890,11 +890,17 @@ class DictationController(
                     }
 
                     override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                        if (cont.isActive) {
-                            cont.resume(response)
-                        } else {
-                            response.close()
+                        // Keep cancellation attached to the call until the body has been consumed.
+                        val result = try {
+                            response.use {
+                                if (!cont.isActive) return
+                                read(it)
+                            }
+                        } catch (e: Exception) {
+                            if (cont.isActive) cont.resumeWithException(e)
+                            return
                         }
+                        if (cont.isActive) cont.resume(result)
                     }
                 })
             }
