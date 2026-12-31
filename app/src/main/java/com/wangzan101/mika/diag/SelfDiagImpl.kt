@@ -193,7 +193,7 @@ data class MikaDiagDeps(
                 val sources = mutableListOf<String>()
                 val out = mutableListOf<LogEntry>()
                 val seen = HashSet<String>()
-                val cutoffMs = System.currentTimeMillis() - windowHours * 3_600_000L
+                val window = DiagLogWindow(System.currentTimeMillis(), windowHours)
 
                 fun addEntry(source: String, line: String, ts: String? = null, level: String? = null) {
                     val clean = Redactor.text(line).trim()
@@ -206,9 +206,8 @@ data class MikaDiagDeps(
                 val ring = MikaLog.recent()
                 if (ring.isNotEmpty()) {
                     sources += "mika_ring_log"
-                    ring.asReversed().forEach { raw ->
-                        val parsed = parseMikaLogLine(raw)
-                        addEntry("mika_ring_log", raw, parsed.first, parsed.second)
+                    window.entries(ring).asReversed().forEach { line ->
+                        addEntry("mika_ring_log", line.raw, line.timestamp, line.level)
                     }
                 }
 
@@ -217,9 +216,8 @@ data class MikaDiagDeps(
                     val srcName = "log_file:${file.name}"
                     sources += srcName
                     runCatching {
-                        file.readLines().takeLast(300).asReversed().forEach { raw ->
-                            val parsed = parseMikaLogLine(raw)
-                            addEntry(srcName, raw, parsed.first, parsed.second)
+                        window.entries(file.readLines()).takeLast(300).asReversed().forEach { line ->
+                            addEntry(srcName, line.raw, line.timestamp, line.level)
                         }
                     }
                 }
@@ -228,7 +226,7 @@ data class MikaDiagDeps(
                 val crashes = runCatching { CrashGuard.records(app).list() }.getOrDefault(emptyList())
                 if (crashes.isNotEmpty()) {
                     sources += "crash_records"
-                    crashes.filter { it.atMs >= cutoffMs }.forEach { entry ->
+                    crashes.filter { it.atMs in window.range }.forEach { entry ->
                         addEntry(
                             source = "crash_records",
                             line = "[${entry.kind.id}] process=${entry.process} ${entry.headline}",
@@ -250,12 +248,14 @@ data class MikaDiagDeps(
                         traceRunIds.forEach { traceRunId ->
                             val archive = app.detailedTraces.store.archive(traceRunId) ?: return@forEach
                             archive.rows()
+                                .filter { it.endedAtMs in window.range }
                                 .filter { it.status.lowercase(Locale.ROOT) !in setOf("ok", "succeeded", "completed") }
                                 .take(5)
                                 .forEach { row ->
                                     addEntry(
                                         source = "detailed_traces",
                                         line = "run=$traceRunId span=${row.name} step=${row.step ?: "?"} status=${row.status} (${row.durationMs}ms)",
+                                        ts = row.endedAtMs.toString(),
                                         level = "W",
                                     )
                                 }
@@ -300,13 +300,6 @@ data class MikaDiagDeps(
             crashLoop = CrashGuard.crashLoop,
             recentCrashes = runCatching { CrashGuard.records(app).list() }.getOrDefault(emptyList()),
         )
-
-        private fun parseMikaLogLine(line: String): Pair<String?, String?> {
-            val match = MIKA_LOG_RE.find(line) ?: return null to null
-            return match.groupValues[1] to match.groupValues[2]
-        }
-
-        private val MIKA_LOG_RE = Regex("""^(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3})\s+([WEVDI])/""")
     }
 }
 
