@@ -145,6 +145,23 @@ class DictationLadderTest {
     }
 
     @Test
+    fun androidRecognizerWithoutCallbackTimesOut() = runTest {
+        var cancelled = false
+        val engine = DictationEngine { _, _, _ ->
+            try { kotlinx.coroutines.awaitCancellation() } finally { cancelled = true }
+        }
+        val ladder = DictationLadder(mapOf(DictationTier.AndroidRecognizer to engine))
+        try {
+            ladder.transcribe(sampleAudio)
+            fail("Expected a timeout")
+        } catch (e: DictationException) {
+            assertTrue(cancelled)
+            assertTrue(e.attempts.single().timedOut)
+            assertEquals(DictationTier.AndroidRecognizer, e.attempts.single().tier)
+        }
+    }
+
+    @Test
     fun rethrowsCancellationException() = runTest {
         val ladder = DictationLadder(
             engines = mapOf(

@@ -80,8 +80,13 @@ class DictationLadder(
             val engine = engines[tier] ?: continue
             val startMs = clock()
             try {
-                val rawText = if (tier.isCloud()) {
-                    val result = withTimeoutOrNull(cloudTimeoutMs) {
+                val timeoutMs = when {
+                    tier.isCloud() -> cloudTimeoutMs
+                    tier == DictationTier.AndroidRecognizer -> RECOGNIZER_TIMEOUT_MS
+                    else -> null
+                }
+                val rawText = if (timeoutMs != null) {
+                    val result = withTimeoutOrNull(timeoutMs) {
                         engine.transcribe(audioPcm16kMono, language, onPartial)
                     }
                     if (result == null) {
@@ -167,5 +172,7 @@ class DictationLadder(
 
     companion object {
         const val DEFAULT_CLOUD_TIMEOUT_MS: Long = 4_500L
+        // Some system recognizers never report a final result or an error.
+        private const val RECOGNIZER_TIMEOUT_MS = 30_000L
     }
 }
