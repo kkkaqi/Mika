@@ -346,6 +346,14 @@ class DictationSettingsAndControllerTest {
     }
 
     @Test
+    fun googleTranscriptionOnlyHintsAnExplicitLanguage() {
+        val auto = DictationController.googleTranscriptionPrompt(null)
+        assertEquals(auto, DictationController.googleTranscriptionPrompt(" "))
+        assertTrue(auto.contains("spoken language(s)"))
+        assertTrue(DictationController.googleTranscriptionPrompt("zh-CN").contains("zh-CN"))
+    }
+
+    @Test
     fun googleAudioAndCleanupEndpointsNormalizeV1BetaPrefix() {
         assertEquals(
             "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",

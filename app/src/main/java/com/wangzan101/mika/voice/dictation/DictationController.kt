@@ -543,7 +543,13 @@ class DictationController(
                 p.kind == ProviderConfig.Kind.Gemini && store.hasKey(p.id)
             }
 
-        private fun googleSttEngine(store: ProviderStore): DictationEngine = DictationEngine { pcm, _, _ ->
+        internal fun googleTranscriptionPrompt(language: String?): String {
+            val hint = language?.trim()?.takeIf { it.isNotEmpty() }
+            val instruction = if (hint == null) "in the spoken language(s)" else "in the original language (expected language: $hint)"
+            return "Transcribe this audio verbatim $instruction. Output only the spoken text."
+        }
+
+        private fun googleSttEngine(store: ProviderStore): DictationEngine = DictationEngine { pcm, language, _ ->
             withContext(Dispatchers.IO) {
                 val provider = findGoogleProvider(store)
                     ?: throw IllegalStateException("google_not_configured")
@@ -553,7 +559,7 @@ class DictationController(
                 val url = googleGenerateContentUrl(provider.baseUrl, model)
                 val wavBytes = encodePcm16kMonoWav(pcm)
                 val audioB64 = Base64.getEncoder().encodeToString(wavBytes)
-                val prompt = "Transcribe this audio verbatim in the spoken language(s). Output only the spoken text."
+                val prompt = googleTranscriptionPrompt(language)
                 val payload = buildJsonObject {
                     put("contents", buildJsonArray {
                         add(buildJsonObject {
