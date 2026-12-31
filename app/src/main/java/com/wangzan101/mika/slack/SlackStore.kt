@@ -153,6 +153,10 @@ class SlackStore internal constructor(
         val dmCursor = if (dm && thread == null && (previous == null || slackTsAfter(ts, previous))) ts else previous
         // 拉取顶层历史时，实时回复可能先于父消息到达，等补收完才知道哪些列还要重试。
         val catchingUp = state.pendingHistoryFrom != null
+        // 先记住补收起点，再推进实时游标。顶层历史失败时，父消息可能要到重试才出现。
+        val pendingThreads = if (thread != null && catchingUp && thread !in state.pendingThreadFrom) {
+            state.pendingThreadFrom + (thread to catchUpState(account).threadOldest(thread))
+        } else state.pendingThreadFrom
         val threadSeen = if (thread != null && (catchingUp || thread in state.pendingThreadFrom)) {
             state.pendingThreadSeen + (thread to (state.pendingThreadSeen[thread].orEmpty() + ts))
         } else state.pendingThreadSeen
@@ -165,6 +169,7 @@ class SlackStore internal constructor(
                 } else state.pendingHistorySeen,
                 dmHistoryCursor = dmCursor,
                 dmThreadCursors = if (thread == null) state.dmThreadCursors else putThreadCursor(state.dmThreadCursors, thread, ts),
+                pendingThreadFrom = pendingThreads,
                 pendingThreadSeen = threadSeen,
             ),
         )
