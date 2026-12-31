@@ -261,17 +261,26 @@ internal object VendorTts {
 
     /** [saved] when the account has it, else the account's first voice. An account that lists none keeps [saved]; blank is an error. */
     private suspend fun elevenLabsAccountVoice(base: String, apiKey: String, providerHeaders: Map<String, String>, saved: String): String {
-        val request = Request.Builder().url("$base/v2/voices?page_size=100").header("xi-api-key", apiKey).build()
-            .withHeaders(providerHeaders, apiKey, authHeader = null)
-        val listed = try {
-            VendorModelLists.elevenLabsVoices(VendorHttp.jsonObject(request))
+        var first: String? = null
+        var found = false
+        val complete = try {
+            VendorModelLists.readElevenLabsVoices(base, { url ->
+                val request = Request.Builder().url(url).header("xi-api-key", apiKey).build()
+                    .withHeaders(providerHeaders, apiKey, authHeader = null)
+                VendorHttp.jsonObject(request)
+            }) { voices ->
+                if (first == null) first = voices.firstOrNull()?.first
+                found = voices.any { it.first == saved }
+                found || (saved.isBlank() && first != null)
+            }
         } catch (e: ModelError.Auth) {
             // 只开了合成权限的 Key 列不了音色,这里的 401 不等于 Key 不对
             if (saved.isNotBlank()) return saved
             throw VoiceModelError.IncompleteConfig("No voice is chosen and this ElevenLabs key cannot list voices (voices_read). Enter a voice ID, or check the key")
         }
-        val ids = listed.map { it.first }
-        return saved.takeIf { it in ids } ?: ids.firstOrNull()
+        // 达到页数上限或游标异常时仍无法确认旧音色已消失，保留原选择。
+        if (found || (!complete && saved.isNotBlank())) return saved
+        return first
             ?: saved.ifBlank { throw VoiceModelError.IncompleteConfig("This ElevenLabs account has no voices. Enter a voice ID") }
     }
 

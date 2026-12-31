@@ -101,6 +101,26 @@ class SlackStoreAndChannelTest {
         files = if (image) listOf(SlackFile("F$id", "photo.png", "image/png", 10L, "https://files.slack.com/photo.png")) else emptyList(),
     )
 
+    @Test fun incompleteHistoryRetainsPrivateTimestampsBeyondTheRollingLedger() {
+        val dir = tmp.newFolder()
+        val account = sampleAccount()
+        val store = SlackStore(dir, passthroughCipher).apply { saveAccount(account) }
+        fun event(id: String, n: Int) = SlackIncoming(dm(id, "task").copy(ts = "$n.000100"), null)
+        assertTrue(store.stage(event("first", 1000), peer, account))
+        store.acknowledge("first")
+        val from = store.beginCatchUp(account).dmCursor
+        for (n in 1002..1514) {
+            assertTrue(store.stage(event("live$n", n), peer, account))
+            store.acknowledge("live$n")
+        }
+
+        val retry = SlackStore(dir, passthroughCipher)
+        assertTrue(retry.stage(event("missed", 1001), peer, account))
+        for (n in 1002..1514) assertFalse(retry.stage(event("history$n", n), peer, account))
+        retry.completeCatchUp(account, from)
+        assertEquals("1514.000100", SlackStore(dir, passthroughCipher).catchUpCursor())
+    }
+
     @Test fun storePersistsAccountUnlockChecksAndDeduplicatesMessages() {
         val dir = tmp.newFolder()
         val store = SlackStore(dir, passthroughCipher)
@@ -680,6 +700,42 @@ class SlackStoreAndChannelTest {
                 server.takeRequest().path,
             )
             assertEquals(3, server.requestCount)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test fun liveStopDuringHistoryFailureSuppressesOnlyEarlierTasksOnRetry() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val dir = tmp.newFolder()
+            val account = sampleAccount()
+            val store = SlackStore(dir, passthroughCipher).apply { saveAccount(account) }
+            val api = SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/'))
+            val received = mutableListOf<ChannelInput>()
+            fun connect(box: SlackStore) = SlackChannel(api, box, images(false), { 1024L }, { "images failed" })
+                .also { it.start(ChannelInputSink { message -> received += message }) }
+            val channel = connect(store)
+            channel.stageIncoming(dm("first", "first").copy(ts = "1000.000100"), account)
+            channel.drainIncoming(account)
+            store.acknowledge("first")
+            received.clear()
+            server.enqueue(MockResponse().setResponseCode(503))
+            assertTrue(runCatching { channel.catchUp(account) }.isFailure)
+            channel.stageIncoming(dm("stop", "/stop").copy(ts = "1002.000100"), account)
+            channel.drainIncoming(account, replayPending = true)
+            store.acknowledge("stop")
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_OWNER","text":"next","ts":"1003.000100"},
+                {"type":"message","user":"U_OWNER","text":"/stop","ts":"1002.000100"},
+                {"type":"message","user":"U_OWNER","text":"old","ts":"1001.000100"}
+            ]}"""))
+            val retry = connect(SlackStore(dir, passthroughCipher))
+            retry.catchUp(account)
+            retry.drainIncoming(account, replayPending = true)
+            assertEquals(listOf("/stop", "next"), received.map { (it as ChannelInput.Text).text })
         } finally {
             server.shutdown()
         }

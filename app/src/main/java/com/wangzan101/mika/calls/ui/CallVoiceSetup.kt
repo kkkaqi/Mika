@@ -80,7 +80,7 @@ internal fun CallVoiceScreen(runtime: CallRuntime, onBack: () -> Unit, onOpenSer
     val context = LocalContext.current
     val voiceModels = remember { VoiceModelEnvironment.get(context) }
     val viewModel = rememberVoiceCatalogViewModel(voiceModels)
-    val snapshot by runtime.realtimeCatalog.collectAsState()
+    val snapshot by viewModel.snapshot.collectAsState()
     val providers by remember { ProviderStore.get(context) }.providers.collectAsState()
     val scope = rememberCoroutineScope()
     val failureText = stringResource(R.string.calls_action_failed)

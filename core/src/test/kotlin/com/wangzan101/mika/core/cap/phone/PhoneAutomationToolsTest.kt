@@ -179,6 +179,29 @@ class PhoneAutomationToolsTest {
         }
     }
 
+    @Test fun collectCountsFixedHeadersOnceForItemLimitsAndTruncation() = runTest {
+        suspend fun collect(pages: Int, limit: Int): JsonObject {
+            val dispatcher = toolDispatcher(FakeScreen())
+            dispatcher.ctx.sub = pagedSub(listOf(
+                listOf("固定提示", "第一条", "第二条"),
+                listOf("固定提示", "第三条", "第四条"),
+                listOf("固定提示", "第五条", "第六条"),
+            ))
+            val args = Args(PhoneCollect.def, Json.parseToJsonElement(
+                """{"direction":"down","pages":$pages,"maxItems":$limit}""").jsonObject)
+            return PhoneCollect.execute(args, dispatcher.ctx).content
+        }
+        val full = collect(3, 6)
+        assertEquals(JsonPrimitive(3), full["pagesInspected"])
+        assertEquals(JsonPrimitive(6), full["items"])
+        assertTrue(full["text"]!!.jsonPrimitive.content.contains("第五条"))
+        assertEquals(JsonPrimitive(true), full["truncated"])
+        val exact = collect(2, 5)
+        assertEquals(JsonPrimitive(5), exact["items"])
+        assertEquals(JsonPrimitive(false), exact["truncated"])
+        assertEquals(JsonPrimitive("page_limit"), collect(2, 6)["stoppedBecause"])
+    }
+
     @Test fun collectExplainsPageLimitWhenLastPageStillHadNewRows() = runTest {
         val dispatcher = toolDispatcher(FakeScreen())
         dispatcher.ctx.sub = pagedSub(listOf(listOf("甲", "乙"), listOf("乙", "丙")))
@@ -312,11 +335,11 @@ class PhoneAutomationToolsTest {
     /** 同名的两个输入框:先前打字成功过的 resourceId 只对上一个 → 打到那个;没打过字照旧 ambiguous_target。 */
     @Test fun runTypesIntoTheFieldTypedBeforeWhenNamesCollide() = runTest {
         fun dispatcherWith(typed: Set<String>, typedInto: MutableList<String>) = toolDispatcher(FakeScreen()).also { d ->
-            d.ctx.typedResourceIds += typed
+            d.ctx.typedResourceIds += typed.map { "mail" to it }
             d.ctx.sub = SubActions { call ->
                 when (call.name) {
                     "phone_query" -> ToolExecution(buildJsonObject {
-                        put("ok", true); put("snapshotId", "p1")
+                        put("ok", true); put("snapshotId", "p1"); put("currentApp", "mail")
                         put("matches", JsonArray(listOf("@e1" to "id/search_edit", "@e2" to "id/search_placeholder").map { (ref, id) ->
                             buildJsonObject { put("ref", ref); put("name", "搜索邮件"); put("editable", true); put("resourceId", id) }
                         }))
@@ -339,6 +362,33 @@ class PhoneAutomationToolsTest {
         val ambiguous = PhoneRun.execute(Args(PhoneRun.def, json), dispatcherWith(emptySet(), untouched).ctx).content
         assertEquals("ambiguous_target", ambiguous["reason"]!!.jsonPrimitive.content)
         assertTrue(untouched.isEmpty())
+    }
+
+    @Test fun typedHistoryCannotChooseBetweenDifferentNamesOrApps() = runTest {
+        suspend fun attempt(selector: String, names: List<String>, app: String = "mail") {
+            val d = toolDispatcher(FakeScreen())
+            d.ctx.typedResourceIds += "mail" to "id/old"
+            val calls = mutableListOf<String>()
+            d.ctx.sub = SubActions { call ->
+                calls += call.name
+                ToolExecution(buildJsonObject {
+                    put("ok", true); put("snapshotId", "p1"); put("currentApp", app)
+                    put("matches", JsonArray(names.mapIndexed { index, name ->
+                        buildJsonObject {
+                            put("ref", "@e$index"); put("name", name); put("editable", true)
+                            put("resourceId", if (index == 0) "id/old" else "id/new")
+                        }
+                    }))
+                })
+            }
+            val json = Json.parseToJsonElement("""{"commands":[{"op":"clear",$selector}]}""").jsonObject
+            val result = PhoneRun.execute(Args(PhoneRun.def, json), d.ctx).content
+            assertTrue("phone_clear_text" !in calls)
+            assertEquals("ambiguous_target", result["reason"]?.jsonPrimitive?.content)
+        }
+        attempt(""""targetText":"地址"""", listOf("旧地址", "新地址"))
+        attempt(""""role":"EditText"""", listOf("旧地址", "新地址"))
+        attempt(""""targetText":"地址"""", listOf("地址", "地址"), "contacts")
     }
 
     @Test fun runTapsDirectRefWithoutQuery() = runTest {

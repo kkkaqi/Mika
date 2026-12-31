@@ -292,6 +292,11 @@ class SlackChannel(
             store.discard(incoming, account)
             return
         }
+        // 历史接口失败时实时停止指令可能已经送达，重连补回的旧任务不能再启动。
+        if (peer.group == null && store.alreadyStopped(message.ts)) {
+            store.discard(incoming, account)
+            return
+        }
         val inbound = InboundMessage(
             message.eventId, peer, text,
             ownImages = message.files.any { it.isImage() },

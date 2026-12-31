@@ -190,9 +190,14 @@ internal object PhoneRun : PhoneTool {
         }
         // 同名的输入框有多个(例如搜索页里真正的搜索框和背后同名的占位框):这次任务先前用 phone_type_text 打字成功过的那个 resourceId
         // 恰好只对上一个就用它;对不上照旧 ambiguous_target
-        if (editable && candidates.size > 1 && ctx.typedResourceIds.isNotEmpty()) {
+        val app = (query.content["currentApp"] as? JsonPrimitive)?.contentOrNull
+        if (editable && exact.isNotEmpty() && candidates.size > 1 && !app.isNullOrBlank() &&
+            candidates.all { it["editable"] == JsonPrimitive(true) } && ctx.typedResourceIds.isNotEmpty()) {
             val typed = candidates.distinctBy { (it[refKey] ?: it["ref"]).toString() }
-                .filter { (it["resourceId"] as? JsonPrimitive)?.contentOrNull in ctx.typedResourceIds }
+                .filter { field ->
+                    val resourceId = (field["resourceId"] as? JsonPrimitive)?.contentOrNull
+                    resourceId != null && (app to resourceId) in ctx.typedResourceIds
+                }
             if (typed.size == 1) return Target(((typed.single()[refKey] ?: typed.single()["ref"]) as JsonPrimitive).content, sid, typedField = true)
         }
         if (candidates.size != 1) return Target(error = if (candidates.isEmpty()) "target_not_found" else "ambiguous_target")

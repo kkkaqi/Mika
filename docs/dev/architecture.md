@@ -215,12 +215,12 @@ token 被拒(401/404,`ChannelFailure.CredentialRejected`)时和微信凭证失�
 `DiscordChannel`(`app/discord/`,协议客户端在 `core/cap/discord/`)是第四渠道,形态同 Telegram:用户自建的 Discord Bot,默认只收绑定主人在私信里发的文字和图片,服务器频道里 @ 它的消息要群聊开关打开才收(见下文「群聊 @」);配对时用户在私信里给 bot 发一次性 `!pair` 配对码。
 它不轮询,而是连 Gateway WebSocket,默认只申请 `DIRECT_MESSAGES` intent:私信正文不受 Message Content 特权 intent 限制,用户不必去开发者后台打开它;群聊开关打开后连网关时再加申请服务器消息的 intent(DiscordGateway 的 INTENT_GUILD_MESSAGES)。
 服务端要求重连或会话结束时带续接信息重连(配对等待也一样,不会因会话结束卡住);token 被拒(REST 401、Gateway 4004)同 Telegram 处理。
-每次连上后补收离线期间漏掉的主人私信(`DiscordChannel.catchUp`):从收过的消息里编号最大的那条之后取私信历史(`after=`),一次最多 100 条、从紧挨着那条之后开始给(数组从新到旧),给满一页时用这一页最新那条接着 `after=` 往后翻,取完按从旧到新走和实时消息同一个 `handleIncoming`,按消息编号去重;刚配对还没收过消息时不补。
+每次连上后补收离线期间漏掉的主人私信(`DiscordChannel.catchUp`):从收过的消息里编号最大的那条之后取私信历史(`after=`;上一次补收没补完时从那次记下的起点重试,期间的实时私信只推进已收到的最大编号、不动这个起点,补完才清掉),一次最多 100 条、从紧挨着那条之后开始给(数组从新到旧),给满一页时用这一页最新那条接着 `after=` 往后翻,取完按从旧到新走和实时消息同一个 `handleIncoming`,按消息编号去重;刚配对还没收过消息时不补。
 REST 和长连接都经 `NetProxy` 走用户的代理设置。
 
 `SlackChannel`(`app/slack/`,协议客户端在 `core/cap/slack/`)是第五渠道,形态同 Discord:用户按应用里给的清单自建 Slack 应用,默认只收绑定主人在和应用的私信里发的文字和图片,频道里 @ 它的消息(`app_mention`)要群聊开关打开才收(见下文「群聊 @」);配对同样是在私信里发一次性 `!pair` 配对码(配对码和指令各渠道共用 `core/run/ChannelPairing.kt`)。
 它走 Socket Mode(应用级 token 调 `apps.connections.open` 拿 WebSocket 地址),不需要公网服务器;清单申请的权限是私信用得到的(`im:history` 收私信、`chat:write` 回消息、`files:read`/`files:write` 收发图片)加上频道里收 @ 的 `app_mentions:read`,订阅 `message.im` 和 `app_mention`,并打开 App Home 的 Messages 标签让用户能私信应用。
-每次连上后的第一轮收件先补收离线期间的主人私信(`SlackChannel.catchUp`):从收过的最大顶层 ts 之后取 `conversations.history`(`oldest=`),一次最多 100 条、从新到旧,还有更多(`has_more`)时把这一页最旧那条的 ts 当 `latest` 接着往前翻;对这批顶层消息(含机器人追问)里已有回复的消息列,以及当前未结束追问或最近活跃私信所在的消息列,再用 `conversations.replies`(`im:history`,单次上限 16 个消息列,跨页走 `next_cursor`)按列游标补齐回复,与顶层私信合并按 ts 去重并从旧到新走和实时事件同一个 `stageIncoming`。
+每次连上后的第一轮收件先补收离线期间的主人私信(`SlackChannel.catchUp`):从收过的最大顶层 ts 之后取 `conversations.history`(`oldest=`;上一次补收没补完时从那次记下的起点重试,期间的实时私信只推进已收到的最大 ts、不动这个起点,补完才清掉),一次最多 100 条、从新到旧,还有更多(`has_more`)时把这一页最旧那条的 ts 当 `latest` 接着往前翻;对这批顶层消息(含机器人追问)里已有回复的消息列,以及当前未结束追问或最近活跃私信所在的消息列,再用 `conversations.replies`(`im:history`,单次上限 16 个消息列,跨页走 `next_cursor`)按列游标补齐回复,与顶层私信合并按 ts 去重并从旧到新走和实时事件同一个 `stageIncoming`。
 Slack 下发 `disconnect` 或正常关闭时马上重连(配对等待也一样);token 被拒(`invalid_auth`、`token_revoked` 等)同 Discord 处理;Socket Mode 被关显示为连接失败并提示去打开,打开后退避重试自己连上。
 REST 和长连接都经 `NetProxy`。
 
