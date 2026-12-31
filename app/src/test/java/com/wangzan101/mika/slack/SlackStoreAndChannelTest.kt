@@ -509,6 +509,36 @@ class SlackStoreAndChannelTest {
         }
     }
 
+    @Test fun unfinishedThreadKeepsLiveRepliesAfterTopLevelHistoryCompletes() {
+        val dir = tmp.newFolder()
+        val account = sampleAccount()
+        val store = SlackStore(dir, passthroughCipher).apply { saveAccount(account) }
+        val parent = "1000.000100"
+        fun event(id: String, n: Int, thread: String? = null) = SlackIncoming(dm(id, "task", thread).copy(ts = "$n.000100"), null)
+        assertTrue(store.stage(event("first", 1000), peer, account))
+        store.acknowledge("first")
+        val from = store.beginCatchUp(account).dmCursor
+        // 第一条实时回复先于父消息被补到，之后只有这一列补收失败。
+        assertTrue(store.stage(event("early", 1002, parent), peer, account))
+        store.acknowledge("early")
+        store.beginThreadCatchUp(account, parent, parent)
+        store.completeCatchUp(account, from)
+        for (n in 1003..1515) {
+            assertTrue(store.stage(event("live$n", n, parent), peer, account))
+            store.acknowledge("live$n")
+        }
+        val retry = SlackStore(dir, passthroughCipher)
+        val retryState = retry.beginCatchUp(account)
+        assertEquals(parent, retryState.threadOldest(parent))
+        assertTrue(retry.stage(event("missed", 1001, parent), peer, account))
+        assertFalse(retry.stage(event("hist1", 1002, parent), peer, account))
+        assertFalse(retry.stage(event("hist2", 1003, parent), peer, account))
+        retry.completeThreadCatchUp(account, mapOf(parent to parent))
+        retry.completeCatchUp(account, retryState.dmCursor)
+        assertTrue(SlackStore(dir, passthroughCipher).catchUpState().pendingThreads.isEmpty())
+        assertTrue("completed window releases old timestamps", retry.stage(event("old", 1002, parent), peer, account))
+    }
+
     @Test fun failedThreadCatchUpSurvivesLiveRepliesAndAChangeOfLastThread() = runTest {
         for (failHistory in listOf(false, true)) {
             val server = MockWebServer()
