@@ -62,6 +62,8 @@ class CalendarDataDeviceTest {
             put(Events.EVENT_TIMEZONE, ZoneId.systemDefault().id)
         }
         assertEquals("recurring_event", save(id, "start" to "2027-01-07T16:00")["error"]?.jsonPrimitive?.content)
+        assertEquals("recurring_event", save(id, "all_day" to "true")["error"]?.jsonPrimitive?.content)
+        assertEquals("true", save(id, "all_day" to "false")["ok"]?.jsonPrimitive?.content)
         assertEquals(listOf(at("2026-12-31T15:00"), 0L, 0L), stored(id))
         assertEquals("true", save(id, "title" to "$ACCOUNT renamed")["ok"]?.jsonPrimitive?.content)
     }

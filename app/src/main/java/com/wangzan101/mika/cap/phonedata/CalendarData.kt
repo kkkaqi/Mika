@@ -99,10 +99,11 @@ internal class CalendarData(private val context: Context) {
         val before = id?.let(::event)
         if (id != null && before == null) return failResult("not_found", "No event with id $id.")
         val allDay = f.s("all_day")?.toBooleanStrictOrNull()
+            ?.takeUnless { it == before?.s("all_day")?.toBooleanStrictOrNull() }
         val start = parseTime(f.s("start"))
         val end = parseTime(f.s("end"))
         // 查到的某一次和整个系列是同一个 id:改时间会把每一次都挪走,不替用户做这个决定
-        if (id != null && (start != null || end != null) && repeats(id.toLong())) return failResult("recurring_event",
+        if (id != null && (start != null || end != null || allDay != null) && repeats(id.toLong())) return failResult("recurring_event",
             "This is a repeating event: its id stands for the whole series, so a new time would move every occurrence. Nothing was changed. Change the time in the calendar app, where one occurrence or the series can be chosen.")
         val values = ContentValues().apply {
             f.s("title")?.let { put(CalendarContract.Events.TITLE, it) }
