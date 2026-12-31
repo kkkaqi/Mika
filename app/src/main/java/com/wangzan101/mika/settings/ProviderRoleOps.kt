@@ -299,3 +299,15 @@ fun ProviderStore.setVisionGroundingVerified(verified: Boolean) {
         writeConfig()
     }
 }
+
+/** Replace a validated chain in one write, without clearing the previous slots first. */
+internal fun ProviderStore.replaceFallbacks(role: ModelRole, ids: List<String>) = synchronized(this) {
+    require(ids.size <= MAX_FALLBACKS && ids.distinct().size == ids.size)
+    require(ids.all { configById(it)?.canUseForChat() == true })
+    require(_roles.value.resolve(role) !in ids) { "A model cannot be its own fallback." }
+    if (_roles.value.fallbacks(role) != ids) {
+        _roles.value = _roles.value.withFallbacks(role, ids)
+        prune()
+        writeConfig()
+    }
+}

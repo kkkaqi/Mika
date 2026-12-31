@@ -303,6 +303,17 @@ class SelfConfigImplTest {
         val isSandboxReset: () -> Boolean,
     )
 
+    @Test fun invalidLightFallbackKeepsExistingChain() {
+        val fx = fullFixture()
+        fx.config.apply("model.light", "Gemini/gemini-2.5-pro")
+        val key = "model.fallbacks.light"
+        fx.config.apply(key, "OpenAI/gpt-4o-mini")
+        val before = fx.providers.roles.value.fallbacks(ModelRole.Light)
+        assertEquals(1, before.size)
+        assertTrue(fx.config.apply(key, "Gemini/gemini-2.5-pro") is SettingWriteOutcome.Invalid)
+        assertEquals(before, fx.providers.roles.value.fallbacks(ModelRole.Light))
+    }
+
     @Test fun everyRegisteredSettingIsReadableAndNeverLeaksSecrets() {
         val fx = fullFixture()
         val all = fx.config.list()

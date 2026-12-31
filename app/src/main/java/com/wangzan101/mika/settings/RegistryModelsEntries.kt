@@ -1601,8 +1601,12 @@ private fun validateFallbacksInput(store: ProviderStore, role: ModelRole, raw: S
             ?: return SettingValidation.Invalid("Could not resolve fallback model '$item'. Use '<provider>/<model>'.")
         val exact = pair.first.models.orEmpty().firstOrNull { it.id.equals(pair.second, ignoreCase = true) }?.id ?: pair.second
         validateModelForProvider(store, pair.first, exact)?.let { return SettingValidation.Invalid(it) }
-        if (role == ModelRole.Main && store.isMainModel(pair.first.id, exact)) {
-            return SettingValidation.Invalid("'${pair.first.name}/$exact' is already the active main model and cannot be a main fallback.")
+        val active = store.configFor(role)
+        if (active?.providerId == pair.first.id && active.model == exact) {
+            return SettingValidation.Invalid("A model cannot be its own fallback.")
+        }
+        if (resolved.any { it.first.id == pair.first.id && it.second == exact }) {
+            return SettingValidation.Invalid("Duplicate fallback model.")
         }
         resolved += pair.first to exact
     }
@@ -1610,28 +1614,17 @@ private fun validateFallbacksInput(store: ProviderStore, role: ModelRole, raw: S
     return SettingValidation.Ok(encoded, displayValue = resolved.joinToString(", ") { "${it.first.name}/${it.second}" })
 }
 
-private fun applyFallbacks(store: ProviderStore, role: ModelRole, normalized: String): SettingActionResult {
-    // Clear existing slots from end to start
-    repeat(MAX_FALLBACKS) {
-        if (store.roles.value.fallbacks(role).isNotEmpty()) {
-            store.setFallback(role, store.roles.value.fallbacks(role).lastIndex, null)
-        }
+private fun applyFallbacks(store: ProviderStore, role: ModelRole, normalized: String): SettingActionResult = synchronized(store) {
+    val entries = if (normalized == "clear") emptyList() else normalized.split(';')
+    val ids = entries.map { entry ->
+        val pid = entry.substringBefore('|')
+        val model = entry.substringAfter('|')
+        val p = store.provider(pid) ?: throw IllegalArgumentException("Provider '$pid' not found.")
+        ensureConfigId(store, p, model, capabilitiesFor(store, p, model, role))
+            ?: throw IllegalArgumentException("Could not create config for '${p.name}/$model'.")
     }
-    if (normalized != "clear") {
-        val pairs = normalized.split(';').filter { it.isNotBlank() }
-        pairs.forEachIndexed { idx, entry ->
-            val pid = entry.substringBefore('|')
-            val model = entry.substringAfter('|')
-            val p = store.provider(pid) ?: throw IllegalArgumentException("Provider '$pid' not found.")
-            val caps = capabilitiesFor(store, p, model, role)
-            val cfgId = ensureConfigId(store, p, model, caps)
-                ?: throw IllegalArgumentException("Could not create config for '${p.name}/$model'.")
-            if (!store.setFallback(role, idx, cfgId)) {
-                throw IllegalArgumentException("Could not set fallback slot $idx to '${p.name}/$model'.")
-            }
-        }
-    }
-    return SettingActionResult(newDisplay = describeFallbacks(store, role))
+    store.replaceFallbacks(role, ids)
+    SettingActionResult(newDisplay = describeFallbacks(store, role))
 }
 
 private fun ensureConfigId(store: ProviderStore, p: Provider, model: String, caps: Capabilities): String? {
