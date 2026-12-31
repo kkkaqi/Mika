@@ -4,6 +4,12 @@ import android.content.SharedPreferences
 import com.wangzan101.mika.calls.CallSettings
 import com.wangzan101.mika.channel.ChannelGroupPolicy
 import com.wangzan101.mika.core.model.Capabilities
+import com.wangzan101.mika.core.model.ChatModel
+import com.wangzan101.mika.core.model.Message
+import com.wangzan101.mika.core.model.ModelReply
+import com.wangzan101.mika.core.model.Part
+import com.wangzan101.mika.core.model.StopReason
+import com.wangzan101.mika.core.model.ToolSpec
 import com.wangzan101.mika.core.model.ListedModel
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.run.Attendance
@@ -39,12 +45,21 @@ class SelfConfigImplTest {
 
     private fun fullFixture(
         supportedDevBuild: Boolean = true,
+        toolCalls: Boolean = true,
     ): Fixture {
         val dir = tmp.newFolder()
         val cipher = PlainCipher()
         val prefs = MemPrefs()
         val flags = FeatureFlags(prefs)
-        val providers = ProviderStore(File(dir, "providers"), cipher)
+        val providers = ProviderStore(File(dir, "providers"), cipher, modelFactory = { cfg, _, _, _ ->
+            object : ChatModel {
+                override val name = cfg.model
+                override val capabilities = cfg.capabilities
+                override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
+                    if (toolCalls) ModelReply(listOf(Part.ToolCall("c1", "get_time", "{}")), StopReason.ToolUse, null)
+                    else ModelReply(listOf(Part.Text("hi")), StopReason.EndTurn, null)
+            }
+        })
         val openAi = providers.connect(
             name = "OpenAI",
             kind = ProviderConfig.Kind.OpenAiResponses,
@@ -324,6 +339,13 @@ class SelfConfigImplTest {
         assertTrue(ids.none { it.contains("signing", ignoreCase = true) })
         assertTrue(ids.none { it.contains("update_source", ignoreCase = true) })
         assertTrue(ids.none { it.contains("pricing", ignoreCase = true) })
+    }
+
+    @Test fun mainModelRejectsTextOnlyReply() {
+        val fx = fullFixture(toolCalls = false)
+        val before = fx.providers.configFor(ModelRole.Main)
+        fx.config.apply("model.main", "Gemini/gemini-2.5-pro")
+        assertEquals(before, fx.providers.configFor(ModelRole.Main))
     }
 
     @Test fun openAiAndGeminiModelsReasoningAndProviderLifecycleWorkEndToEnd() {

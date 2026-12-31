@@ -1551,6 +1551,19 @@ private fun applyRoleModel(store: ProviderStore, role: ModelRole, normalized: St
             val model = body.substringAfter('|')
             val p = store.provider(pid) ?: throw IllegalArgumentException("Provider '$pid' not found.")
             val caps = capabilitiesFor(store, p, model, role)
+            if (role == ModelRole.Main && !store.isMainModel(pid, model)) {
+                val result = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+                    kotlinx.coroutines.withTimeoutOrNull(30_000L) {
+                        store.probe(
+                            p.kind, p.baseUrl, store.providerKeys(pid).firstOrNull(), p.sessionHeader,
+                            model, p.models?.firstOrNull { it.id == model }?.endpoint, caps, providerId = pid,
+                        )
+                    }
+                }
+                require(result == ProbeResult.ToolCalled) { "Main model tool call verification failed." }
+                require(store.provider(pid) == p) { "Provider changed during verification. Please retry." }
+                store.markVerified(pid, model)
+            }
             if (!store.use(role, p.id, model, caps)) {
                 throw IllegalArgumentException("Failed to assign '${p.name}/$model' to ${role.name.lowercase(Locale.ROOT)} role.")
             }
