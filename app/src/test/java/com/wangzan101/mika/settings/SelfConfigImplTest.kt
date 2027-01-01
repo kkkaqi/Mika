@@ -314,6 +314,48 @@ class SelfConfigImplTest {
         assertEquals(before, fx.providers.roles.value.fallbacks(ModelRole.Light))
     }
 
+    @Test fun emptyArrayClearsFallbacksAndInvalidInputDoesNot() {
+        val fx = fullFixture()
+        val key = "model.fallbacks.light"
+        assertTrue(fx.config.apply(key, "Gemini/gemini-2.5-pro") is SettingWriteOutcome.Applied)
+        val before = fx.providers.roles.value
+        for (value in listOf("[null]", "[1]", "[{}]", "[", ",", "OpenAI/gpt-4o-mini,OpenAI/gpt-4o-mini")) {
+            assertTrue(value, fx.config.apply(key, value) is SettingWriteOutcome.Invalid)
+            assertEquals(before, fx.providers.roles.value)
+        }
+        assertTrue(fx.config.apply(key, "[ ]") is SettingWriteOutcome.Applied)
+        assertTrue(fx.providers.roles.value.fallbacks(ModelRole.Light).isEmpty())
+    }
+
+    @Test fun replacingTheChainPreservesOrderAndModelPunctuation() {
+        val fx = fullFixture()
+        val model = "vendor/name;v2|large"
+        val custom = fx.providers.connect("Custom", ProviderConfig.Kind.OpenAiResponses,
+            "https://custom.example/v1", "test", listOf(ListedModel(model)))
+        val key = "model.fallbacks.main"
+        val list = """["Gemini/gemini-2.5-pro", "Custom/$model"]"""
+        assertTrue(fx.config.apply(key, list) is SettingWriteOutcome.Applied)
+        val chain = fx.providers.roles.value.fallbacks(ModelRole.Main).map { fx.providers.configById(it)!! }
+        assertEquals(listOf("gemini-2.5-pro", model), chain.map { it.model })
+        assertEquals(custom.id, chain.last().providerId)
+        assertTrue(fx.config.apply(key, "none") is SettingWriteOutcome.Applied)
+        assertTrue(fx.providers.roles.value.fallbacks(ModelRole.Main).isEmpty())
+        assertNotNull(fx.providers.configFor(ModelRole.Main))
+    }
+
+    @Test fun failedFallbackSaveKeepsRolesAndConfigsIntact() {
+        val fx = fullFixture()
+        val key = "model.fallbacks.main"
+        assertTrue(fx.config.apply(key, "Gemini/gemini-2.5-pro") is SettingWriteOutcome.Applied)
+        val roles = fx.providers.roles.value
+        val configs = fx.providers.configs.value
+        val file = fx.providers.configFile
+        check(file.delete() && file.mkdir())
+        assertTrue(fx.config.apply(key, "OpenAI/gpt-4o-mini") is SettingWriteOutcome.Blocked)
+        assertEquals(roles, fx.providers.roles.value)
+        assertEquals(configs, fx.providers.configs.value)
+    }
+
     @Test fun everyRegisteredSettingIsReadableAndNeverLeaksSecrets() {
         val fx = fullFixture()
         val all = fx.config.list()
