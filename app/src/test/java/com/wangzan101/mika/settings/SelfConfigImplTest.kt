@@ -47,9 +47,48 @@ class SelfConfigImplTest {
         val second = add("火山引擎", "https://b.example/v1")
         fx.config.apply("providers.remove", "通义", confirmed = true)
         assertNotNull(fx.providers.provider(first.id))
-        fx.config.apply("providers.remove", "火山", confirmed = true)
+        assertTrue(fx.config.apply("providers.remove", "火山") is SettingWriteOutcome.Invalid)
+        assertNotNull(fx.providers.provider(second.id))
+        fx.config.apply("providers.remove", "火山引擎", confirmed = true)
         assertNull(fx.providers.provider(second.id))
         assertNotNull(fx.providers.provider(first.id))
+    }
+
+    @Test fun destructiveProviderActionsNeverGuessFromSlugsKindsOrSubstrings() {
+        val fx = fullFixture()
+        val saved = fx.providers.connect(
+            name = "甲AI", kind = ProviderConfig.Kind.ChatGpt, baseUrl = "https://a.example/v1",
+            apiKey = null, models = listOf(ListedModel("m")), nickname = "私人账号",
+        )
+        for (action in listOf("providers.remove", "providers.sign_out")) {
+            for (ref in listOf("乙AI", "甲", "AI", "ChatGpt", "私人")) {
+                assertTrue("$action $ref", fx.config.apply(action, ref) is SettingWriteOutcome.Invalid)
+            }
+            assertTrue(fx.config.apply(action, "私人账号") is SettingWriteOutcome.ConfirmationRequired)
+            assertTrue(fx.config.apply(action, saved.id) is SettingWriteOutcome.ConfirmationRequired)
+        }
+        assertNotNull(fx.providers.provider(saved.id))
+    }
+
+    @Test fun ambiguousFullNameOrNicknameNeedsAnId() {
+        val fx = fullFixture()
+        fx.providers.connect("Second", ProviderConfig.Kind.Gemini, "https://other.example/v1",
+            "test", listOf(ListedModel("m")), nickname = "OpenAI")
+        assertTrue(fx.config.apply("providers.remove", "openai") is SettingWriteOutcome.Invalid)
+        assertTrue(fx.config.apply("providers.remove", fx.openAi.id) is SettingWriteOutcome.ConfirmationRequired)
+    }
+
+    @Test fun nonUniqueAndLossyKeyAliasesCannotTargetAnotherProvider() {
+        val fx = fullFixture()
+        fun add(name: String, host: String) = fx.providers.connect(
+            name, ProviderConfig.Kind.OpenAiResponses, "https://$host.example/v1", "test", emptyList(),
+        )
+        val mixed = add("甲AI", "a")
+        add("中文", "b")
+        add("OpenAI!", "c")
+        for (key in listOf("api_key.ai", "key.", "api_key.openai")) assertNull(fx.config.get(key))
+        assertNotNull(fx.config.get("provider.${mixed.id}.key"))
+        assertNotNull(fx.config.get("api_key.gemini"))
     }
 
     private fun fullFixture(

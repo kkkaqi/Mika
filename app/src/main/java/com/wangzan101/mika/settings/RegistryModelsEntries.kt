@@ -348,7 +348,7 @@ private fun providerAndRoleEntries(store: ProviderStore): List<SettingEntry> = b
                 id = "providers.remove",
                 name = "Remove AI provider",
                 category = "models",
-                description = "Permanently remove a connected provider, its API key/service account, custom headers, and model assignments. Pass provider ID or name.",
+                description = "Permanently remove a connected provider, its API key/service account, custom headers, and model assignments. Pass a provider ID or unique full name or nickname.",
                 type = SettingType.Action,
                 sensitivity = SettingSensitivity.Destructive,
                 effect = SettingEffect.Immediate,
@@ -357,8 +357,8 @@ private fun providerAndRoleEntries(store: ProviderStore): List<SettingEntry> = b
             read = { store.providers.value.joinToString(", ") { "${it.name} (${it.id})" }.ifBlank { "none" } },
             choicesProvider = { store.providers.value.map { it.id } },
             validate = { _, raw ->
-                val p = findProvider(store, raw)
-                    ?: return@SettingEntry SettingValidation.Invalid("Provider '${raw.trim()}' not found. Connected providers: ${store.providers.value.joinToString(", ") { "${it.name} (${it.id})" }.ifBlank { "none" }}.")
+                val p = findProvider(store, raw, exactOnly = true)
+                    ?: return@SettingEntry SettingValidation.Invalid("No unique exact provider match for '${raw.trim()}'. Use the provider ID. Connected providers: ${store.providers.value.joinToString(", ") { "${it.name} (${it.id})" }.ifBlank { "none" }}.")
                 SettingValidation.Ok(p.id, displayValue = "remove ${p.name} (${p.id})")
             },
             confirmationSummary = { _, pid ->
@@ -384,7 +384,7 @@ private fun providerAndRoleEntries(store: ProviderStore): List<SettingEntry> = b
                     id = "providers.sign_out",
                     name = "Sign out account provider",
                     category = "credentials",
-                    description = "Sign out an OAuth/account-signed-in provider (ChatGPT, xAI, OpenRouter OAuth) and clear its stored session.",
+                    description = "Sign out an OAuth/account-signed-in provider (ChatGPT, xAI, OpenRouter OAuth) and clear its stored session. Pass a provider ID or unique full name or nickname.",
                     type = SettingType.Action,
                     sensitivity = SettingSensitivity.Destructive,
                     effect = SettingEffect.Immediate,
@@ -392,8 +392,8 @@ private fun providerAndRoleEntries(store: ProviderStore): List<SettingEntry> = b
                 read = { oauthProviders.joinToString(", ") { "${it.name} (${it.id})" } },
                 choicesProvider = { oauthProviders.map { it.id } },
                 validate = { _, raw ->
-                    val p = findProvider(store, raw)
-                        ?: return@SettingEntry SettingValidation.Invalid("Provider '${raw.trim()}' not found.")
+                    val p = findProvider(store, raw, exactOnly = true)
+                        ?: return@SettingEntry SettingValidation.Invalid("No unique exact provider match for '${raw.trim()}'. Use the provider ID.")
                     if (!p.isAccountSignIn()) {
                         return@SettingEntry SettingValidation.Invalid("Provider '${p.name}' does not use account sign-in; use providers.remove or provider.${p.id}.key instead.")
                     }
@@ -418,9 +418,15 @@ private fun providerAndRoleEntries(store: ProviderStore): List<SettingEntry> = b
     }
 
     // 11. Per-provider dynamic entries (API key, key pool add, nickname, baseUrl, headers)
-    for (p in store.providers.value) {
+    val connected = store.providers.value
+    val slugCounts = connected.groupingBy { slugOf(it.name) }.eachCount()
+    for (p in connected) {
         val displayLabel = p.nickname?.takeIf { it.isNotBlank() }?.let { "${p.name} ($it)" } ?: p.name
         val slug = slugOf(p.name)
+        // Ambiguous aliases must never select the first key in registry order.
+        val keyAliases = if (slug.isNotEmpty() && p.name.all { it.code < 128 } && slugCounts[slug] == 1) {
+            listOf("api_key.$slug", "key.$slug")
+        } else emptyList()
 
         // API key entry
         if (p.isAccountSignIn()) {
@@ -435,7 +441,7 @@ private fun providerAndRoleEntries(store: ProviderStore): List<SettingEntry> = b
                         sensitivity = SettingSensitivity.ReadOnly,
                         effect = SettingEffect.ReadOnly,
                         readOnlyReason = "OAuth account sign-in requires an interactive browser flow in Settings > Models. To sign out, use providers.sign_out.",
-                        aliases = listOf("api_key.$slug", "key.$slug"),
+                        aliases = keyAliases,
                     ),
                     read = { if (store.hasKey(p.id)) "signed in (session active)" else "not signed in" },
                 ),
@@ -451,7 +457,7 @@ private fun providerAndRoleEntries(store: ProviderStore): List<SettingEntry> = b
                         type = SettingType.Secret,
                         sensitivity = SettingSensitivity.Sensitive,
                         effect = SettingEffect.Immediate,
-                        aliases = listOf("api_key.${p.id}", "api_key.$slug", "key.$slug"),
+                        aliases = listOf("api_key.${p.id}") + keyAliases,
                     ),
                     read = { describeProviderKeyStatus(store, p) },
                     effectiveSensitivity = { _, normalized ->
@@ -1440,19 +1446,19 @@ private fun reasoningChoicesFor(store: ProviderStore, role: ModelRole): List<Str
     return if (levels.isEmpty()) listOf("default") else levels + "default"
 }
 
-private fun findProvider(store: ProviderStore, ref: String): Provider? {
+private fun findProvider(store: ProviderStore, ref: String, exactOnly: Boolean = false): Provider? {
     val q = ref.trim()
     if (q.isEmpty()) return null
     val all = store.providers.value
     all.singleOrNull { it.id.equals(q, ignoreCase = true) }?.let { return it }
     val named = all.filter { it.name.equals(q, true) || it.nickname.equals(q, true) }
-    if (named.isNotEmpty()) return named.singleOrNull()
+    if (exactOnly || named.isNotEmpty()) return named.singleOrNull()
     val kind = all.filter { it.kind.name.equals(q, true) }
     if (kind.isNotEmpty()) return kind.singleOrNull()
-    // Non-ASCII names can collapse to the same empty slug.
+    // Slugging drops non-ASCII letters, so two distinct names can share even a non-empty slug.
     val slug = slugOf(q)
-    if (slug.isNotEmpty()) {
-        val matches = all.filter { slugOf(it.name) == slug }
+    if (slug.isNotEmpty() && q.all { it.code < 128 }) {
+        val matches = all.filter { p -> p.name.all { it.code < 128 } && slugOf(p.name) == slug }
         if (matches.isNotEmpty()) return matches.singleOrNull()
     }
     return all.singleOrNull { it.name.contains(q, true) || it.nickname?.contains(q, true) == true }
