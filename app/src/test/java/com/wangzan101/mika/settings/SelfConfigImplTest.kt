@@ -355,6 +355,13 @@ class SelfConfigImplTest {
         assertTrue(result is SettingWriteOutcome.Invalid)
     }
 
+    @Test fun blockingToolReplyAfterTheDeadlineIsRejected() {
+        assertFalse(mainModelProbePassed(timeoutMs = 10L) {
+            Thread.sleep(30L)
+            ProbeResult.ToolCalled
+        })
+    }
+
     @Test fun lateProbeCannotVerifyAChangedProvider() {
         lateinit var fx: Fixture
         fx = fullFixture(onProbe = { fx.providers.markTyped(fx.gemini.id, "another-model") })

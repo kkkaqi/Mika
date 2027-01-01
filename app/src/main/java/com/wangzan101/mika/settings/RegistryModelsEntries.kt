@@ -27,7 +27,9 @@ import com.wangzan101.mika.voice.model.VoiceCapability
 import com.wangzan101.mika.voice.model.VoiceCatalogStore
 import com.wangzan101.mika.voice.model.VoiceModelRef
 import com.wangzan101.mika.voice.model.VoiceSelections
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -41,6 +43,8 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 private val registryJson = Json { ignoreUnknownKeys = true }
 
@@ -1533,6 +1537,13 @@ private fun validateRoleModelInput(store: ProviderStore, role: ModelRole, raw: S
     return SettingValidation.Ok("model:${provider.id}|$exactModel", displayValue = "${provider.name}/$exactModel")
 }
 
+internal fun mainModelProbePassed(timeoutMs: Long = 30_000L, probe: suspend () -> ProbeResult): Boolean {
+    val deadline = TimeSource.Monotonic.markNow() + timeoutMs.milliseconds
+    val result = runBlocking(Dispatchers.IO) { withTimeoutOrNull(timeoutMs) { probe() } }
+    // 阻塞式适配器可能在超时后才返回成功，期间没有挂起点来响应取消。
+    return result == ProbeResult.ToolCalled && !deadline.hasPassedNow()
+}
+
 private fun applyRoleModel(store: ProviderStore, role: ModelRole, normalized: String): SettingActionResult {
     when {
         normalized == "off" -> {
@@ -1554,15 +1565,13 @@ private fun applyRoleModel(store: ProviderStore, role: ModelRole, normalized: St
             val previousChoice = store.roles.value[role]
             val verifyMain = role == ModelRole.Main && !store.isMainModel(pid, model)
             if (verifyMain) {
-                val result = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-                    kotlinx.coroutines.withTimeoutOrNull(30_000L) {
-                        store.probe(
-                            p.kind, p.baseUrl, store.providerKeys(pid).firstOrNull(), p.sessionHeader,
-                            model, p.models?.firstOrNull { it.id == model }?.endpoint, caps, providerId = pid,
-                        )
-                    }
+                val passed = mainModelProbePassed {
+                    store.probe(
+                        p.kind, p.baseUrl, store.providerKeys(pid).firstOrNull(), p.sessionHeader,
+                        model, p.models?.firstOrNull { it.id == model }?.endpoint, caps, providerId = pid,
+                    )
                 }
-                require(result == ProbeResult.ToolCalled) { "Main model tool call verification failed." }
+                require(passed) { "Main model tool call verification failed." }
             }
             // 网络探测不持锁。和手动切换共用同一把锁，避免迟到的结果覆盖新选择。
             synchronized(store) {
