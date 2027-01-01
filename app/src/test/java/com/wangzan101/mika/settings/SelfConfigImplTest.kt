@@ -405,6 +405,43 @@ class SelfConfigImplTest {
         assertTrue(config.get("model.video")!!.currentValue.contains("Wan-AI/Wan2.1-T2V-14B"))
     }
 
+    @Test fun mediaModelTyposCannotBecomePartOfTheModelName() {
+        val config = fullFixture().config
+        for ((key, bad) in listOf("model.image" to "openai-imagse", "model.video" to "openai-videos-typo")) {
+            val before = config.get(key)!!.currentValue
+            for (value in listOf("OpenAI/flux/$bad", "OpenAI/vendor/flux/$bad", "OpenAI//flux", "OpenAI/flux|suffix")) {
+                assertTrue(value, config.apply(key, value) is SettingWriteOutcome.Invalid)
+                assertEquals(before, config.get(key)!!.currentValue)
+            }
+        }
+    }
+
+    @Test fun explicitModelSyntaxPreservesSlashesAndProtocolLikeSuffixes() {
+        val config = fullFixture().config
+        val backend = com.wangzan101.mika.core.model.VideoBackends.all.first().id
+        for ((key, model) in listOf("model.image" to "vendor/openai-images", "model.video" to "vendor/$backend")) {
+            assertTrue(key, config.apply(key, "OpenAI:$model") is SettingWriteOutcome.Applied)
+            assertTrue(config.get(key)!!.currentValue.contains(model))
+        }
+    }
+
+    @Test fun defaultMediaOptionsAndChatModelPathsRoundTrip() {
+        val fx = fullFixture()
+        for (key in listOf("model.image", "model.video")) {
+            assertTrue(fx.config.apply(key, "OpenAI/plain") is SettingWriteOutcome.Applied)
+            assertTrue(fx.config.apply(key, "OpenAI:vendor/name") is SettingWriteOutcome.Applied)
+            assertTrue(fx.config.get(key)!!.currentValue.contains("vendor/name"))
+            assertTrue(fx.config.apply(key, "off") is SettingWriteOutcome.Applied)
+            assertEquals("off", fx.config.get(key)!!.currentValue)
+        }
+        assertTrue(fx.config.apply("model.image", "OpenAI:组织/模型🌙") is SettingWriteOutcome.Applied)
+        assertTrue(fx.config.get("model.image")!!.currentValue.contains("组织/模型🌙"))
+        val p = fx.providers.connect("Router", ProviderConfig.Kind.OpenAiResponses,
+            "https://router.example/v1", "test", listOf(ListedModel("vendor/model:free")))
+        assertTrue(fx.config.apply("model.light", "${p.id}:vendor/model:free") is SettingWriteOutcome.Applied)
+        assertEquals("vendor/model:free", fx.providers.configFor(ModelRole.Light)?.model)
+    }
+
     @Test fun mcpServerLifecycleAddEditToggleTokenAndDestructiveRemove() {
         val fx = fullFixture()
         val mcpSecret = "mcp-bearer-secret-token-5555"
