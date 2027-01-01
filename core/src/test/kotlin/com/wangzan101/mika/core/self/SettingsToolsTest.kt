@@ -8,7 +8,12 @@ import com.wangzan101.mika.core.tool.AskPort
 import com.wangzan101.mika.core.tool.FakeScreen
 import com.wangzan101.mika.core.tool.Risk
 import com.wangzan101.mika.core.tool.Verb
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -145,6 +150,39 @@ class SettingsToolsTest {
         assertEquals("next_task", changed["effect"]!!.jsonPrimitive.content)
         assertEquals(1, audit.size)
         assertEquals("applied", audit[0].outcome)
+    }
+
+    @Test fun cancellingModelSwitchStopsTheBlockingProbeBeforeWrite() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var selected = "old"
+        val reg = SettingsRegistry(entriesProvider = {
+            listOf(SettingEntry(
+                definition = SettingDefinition("model.main", "Main model", "models", "Change model",
+                    SettingType.String, SettingSensitivity.Normal, SettingEffect.NextTask, aliases = listOf("chat_model")),
+                read = { selected },
+                validate = { _, raw -> SettingValidation.Ok(raw) },
+                write = {
+                    runBlocking {
+                        started.complete(Unit)
+                        withTimeout(5000) { release.await() }
+                    }
+                    selected = it
+                    SettingActionResult(it)
+                },
+            ))
+        })
+        val tools = toolDispatcher(FakeScreen(), selfConfig = reg)
+        val job = launch(Dispatchers.Default) {
+            tools.execute(Part.ToolCall("1", SETTINGS_SET, """{"id":"chat_model","value":"new"}"""), ActionPass())
+        }
+        try {
+            withTimeout(5000) { started.await() }
+            withTimeout(5000) { job.cancelAndJoin() }
+        } finally {
+            release.complete(Unit)
+        }
+        assertEquals("old", selected)
     }
 
     @Test fun secretIsNeverReturnedEchoedOrLogged() = runBlocking {

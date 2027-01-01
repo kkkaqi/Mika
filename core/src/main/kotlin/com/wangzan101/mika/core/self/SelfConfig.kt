@@ -13,6 +13,8 @@ import com.wangzan101.mika.core.tool.fail
 import com.wangzan101.mika.core.tool.int
 import com.wangzan101.mika.core.tool.ok
 import com.wangzan101.mika.core.tool.str
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -284,7 +286,13 @@ internal object SettingsSet : AgentTool {
             )
         }
 
-        return when (val first = cfg.apply(id, value, confirmed = false, source = source)) {
+        // Main-model verification waits for a network probe inside the synchronous registry.
+        // Interrupt that wait if the task is cancelled, before the registry commits the switch.
+        fun applySetting() = cfg.apply(id, value, confirmed = false, source = source)
+        val first = if (canonicalId == "model.main") {
+            runInterruptible(Dispatchers.IO) { applySetting() }
+        } else applySetting()
+        return when (first) {
             is SettingWriteOutcome.Applied -> {
                 val attempt = ctx.fixTracker.recordFixAttempt(canonicalId, value) as AttemptDecision.Allowed
                 appliedExecution(first, attempt)

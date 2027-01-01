@@ -46,6 +46,7 @@ class SelfConfigImplTest {
     private fun fullFixture(
         supportedDevBuild: Boolean = true,
         toolCalls: Boolean = true,
+        onProbe: () -> Unit = {},
     ): Fixture {
         val dir = tmp.newFolder()
         val cipher = PlainCipher()
@@ -55,9 +56,11 @@ class SelfConfigImplTest {
             object : ChatModel {
                 override val name = cfg.model
                 override val capabilities = cfg.capabilities
-                override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
-                    if (toolCalls) ModelReply(listOf(Part.ToolCall("c1", "get_time", "{}")), StopReason.ToolUse, null)
+                override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
+                    onProbe()
+                    return if (toolCalls) ModelReply(listOf(Part.ToolCall("c1", "get_time", "{}")), StopReason.ToolUse, null)
                     else ModelReply(listOf(Part.Text("hi")), StopReason.EndTurn, null)
+                }
             }
         })
         val openAi = providers.connect(
@@ -339,6 +342,27 @@ class SelfConfigImplTest {
         assertTrue(ids.none { it.contains("signing", ignoreCase = true) })
         assertTrue(ids.none { it.contains("update_source", ignoreCase = true) })
         assertTrue(ids.none { it.contains("pricing", ignoreCase = true) })
+    }
+
+    @Test fun lateProbeDoesNotReplaceANewerMainSelection() {
+        lateinit var fx: Fixture
+        fx = fullFixture(onProbe = {
+            check(fx.providers.use(ModelRole.Main, fx.openAi.id, "gpt-4o-mini", Capabilities(true, false, 128_000, false)))
+        })
+        val result = fx.config.apply("model.main", "Gemini/gemini-2.5-pro")
+        assertEquals("gpt-4o-mini", fx.providers.configFor(ModelRole.Main)?.model)
+        assertFalse("gemini-2.5-pro" in fx.providers.provider(fx.gemini.id)!!.verifiedModels)
+        assertTrue(result is SettingWriteOutcome.Invalid)
+    }
+
+    @Test fun lateProbeCannotVerifyAChangedProvider() {
+        lateinit var fx: Fixture
+        fx = fullFixture(onProbe = { fx.providers.markTyped(fx.gemini.id, "another-model") })
+        val before = fx.providers.configFor(ModelRole.Main)
+        val result = fx.config.apply("model.main", "Gemini/gemini-2.5-pro")
+        assertTrue(result is SettingWriteOutcome.Invalid)
+        assertEquals(before, fx.providers.configFor(ModelRole.Main))
+        assertFalse("gemini-2.5-pro" in fx.providers.provider(fx.gemini.id)!!.verifiedModels)
     }
 
     @Test fun mainModelRejectsTextOnlyReply() {

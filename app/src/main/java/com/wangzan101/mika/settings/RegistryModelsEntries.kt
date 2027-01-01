@@ -1551,7 +1551,9 @@ private fun applyRoleModel(store: ProviderStore, role: ModelRole, normalized: St
             val model = body.substringAfter('|')
             val p = store.provider(pid) ?: throw IllegalArgumentException("Provider '$pid' not found.")
             val caps = capabilitiesFor(store, p, model, role)
-            if (role == ModelRole.Main && !store.isMainModel(pid, model)) {
+            val previousChoice = store.roles.value[role]
+            val verifyMain = role == ModelRole.Main && !store.isMainModel(pid, model)
+            if (verifyMain) {
                 val result = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
                     kotlinx.coroutines.withTimeoutOrNull(30_000L) {
                         store.probe(
@@ -1561,11 +1563,17 @@ private fun applyRoleModel(store: ProviderStore, role: ModelRole, normalized: St
                     }
                 }
                 require(result == ProbeResult.ToolCalled) { "Main model tool call verification failed." }
-                require(store.provider(pid) == p) { "Provider changed during verification. Please retry." }
-                store.markVerified(pid, model)
             }
-            if (!store.use(role, p.id, model, caps)) {
-                throw IllegalArgumentException("Failed to assign '${p.name}/$model' to ${role.name.lowercase(Locale.ROOT)} role.")
+            // 网络探测不持锁。和手动切换共用同一把锁，避免迟到的结果覆盖新选择。
+            synchronized(store) {
+                if (verifyMain) {
+                    require(store.provider(pid) == p) { "Provider changed during verification. Please retry." }
+                    require(store.roles.value[role] == previousChoice) { "Main model changed during verification. Please retry." }
+                }
+                require(store.use(role, p.id, model, caps)) {
+                    "Failed to assign '${p.name}/$model' to ${role.name.lowercase(Locale.ROOT)} role."
+                }
+                if (verifyMain) store.markVerified(pid, model)
             }
         }
         else -> throw IllegalArgumentException("Unsupported model selection format.")
