@@ -106,6 +106,23 @@ class DictationSafetyGatesTest {
     }
 
     @Test
+    fun correctionPreservesUnrelatedNumbersAndTheirMultiplicity() {
+        val raw = "send 5 files to folder 7, actually folder 8"
+        assertFalse(gates.evaluate(raw, "Send files to folder 8.").accepted)
+        assertFalse(gates.evaluate(raw, "Send 7 files to folder 8.").accepted)
+        assertTrue(gates.evaluate(raw, "Send 5 files to folder 8.").accepted)
+        assertFalse(gates.evaluate("send 5 files, actually send them tomorrow", "Send them tomorrow.").accepted)
+        assertFalse(gates.evaluate("pay 5 for 5 items, actually make it 6", "Pay for 6 items.").accepted)
+        assertFalse(gates.evaluate("send 5 files, actually use folder 8", "Use folder 8.").accepted)
+        assertTrue(gates.evaluate("book for 3 actually 4 sorry 5", "Book for 5.").accepted)
+        assertFalse(gates.evaluate("send 5 files, actually 8 folders", "Send 8 folders.").accepted)
+        assertFalse(gates.evaluate("pay 5, actually 5", "Pay 5.").accepted)
+        val withTime = "send 5 files to folder 7, actually folder 8 at 10:30"
+        assertTrue(gates.evaluate(withTime, "Send 5 files to folder 8 at 10:30.").accepted)
+        assertEquals(withTime, gates.evaluate(withTime, "Send 5 files to folder 8.").text)
+    }
+
+    @Test
     fun allowsDroppedNumberOnSelfCorrectionButRejectsFabricatedNumber() {
         val raw = "book the table for 3 actually make it 5"
         val ok = gates.evaluate(raw, "Book the table for 5.")

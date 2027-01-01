@@ -69,20 +69,18 @@ class DictationSafetyGates {
         // Gate 4: Number preservation
         val rawNumbers = extractNumbers(trimmedRaw)
         val candidateNumbers = extractNumbers(trimmedCandidate)
-        if (selfCorrected) {
-            // Only the superseded prefix may lose numbers. Keep order and multiplicity.
+        if (rawNumbers != candidateNumbers) {
+            if (!selfCorrected) return GateVerdict(false, raw, "number_mismatch", "number_mismatch")
+            // Keep the existing diagnostic for newly invented or reordered values.
             val remaining = rawNumbers.iterator()
             for (number in candidateNumbers) {
                 if (!remaining.asSequence().any { it == number }) {
                     return GateVerdict(false, raw, "number_fabricated", "number_fabricated")
                 }
             }
-            val corrected = extractNumbers(textAfterLastSelfCorrectionMarker(trimmedRaw))
-            if (candidateNumbers.takeLast(corrected.size) != corrected) {
+            if (candidateNumbers != correctedNumbers(trimmedRaw)) {
                 return GateVerdict(false, raw, "number_mismatch", "number_mismatch")
             }
-        } else if (rawNumbers != candidateNumbers) {
-            return GateVerdict(false, raw, "number_mismatch", "number_mismatch")
         }
 
         // Gate 5: Personal dictionary preservation
@@ -152,6 +150,35 @@ class DictationSafetyGates {
 
     private fun extractNumbers(text: String): List<String> =
         NUMBER_REGEX.findAll(text).map { it.value }.toList()
+
+    // Keep every quantity except the one immediately superseded by a clear correction.
+    private fun correctedNumbers(text: String): List<String> {
+        val numbers = NUMBER_REGEX.findAll(text).toList()
+        return numbers.filterIndexed { index, _ -> !isRevisedNumber(text, numbers, index) }.map { it.value }
+    }
+
+    private fun isRevisedNumber(text: String, numbers: List<MatchResult>, index: Int): Boolean {
+        val old = numbers[index]
+        val next = numbers.getOrNull(index + 1) ?: return false
+        if (old.value == next.value) return false
+        val between = text.substring(old.range.last + 1, next.range.first)
+        val marker = SELF_CORRECTION_REGEX.find(between) ?: return false
+        val left = words(between.substring(0, marker.range.first))
+        val right = words(between.substring(marker.range.last + 1))
+        val direct = right.isEmpty() || right == listOf("make", "it")
+        if (left.isEmpty()) {
+            // "book for 3, actually make it 5" or a repeated label like "folder 7, actually folder 8".
+            if (direct) return true
+            val start = numbers.getOrNull(index - 1)?.range?.last?.plus(1) ?: 0
+            return right.size == 1 && words(text.substring(start, old.range.first)).lastOrNull() == right.first()
+        }
+        // "4 apples, oh no wait 5 apples". Changing the noun could introduce a separate quantity.
+        if (!direct || left.size != 1) return false
+        val end = numbers.getOrNull(index + 2)?.range?.first ?: text.length
+        return words(text.substring(next.range.last + 1, end)).firstOrNull() == left.first()
+    }
+
+    private fun words(text: String): List<String> = WORD_REGEX.findAll(text).map { it.value.lowercase() }.toList()
 
     private fun containsWholeWord(text: String, term: String): Boolean {
         val expr = "(?iu)(?<![\\p{L}\\p{N}_])" + Regex.escape(term) + "(?![\\p{L}\\p{N}_])"
